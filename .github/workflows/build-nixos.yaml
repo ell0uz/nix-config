@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          nix build .#nixosConfigurations.winpooter.config.system.build.toplevel --show-trace
+          nix build .#nixosConfigurations.winpooter.config.system.build.toplevel --show-trace --accept-flake-config
           if [ -e result ]; then
             cachix push ell-nixos-config $(readlink result)
           fi
@@ -59,7 +59,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          nix build .#nixosConfigurations.umbreon.config.system.build.toplevel --show-trace
+          nix build .#nixosConfigurations.umbreon.config.system.build.toplevel --show-trace --accept-flake-config
           if [ -e result ]; then
             cachix push ell-nixos-config $(readlink result)
           fi

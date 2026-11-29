@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          nix build .#devShells.x86_64-linux.default --show-trace
+          nix build .#devShells.x86_64-linux.default --show-trace --accept-flake-config
           if [ -e result ]; then
             cachix push ell-nixos-config $(readlink result)
           fi
