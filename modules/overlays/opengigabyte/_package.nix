@@ -16,7 +16,7 @@ stdenv.mkDerivation (finalAttrs: {
     owner = "blmhemu";
     repo = "opengigabyte";
     rev = "649e50b641794f71402164ee0e0ca70b8fb035bb";
-    hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="; # Replace with actual hash
+    hash = "sha256-43Qiw0fVOjdqb0pclBRk1SzwSnLfJ5HgfU/9NEQetYE="; # Replace with actual hash
   };
 
   nativeBuildInputs = kernel.moduleBuildDependencies ++ [ openssl ];
