@@ -1,9 +1,8 @@
 {
-  flake.modules.homeManager.nh = {
+  flake.modules.homeManager.nh = { osConfig, ... }: {
     programs.nh = {
       enable = true;
-      # TODO: Put flake path in the future
-      # flake = "/home/ell/code/nixos-config";
+      flake = "/home/${osConfig.dendrix.userName}/nixos-config";
     };
   };
 }
