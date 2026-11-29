@@ -307,6 +307,26 @@
         "url": "https://flakehub.com/f/DeterminateSystems/nix-src/%2A"
       }
     },
+    "nix-index-database": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795952626,
+        "narHash": "sha256-OWdmQ/qRxmV4mm77AD/uJapJo11rqtjVoB0IZKKG21U=",
+        "owner": "nix-community",
+        "repo": "nix-index-database",
+        "rev": "c0407c1190fdae51c48d00ee363f04966700007d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nix-index-database",
+        "type": "github"
+      }
+    },
     "nixos-wsl": {
       "inputs": {
         "flake-compat": [
@@ -461,11 +481,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1795945098,
-        "narHash": "sha256-getyPUc0Q2bWLBvZqQSQ7jVp0SaXyPQLXNjdLZoIJYc=",
+        "lastModified": 1795954992,
+        "narHash": "sha256-BvieO2m5GJUTeKCpiMYbM7pCkU/JjFkflFINaRo0NwY=",
         "owner": "nix-community",
         "repo": "nur",
-        "rev": "3f532e8ca594d4d3decc7c5eaa4603b844b4c67f",
+        "rev": "0e60807912303300eec2aa0b77edc81430ed61da",
         "type": "github"
       },
       "original": {
@@ -485,6 +505,7 @@
         "git-hooks": "git-hooks",
         "home-manager": "home-manager",
         "import-tree": "import-tree",
+        "nix-index-database": "nix-index-database",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs_4",
         "nixpkgs-lib": "nixpkgs-lib",
