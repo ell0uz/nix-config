@@ -24,6 +24,7 @@ in
       dendrixConfig = {
         hostname = "umbreon";
         userName = "ell";
+        hasIntel = true;
         hasNvidia = true;
         system = "x86_64-linux";
         stateVersion = "26.11";

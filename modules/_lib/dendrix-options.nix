@@ -11,6 +11,12 @@
       default = "nixos";
     };
 
+    hasIntel = lib.mkOption {
+      type = lib.types.bool;
+      description = "Whether this machine has an Intel GPU";
+      default = false;
+    };
+
     hasNvidia = lib.mkOption {
       type = lib.types.bool;
       description = "Whether this machine has an NVIDIA GPU";
