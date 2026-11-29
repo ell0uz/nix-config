@@ -23,6 +23,9 @@ stdenv.mkDerivation (finalAttrs: {
   postPatch = ''
     substituteInPlace Makefile \
       --replace-warn "/usr/lib/udev" "/lib/udev"
+
+    substituteInPlace install_files/udev/99-gigabyte.rules \
+    --replace-warn "gigabyte_mount" "${placeholder "out"}/lib/udev/gigabyte_mount"
   '';
 
   makeFlags = kernelModuleMakeFlags ++ [
