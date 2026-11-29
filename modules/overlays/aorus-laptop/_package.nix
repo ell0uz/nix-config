@@ -4,6 +4,7 @@
   fetchFromGitHub,
   kernel,
   kernelModuleMakeFlags,
+  openssl,
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "aorus-laptop";
@@ -18,18 +19,31 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-K9a9Q72fZuRB+nsoHmWFmO/c/TNSAh4+SCtE/zJMTVc=";
   };
 
-  nativeBuildInputs = kernel.moduleBuildDependencies;
+  nativeBuildInputs = kernel.moduleBuildDependencies ++ [ openssl ];
 
   # Upstream Makefile only understands KDIR, and defaults it to the running kernel.
   makeFlags = kernelModuleMakeFlags ++ [
     "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
   ];
 
-  # Upstream has no install target, but the kernel's own `modules_install` target
-  # works for out-of-tree modules and properly generates the .ko.cer file required
-  # by recent NixOS kernels for module signing.
-  installTargets = [ "modules_install" ];
-  installFlags = [ "INSTALL_MOD_PATH=$(out)" ];
+  installPhase = ''
+    runHook preInstall
+
+    # Generate a temporary signing key and certificate
+    openssl req -x509 -newkey rsa:2048 -nodes -days 36500 \
+      -keyout key.pem -out cert.pem \
+      -subj "/CN=nixos-aorus-laptop/" >/dev/null 2>&1
+
+    # Sign the compiled module using the kernel's sign-file script
+    ${kernel.dev}/lib/modules/${kernel.modDirVersion}/build/scripts/sign-file \
+      sha512 key.pem cert.pem aorus-laptop.ko
+
+    # Install the module and the certificate to the correct location
+    install -Dm444 aorus-laptop.ko $out/lib/modules/${kernel.modDirVersion}/extra/aorus-laptop.ko
+    install -Dm444 cert.pem $out/lib/modules/${kernel.modDirVersion}/extra/aorus-laptop.ko.cer
+
+    runHook postInstall
+  '';
 
   meta = {
     description = "Kernel driver for the Gigabyte Aero/AORUS embedded controller (fan and charge control)";
