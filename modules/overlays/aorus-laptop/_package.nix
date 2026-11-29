@@ -25,12 +25,11 @@ stdenv.mkDerivation (finalAttrs: {
     "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
   ];
 
-  # No install target upstream; `boot.extraModulePackages` runs depmod for us.
-  installPhase = ''
-    runHook preInstall
-    install -Dm444 aorus-laptop.ko $out/lib/modules/${kernel.modDirVersion}/extra/aorus-laptop.ko
-    runHook postInstall
-  '';
+  # Upstream has no install target, but the kernel's own `modules_install` target
+  # works for out-of-tree modules and properly generates the .ko.cer file required
+  # by recent NixOS kernels for module signing.
+  installTargets = [ "modules_install" ];
+  installFlags = [ "INSTALL_MOD_PATH=$(out)" ];
 
   meta = {
     description = "Kernel driver for the Gigabyte Aero/AORUS embedded controller (fan and charge control)";
