@@ -4,12 +4,14 @@
   nixConfig = {
     substituters = [
       # Lower priority in system, higher priority for CIs
-      "https://cache.xinux.uz?priority=41"
+      "https://cache.nixos.org?priority=40"
+      "https://cache.xinux.uz?priority=61"
+      "https://ell-nixos-config.cachix.org?priority=41"
       "https://nix-community.cachix.org?priority=50"
       "https://numtide.cachix.org?priority=50"
-      "https://cache.nixos.org?priority=40"
       "https://devenv.cachix.org?priority=50"
-      "https://ell-nixos-config.cachix.org?priority=42"
+      "https://cache.nixos-cuda.org?priority=50"
+      "https://cache.flox.dev?priority=50"
     ];
     trusted-public-keys = [
       "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
