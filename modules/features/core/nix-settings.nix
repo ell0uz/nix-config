@@ -1,6 +1,6 @@
 # Shared Nix configuration aspect
 {
-  flake.modules.nixos.nix-settings = {
+  flake.modules.nixos.nix-settings = { config, ... }: {
     nix.settings = {
       substituters = [
         "https://cache.nixos.org?priority=40"
@@ -21,6 +21,10 @@
       experimental-features = [
         "nix-command"
         "flakes"
+      ];
+      trusted-users = [
+        "root"
+        "${config.dendrix.userName}"
       ];
     };
     nixpkgs.config.allowUnfree = true;
