@@ -1,4 +1,3 @@
-# modules/overlays/opengigabyte/default.nix
 {
   lib,
   stdenv,
@@ -9,48 +8,50 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "opengigabyte";
-  # These drivers commonly have better patches or fixes in the master branch
   version = "1-unstable";
 
   src = fetchFromGitHub {
     owner = "blmhemu";
     repo = "opengigabyte";
     rev = "649e50b641794f71402164ee0e0ca70b8fb035bb";
-    hash = "sha256-43Qiw0fVOjdqb0pclBRk1SzwSnLfJ5HgfU/9NEQetYE="; # Replace with actual hash
+    hash = "sha256-43Qiw0fVOjdqb0pclBRk1SzwSnLfJ5HgfU/9NEQetYE=";
   };
 
   nativeBuildInputs = kernel.moduleBuildDependencies ++ [ openssl ];
 
-  # Point to the kernel build directory and the driver source directory
+  # Patch hardcoded FHS paths in udev helper scripts if present
+  postPatch = ''
+    substituteInPlace Makefile \
+      --replace-warn "/usr/lib/udev" "/lib/udev"
+  '';
+
   makeFlags = kernelModuleMakeFlags ++ [
     "KERNELDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
-    "DRIVERDIR=$(PWD)/driver"
+    "MODULEDIR=/lib/modules/${kernel.modDirVersion}/kernel/drivers/hid"
   ];
 
   installPhase = ''
     runHook preInstall
 
-    # 1. Install the kernel modules using the packaging target
-    make driver_install_packaging DESTDIR=$out
+    mkdir -p "$out/lib/modules/${kernel.modDirVersion}/kernel/drivers/hid"
 
-    # 2. Sign the generated modules and install the certificates
-    # The module names are gigabytekbd, gigabytemouse, gigabytefirefly, gigabytecore
-    for module in gigabytekbd gigabytemouse gigabytefirefly gigabytecore; do
-      # Generate a temporary key and cert for signing
-      openssl req -x509 -newkey rsa:2048 -nodes -days 36500 \
-        -keyout key.pem -out cert.pem \
-        -subj "/CN=nixos-opengigabyte/" >/dev/null 2>&1
+    # 1. Install kernel modules
+    make driver_install_packaging DESTDIR="$out" \
+      MODULEDIR="/lib/modules/${kernel.modDirVersion}/kernel/drivers/hid"
 
-      # Sign the module
-      ${kernel.dev}/lib/modules/${kernel.modDirVersion}/build/scripts/sign-file \
-        sha512 key.pem cert.pem $out/lib/modules/${kernel.modDirVersion}/kernel/drivers/hid/$module.ko
+    # 2. Generate signing key once and sign built modules
+    openssl req -x509 -newkey rsa:2048 -nodes -days 36500 \
+      -keyout key.pem -out cert.pem \
+      -subj "/CN=nixos-opengigabyte/" >/dev/null 2>&1
 
-      # Install the certificate alongside the module
-      install -Dm444 cert.pem $out/lib/modules/${kernel.modDirVersion}/kernel/drivers/hid/$module.ko.cer
+    for module in "$out/lib/modules/${kernel.modDirVersion}/kernel/drivers/hid"/*.ko; do
+      "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build/scripts/sign-file" \
+        sha512 key.pem cert.pem "$module"
+      install -Dm444 cert.pem "$module.cer"
     done
 
-    # 3. Install the udev rules
-    make udev_install DESTDIR=$out
+    # 3. Install udev rules into $out/lib/udev/rules.d
+    make udev_install DESTDIR="$out"
 
     runHook postInstall
   '';
@@ -60,6 +61,5 @@ stdenv.mkDerivation (finalAttrs: {
     homepage = "https://github.com/blmhemu/opengigabyte";
     license = lib.licenses.gpl2Plus;
     platforms = lib.platforms.linux;
-    maintainers = with lib.maintainers; [ ]; # Add your handle if you want
   };
 })
