@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.nvidia-graphics = {lib,...}: {
+  flake.modules.nixos.nvidia-graphics = { lib, ... }: {
     hardware.graphics.enable = true;
     services.xserver.videoDrivers = [ "nvidia" ];
     hardware.nvidia = {
