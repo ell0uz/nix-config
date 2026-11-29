@@ -481,11 +481,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1795954992,
-        "narHash": "sha256-BvieO2m5GJUTeKCpiMYbM7pCkU/JjFkflFINaRo0NwY=",
+        "lastModified": 1795981655,
+        "narHash": "sha256-BtIg+8fjCkvj0Oexb9bD09EfDD8nfR2RwkJdqoN1OTs=",
         "owner": "nix-community",
         "repo": "nur",
-        "rev": "0e60807912303300eec2aa0b77edc81430ed61da",
+        "rev": "c69d91d2eef8ef10722c639c6b990218ee7e7891",
         "type": "github"
       },
       "original": {
