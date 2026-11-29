@@ -7,6 +7,7 @@ let
     nur
     rust-overlay
     agenix
+    nix-index-database
     ;
 
   # All modules for NixOS (auto-imported via import-tree)
@@ -26,6 +27,7 @@ let
     home-manager.nixosModules.home-manager
     nur.modules.nixos.default
     agenix.nixosModules.default
+    nix-index-database.nixosModules.default
   ];
 
   # Common Home Manager settings
