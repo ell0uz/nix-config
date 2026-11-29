@@ -5,12 +5,12 @@
       substituters = [
         "https://cache.nixos.org?priority=40"
         "https://cache.xinux.uz?priority=30"
-        "https://ell-nixos-config.cachix.org?priority=31"
+        "https://ell-nixos-config.cachix.org?priority=41"
         "https://nix-community.cachix.org?priority=50"
         "https://numtide.cachix.org?priority=50"
         "https://devenv.cachix.org?priority=50"
         "https://cache.nixos-cuda.org?priority=50"
-        "https://cache.flox.dev"
+        "https://cache.flox.dev?priority=50"
       ];
       trusted-public-keys = [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
