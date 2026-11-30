@@ -13,9 +13,6 @@
       boot.kernelModules = [
         "aorus-laptop"
         "gigabytekbd"
-        "gigabytemouse"
-        "gigabytefirefly"
-        "gigabytecore"
       ];
       services.udev.packages = [
         config.boot.kernelPackages.opengigabyte
