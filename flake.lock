@@ -540,6 +540,7 @@
       },
       "original": {
         "owner": "noctalia-dev",
+        "ref": "cachix",
         "repo": "noctalia",
         "type": "github"
       }
@@ -552,11 +553,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1796057007,
-        "narHash": "sha256-5o1d1u3OYQfLE8eXoeGQhW1xjwSIyOvrVtolNeOmja8=",
+        "lastModified": 1796058447,
+        "narHash": "sha256-eScQlG1EP4U+5vCysm3t/pZ7z3da6L/Mi30W1cZSCVw=",
         "owner": "nix-community",
         "repo": "nur",
-        "rev": "eb75870cf4dd819b589e53352f80ee291551323b",
+        "rev": "d57612eede6db06069240fb31bff4206e15c61ae",
         "type": "github"
       },
       "original": {
