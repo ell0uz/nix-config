@@ -39,7 +39,7 @@ end_of_line = unset
 insert_final_newline = unset
 trim_trailing_whitespace = unset
 
-[*.{png,jpg,jpeg,gif,ico,svg,woff,woff2,ttf,eot,nib,torrent,asc,key,ovpn}]
+[*.{png,jpg,jpeg,gif,ico,svg,woff,woff2,ttf,eot,nib,torrent,asc,key,ovpn,age}]
 end_of_line = unset
 insert_final_newline = unset
 trim_trailing_whitespace = unset
