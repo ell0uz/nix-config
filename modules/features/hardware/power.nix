@@ -20,7 +20,7 @@
           settings = { };
         };
 
-        # Dbus Service provding historical battery stats, access to external device batteries... etc.
+        # Dbus Service providing historical battery stats, access to external device batteries... etc.
         upower.enable = true;
       };
 

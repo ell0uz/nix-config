@@ -1,7 +1,7 @@
 {
   # 1. Flake Overlay: This is what NixOS hosts will import
   # We use kernelPackagesExtensions so it dynamically builds against whatever kernel the host uses.
-  flake.overlays.aorus-laptop = final: prev: {
+  flake.overlays.aorus-laptop = _final: prev: {
     kernelPackagesExtensions = prev.kernelPackagesExtensions ++ [
       (finalKernelPackages: _: {
         aorus-laptop = finalKernelPackages.callPackage ./_package.nix { };

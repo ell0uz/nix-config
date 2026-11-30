@@ -6,7 +6,7 @@
   kernelModuleMakeFlags,
   openssl,
 }:
-stdenv.mkDerivation (finalAttrs: {
+stdenv.mkDerivation (_finalAttrs: {
   pname = "aorus-laptop";
   # Pinned to master: the driver only tags releases occasionally (0.2.0, Jul 2026)
   # and the fixes for recent kernels land on master in between.

@@ -6,7 +6,7 @@
   kernelModuleMakeFlags,
   openssl,
 }:
-stdenv.mkDerivation (finalAttrs: {
+stdenv.mkDerivation (_finalAttrs: {
   pname = "opengigabyte";
   version = "1-unstable";
 

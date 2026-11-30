@@ -1,7 +1,7 @@
 {
   # 1. Flake Overlay: This is what NixOS hosts will import
   # We use kernelPackagesExtensions so it dynamically builds against whatever kernel the host uses.
-  flake.overlays.opengigabyte = final: prev: {
+  flake.overlays.opengigabyte = _final: prev: {
     kernelPackagesExtensions = prev.kernelPackagesExtensions ++ [
       (finalKernelPackages: _: {
         opengigabyte = finalKernelPackages.callPackage ./_package.nix { };
