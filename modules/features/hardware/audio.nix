@@ -1,6 +1,11 @@
 {
   flake.modules.nixos.audio =
-    { lib, config, pkgs, ... }:
+    {
+      lib,
+      config,
+      pkgs,
+      ...
+    }:
     lib.mkIf (!config.dendrix.isWSL) {
       # Save volume state on shutdown
       hardware.alsa.enablePersistence = true;
