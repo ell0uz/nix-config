@@ -1,3 +1,5 @@
+<!-- rumdl-disable-file -->
+
 <h2 align="center">:snowflake: ell's nix config :snowflake:</h2>
 
 <p align="center">
