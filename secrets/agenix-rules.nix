@@ -3,4 +3,5 @@ let
 in
 {
   "mpassword.age".publicKeys = [ key ];
+  "nix-access-token.age".publicKeys = [ key ];
 }

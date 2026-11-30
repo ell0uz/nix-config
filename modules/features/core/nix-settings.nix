@@ -34,6 +34,10 @@
         "${config.dendrix.userName}"
       ];
     };
+
     nixpkgs.config.allowUnfree = true;
+    nix.extraOptions = ''
+      !include ${config.age.secrets.nix-access-token.path}
+    '';
   };
 }
