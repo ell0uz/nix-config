@@ -65,6 +65,7 @@ nixpkgs.lib.nixosSystem {
       {
         nixpkgs.overlays = [
           rust-overlay.overlays.default
+          niri.overlays.niri
         ];
       }
 
