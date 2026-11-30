@@ -11,6 +11,7 @@
         alsa.enable = true;
         alsa.support32Bit = true;
         pulse.enable = true;
+        wireplumber.enable = true;
       };
       environment.systemPackages = with pkgs; [
         pipewire.jack # replaces pipewire.jack.enable with pw-jack
