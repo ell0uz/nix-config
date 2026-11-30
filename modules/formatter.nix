@@ -9,7 +9,6 @@
       rumdl-check.enable = true;
       rumdl-format.enable = true;
       # yaml
-      yamllint.enable = true;
       yamlfmt.enable = true;
       # shell
       shfmt.enable = true;
