@@ -4,7 +4,8 @@
     nix.settings = {
       substituters = [
         "https://cache.nixos.org?priority=40"
-        "https://cache.xinux.uz?priority=30"
+        # Seems like local uzbekistan mirror is unreliable for speeds
+        "https://cache.xinux.uz?priority=50"
         "https://ell-nixos-config.cachix.org?priority=41"
         "https://nix-community.cachix.org?priority=50"
         "https://numtide.cachix.org?priority=50"
