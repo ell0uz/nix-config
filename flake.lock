@@ -227,29 +227,6 @@
         "url": "https://flakehub.com/f/cachix/git-hooks.nix/0.1.941"
       }
     },
-    "git-hooks-nix_2": {
-      "inputs": {
-        "flake-compat": [
-          "flake-compat"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795742716,
-        "narHash": "sha256-ddfB/7u6gJk6VjxNOZit/MZssPhnFzC8BI5lfp6TuIk=",
-        "owner": "cachix",
-        "repo": "git-hooks.nix",
-        "rev": "26f3f17f0d64137a569aa30ad953a59ab6662be2",
-        "type": "github"
-      },
-      "original": {
-        "owner": "cachix",
-        "repo": "git-hooks.nix",
-        "type": "github"
-      }
-    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -481,11 +458,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1796031949,
-        "narHash": "sha256-gFi2k4wxPWTUYA3QBGotP9SBl5QO0wsg4Sbqq/bJu/o=",
+        "lastModified": 1796033693,
+        "narHash": "sha256-jLqa+attaijQa40sZf8ww7VFGRPVA/G3m0V2j2EbyIw=",
         "owner": "nix-community",
         "repo": "nur",
-        "rev": "f5c9b37042ce15f8d2582356de3dbb44718613c6",
+        "rev": "fe53ca56a202887695452da98d85651913dec932",
         "type": "github"
       },
       "original": {
@@ -502,7 +479,6 @@
         "disko": "disko",
         "flake-compat": "flake-compat_2",
         "flake-parts": "flake-parts_2",
-        "git-hooks-nix": "git-hooks-nix_2",
         "home-manager": "home-manager",
         "import-tree": "import-tree",
         "nix-index-database": "nix-index-database",
