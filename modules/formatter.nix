@@ -13,6 +13,8 @@
       # prettier covers yaml + json (yamlfmt is not in nixpkgs)
       prettier.enable = true;
       shfmt.enable = true;
+      typos = {enable = true;
+      configFile = "typos.toml";};
     };
     settings.excludes = [ "flake.lock" ];
   };
