@@ -1,7 +1,7 @@
 { inputs, ... }: {
   flake.modules.homeManager.noctalia =
-    { config, lib, ... }:
-    lib.mkIf (!config.dendrix.isWSL) {
+    { osConfig, lib, ... }:
+    lib.mkIf (!osConfig.dendrix.isWSL) {
       imports = [
         inputs.noctalia.homeModules.default
       ];
