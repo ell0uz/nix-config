@@ -1,6 +1,6 @@
 {
   flake.modules.nixos.audio =
-    { lib, config, ... }:
+    { lib, config, pkgs, ... }:
     lib.mkIf (!config.dendrix.isWSL) {
       # Save volume state on shutdown
       hardware.alsa.enablePersistence = true;
@@ -11,7 +11,9 @@
         alsa.enable = true;
         alsa.support32Bit = true;
         pulse.enable = true;
-        jack.enable = true;
       };
+      environment.systemPackages = with pkgs; [
+        pipewire.jack # replaces pipewire.jack.enable with pw-jack
+      ];
     };
 }
