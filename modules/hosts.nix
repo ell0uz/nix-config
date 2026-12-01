@@ -26,6 +26,7 @@ in
         userName = "ell";
         hasIntel = true;
         hasNvidia = true;
+        hasImpermanence = true;
         system = "x86_64-linux";
         stateVersion = "26.11";
         homeStateVersion = "26.11";
