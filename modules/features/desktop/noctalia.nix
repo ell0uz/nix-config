@@ -9,7 +9,8 @@
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
         programs.noctalia = {
           enable = true;
-          systemd.enable = true;
+          # Launch noctalia only when needed
+          systemd.enable = false;
 
           settings = {
             theme = {
