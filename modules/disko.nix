@@ -40,7 +40,10 @@
                 content = {
                   type = "luks";
                   name = "nixos";
-                  extraFormatArgs = [ "--type" "luks2" ];
+                  extraFormatArgs = [
+                    "--type"
+                    "luks2"
+                  ];
                   settings = {
                     allowDiscards = true;
                     bypassWorkqueues = true;
