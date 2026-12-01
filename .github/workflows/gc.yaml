@@ -1,9 +1,7 @@
 name: Cache GC
-
 concurrency:
   group: hestia-gc
   cancel-in-progress: false
-
 on:
   schedule:
     # Daily, off-peak (UTC)
@@ -14,10 +12,8 @@ on:
         description: Plan only; do not repack, touch, or delete anything.
         type: boolean
         default: false
-
 permissions:
   contents: read
-
 jobs:
   gc:
     runs-on: ubuntu-latest

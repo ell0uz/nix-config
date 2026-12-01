@@ -2,18 +2,15 @@ name: Check, Format & Build Flake
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
-
 on:
   pull_request:
   push:
     branches:
       - main
   workflow_dispatch:
-
 permissions:
   contents: read
   actions: read # Lets Hestia detect evicted cache entries upfront
-
 jobs:
   check-and-format:
     name: Flake Check & Format
@@ -47,9 +44,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          nix fmt -- --check .
+          nix fmt -- --ci .
           nix flake check --show-trace --accept-flake-config
-
   eval:
     name: Evaluate Hydra Jobs
     needs: check-and-format
@@ -73,7 +69,6 @@ jobs:
         with:
           flake: ".#hydraJobs"
           nix-eval-jobs: "nix run nixpkgs#nix-eval-jobs --"
-
   build:
     needs: eval
     if: needs.eval.outputs.any-jobs == 'true'
