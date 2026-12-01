@@ -30,7 +30,7 @@
     };
 
     system = lib.mkOption {
-      type = lib.types.str;
+      type = lib.types.enum [ "x86_64-linux" "aarch64-linux" ];
       description = "System architecture for this host";
     };
 
