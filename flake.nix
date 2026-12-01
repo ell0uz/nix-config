@@ -143,7 +143,11 @@
     # impermanence
     impermanence = {
       url = "github:nix-community/impermanence";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs = {
+        # remove inputs as they are useless for usage
+        nixpkgs.follows = "";
+        home-manager.follows = "";
+      };
     };
   };
 
