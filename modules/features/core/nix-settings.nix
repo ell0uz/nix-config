@@ -4,16 +4,16 @@
     nix = {
       settings = {
         substituters = [
-          "https://nixos.org"
-          "https://cachix.org"
-          # Local Uzbekistan mirror (lower priority fallback)
-          "https://xinux.uz"
-          "https://cachix.org"
-          "https://cachix.org"
-          "https://cachix.org"
-          "https://nixos-cuda.org"
-          "https://flox.dev"
-          "https://cachix.org"
+          "https://cache.nixos.org?priority=40"
+          # Seems like local uzbekistan mirror is unreliable for speeds
+          "https://cache.xinux.uz?priority=50"
+          "https://ell-nixos-config.cachix.org?priority=41"
+          "https://nix-community.cachix.org?priority=50"
+          "https://numtide.cachix.org?priority=50"
+          "https://devenv.cachix.org?priority=50"
+          "https://cache.nixos-cuda.org?priority=50"
+          "https://cache.flox.dev?priority=50"
+          "https://noctalia.cachix.org?priority=50"
         ];
         trusted-public-keys = [
           "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
