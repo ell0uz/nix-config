@@ -35,10 +35,7 @@
           "${config.dendrix.userName}"
         ];
 
-        # Determinate Nix parallel eval & telemetry opt-out
         eval-cores = 0;
-        diagnostic-endpoint = "";
-
         max-jobs = "auto";
         cores = 0;
       };
@@ -47,7 +44,10 @@
         !include ${config.age.secrets.nix-access-token.path}
       '';
     };
+
+    # Opt out of all Determinate Nix telemetry
     environment.sessionVariables.DETSYS_IDS_TELEMETRY = "disabled";
+
     nixpkgs.config.allowUnfree = true;
   };
 }
