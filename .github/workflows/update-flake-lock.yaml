@@ -1,6 +1,5 @@
 name: "Flake.lock: update Nix dependencies"
 on:
-  # Manual trigger
   workflow_dispatch:
   push:
     branches:
@@ -8,8 +7,8 @@ on:
     paths:
       - "flake.nix"
   schedule:
-    # Weekly on Sundays at midnight UTC
     - cron: "0 0 * * 0"
+
 jobs:
   update-lock:
     permissions:
@@ -21,6 +20,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - uses: wimpysworld/nothing-but-nix@main
       - name: Install Determinate Nix
         uses: DeterminateSystems/determinate-nix-action@v3
       - name: Update flake.lock

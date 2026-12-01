@@ -1,0 +1,109 @@
+name: Check, Format & Build Flake
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # Lets Hestia detect evicted cache entries upfront
+
+jobs:
+  check-and-format:
+    name: Flake Check & Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: wimpysworld/nothing-but-nix@main
+      - name: "Install Nix ❄️"
+        uses: DeterminateSystems/determinate-nix-action@v3
+      - name: "Setup Hestia"
+        uses: Mic92/hestia@v3
+        with:
+          upstream-cache-filter: true
+      - name: "Setup Cachix"
+        uses: cachix/cachix-action@v17
+        with:
+          name: ell-nixos-config
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: "Build & Push Formatter ❄️"
+        shell: bash
+        run: |
+          set -euo pipefail
+          nix build \
+            .#formatter.x86_64-linux \
+            --show-trace \
+            --accept-flake-config
+          if [ -e result ]; then
+            cachix push ell-nixos-config $(readlink result)
+          fi
+      - name: "Verify Formatting & Run Flake Checks ❄️"
+        shell: bash
+        run: |
+          set -euo pipefail
+          nix fmt -- --check .
+          nix flake check --show-trace --accept-flake-config
+
+  eval:
+    name: Evaluate Hydra Jobs
+    needs: check-and-format
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      any-jobs: ${{ steps.matrix.outputs.any-jobs }}
+      manifest-version: ${{ steps.matrix.outputs.manifest-version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: wimpysworld/nothing-but-nix@main
+      - name: "Install Nix ❄️"
+        uses: DeterminateSystems/determinate-nix-action@v3
+      - name: "Setup Hestia"
+        uses: Mic92/hestia@v3
+        with:
+          upstream-cache-filter: true
+          filter-drv-closures: true
+      - id: matrix
+        uses: Mic92/hestia/matrix@v3
+        with:
+          flake: ".#hydraJobs"
+          nix-eval-jobs: "nix run nixpkgs#nix-eval-jobs --"
+
+  build:
+    needs: eval
+    if: needs.eval.outputs.any-jobs == 'true'
+    name: ${{ matrix.name }} (${{ matrix.system }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.eval.outputs.matrix) }}
+    steps:
+      - uses: wimpysworld/nothing-but-nix@main
+      - name: "Install Nix ❄️"
+        uses: DeterminateSystems/determinate-nix-action@v3
+      - name: "Setup Hestia"
+        uses: Mic92/hestia@v3
+        with:
+          wait-manifest-version: ${{ needs.eval.outputs.manifest-version }}
+          upstream-cache-filter: true
+      - name: "Setup Cachix"
+        uses: cachix/cachix-action@v17
+        with:
+          name: ell-nixos-config
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: "Prefetch drv closure"
+        run: |
+          "$HESTIA_BIN" prefetch ${{ matrix.installables }}
+      - name: "Build & Push to Cachix ❄️"
+        shell: bash
+        run: |
+          set -euo pipefail
+          nix build -L --show-trace --accept-flake-config ${{ matrix.installables }}
+          if [ -e result ]; then
+            cachix push ell-nixos-config $(readlink result)
+          fi
