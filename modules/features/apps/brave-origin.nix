@@ -13,5 +13,10 @@
           pkgs.hunspellDictsChromium.en_US
         ];
       };
+
+      home.persistence."/persist" =
+        lib.mkIf osConfig.dendrix.hasImpermanence {
+          directories = [ ".config/BraveSoftware" ];
+        };
     };
 }

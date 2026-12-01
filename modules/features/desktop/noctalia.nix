@@ -18,6 +18,13 @@
             };
           };
         };
+
+        home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
+          directories = [
+            ".local/state/noctalia"
+            ".cache/noctalia"
+          ];
+        };
       };
     };
 }

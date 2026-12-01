@@ -21,5 +21,17 @@
       environment.systemPackages = with pkgs; [
         pipewire.jack # replaces pipewire.jack.enable with pw-jack
       ];
+
+      environment.persistence."/persist" = lib.mkIf config.dendrix.hasImpermanence {
+        directories = [ "/var/lib/alsa" ];
+      };
+    };
+
+  flake.modules.homeManager.audio =
+    { osConfig, lib, ... }:
+    lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL) {
+      home.persistence."/persist" = {
+        directories = [ ".local/state/wireplumber" ];
+      };
     };
 }

@@ -28,5 +28,9 @@
       systemd.sleep.settings.Sleep = {
         HibernateDelaySec = "1h";
       };
+
+      environment.persistence."/persist" = lib.mkIf config.dendrix.hasImpermanence {
+        directories = [ "/var/lib/upower" ];
+      };
     };
 }

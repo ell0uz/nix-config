@@ -7,6 +7,10 @@
         enable = true;
         powerOnBoot = false;
       };
+
+      environment.persistence."/persist" = lib.mkIf config.dendrix.hasImpermanence {
+        directories = [ "/var/lib/bluetooth" ];
+      };
     };
 
   flake.modules.homeManager.bluetuith =
