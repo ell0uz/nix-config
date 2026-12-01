@@ -29,6 +29,12 @@
       default = false;
     };
 
+    hasImpermanence = lib.mkOption {
+      type = lib.types.bool;
+      description = "Whether this machine has Impermanence";
+      default = false;
+    };
+
     system = lib.mkOption {
       type = lib.types.enum [
         "x86_64-linux"
