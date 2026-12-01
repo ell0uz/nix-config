@@ -21,6 +21,8 @@ jobs:
       - uses: wimpysworld/nothing-but-nix@main
       - name: "Install Nix ❄️"
         uses: DeterminateSystems/determinate-nix-action@v3
+        with:
+          diagnostic-endpoint: ""
       - name: "Setup Hestia"
         uses: Mic92/hestia@v3
         with:

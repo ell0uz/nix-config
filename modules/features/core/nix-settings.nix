@@ -1,6 +1,9 @@
 # Shared Nix configuration aspect
 {
   flake.modules.nixos.nix-settings = { config, ... }: {
+    determinateNix.customSettings = {
+      diagnostic-endpoint = "";
+    };
     nix.settings = {
       substituters = [
         "https://cache.nixos.org?priority=40"
