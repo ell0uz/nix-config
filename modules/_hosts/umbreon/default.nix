@@ -3,8 +3,7 @@
     ./hardware-configuration.nix
   ];
 
-  # Be sure to update this when swapDevices changed
-  boot.resumeDevice = config.swapDevices [ 0 ].device;
+  boot.resumeDevice = "/dev/disk/by-uuid/abcc4afa-2553-4a2c-ac0e-e3fef10e7d01";
 
   hardware.nvidia.prime = {
     offload = {
