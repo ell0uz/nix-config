@@ -16,7 +16,8 @@
         };
 
         auto-cpufreq = {
-          enable = true;
+          # TODO: Enable when needed after
+          enable = false;
           settings = { };
         };
 
