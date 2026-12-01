@@ -1,5 +1,5 @@
 {
-  flake.modules.homeModules.brave-origin =
+  flake.modules.homeManager.brave-origin =
     {
       osConfig,
       lib,
