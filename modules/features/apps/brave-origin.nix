@@ -14,9 +14,8 @@
         ];
       };
 
-      home.persistence."/persist" =
-        lib.mkIf osConfig.dendrix.hasImpermanence {
-          directories = [ ".config/BraveSoftware" ];
-        };
+      home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
+        directories = [ ".config/BraveSoftware" ];
+      };
     };
 }

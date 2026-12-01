@@ -8,8 +8,9 @@
       };
 
       home.persistence."/persist" =
-        lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL) {
-          directories = [ "nix-config" ];
-        };
+        lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL)
+          {
+            directories = [ "nix-config" ];
+          };
     };
 }

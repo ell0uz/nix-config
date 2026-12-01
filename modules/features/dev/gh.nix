@@ -5,8 +5,9 @@
       programs.gh.enable = true;
 
       home.persistence."/persist" =
-        lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL) {
-          directories = [ ".config/gh" ];
-        };
+        lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL)
+          {
+            directories = [ ".config/gh" ];
+          };
     };
 }
