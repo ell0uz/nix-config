@@ -50,7 +50,7 @@
                     extraArgs = [ "-f" ];
                     postCreateHook = ''
                       MNTPOINT=$(mktemp -d)
-                      mount -t btrfs -o subvolid=5 /dev/mapper/cryptroot "$MNTPOINT"
+                      mount -t btrfs -o subvolid=5 /dev/mapper/nixos "$MNTPOINT"
                       trap 'umount "$MNTPOINT" || true; rmdir "$MNTPOINT" || true' EXIT
                       if [[ ! -e "$MNTPOINT/@root-blank" ]]; then
                         btrfs subvolume snapshot -r "$MNTPOINT/@root" "$MNTPOINT/@root-blank"
