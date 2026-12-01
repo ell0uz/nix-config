@@ -4,7 +4,7 @@
   ];
 
   # Be sure to update this when swapDevices changed
-  boot.resumeDevice = config.swapDevices[0].device;
+  boot.resumeDevice = config.swapDevices [ 0 ].device;
 
   hardware.nvidia.prime = {
     offload = {
