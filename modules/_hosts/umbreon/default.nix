@@ -4,16 +4,16 @@
     ./hardware-configuration.nix
   ];
 
-  # LUKS2 encrypted container unlocked in systemd-initrd as /dev/mapper/cryptroot.
+  # LUKS2 encrypted container unlocked in systemd-initrd as /dev/mapper/nixos.
   # Replace both UUIDs below with output from `sudo blkid` after partitioning.
-  boot.initrd.luks.devices."cryptroot" = {
-    device = "/dev/disk/by-uuid/REPLACE-WITH-LUKS-PARTITION-UUID";
+  boot.initrd.luks.devices."nixos" = {
+    device = "/dev/disk/by-uuid/9b3364df-8542-4d16-a0e6-e00795c9d855";
     allowDiscards = true;
     bypassWorkqueues = true;
   };
 
   fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/REPLACE-WITH-ESP-PARTITION-UUID";
+    device = "/dev/disk/by-uuid/1429-7DD8";
     fsType = "vfat";
     options = [
       "fmask=0077"
@@ -23,7 +23,7 @@
 
   # Btrfs subvolume mounts matching modules/disko.nix
   fileSystems."/" = {
-    device = "/dev/mapper/cryptroot";
+    device = "/dev/mapper/nixos";
     fsType = "btrfs";
     options = [
       "subvol=@root"
@@ -33,7 +33,7 @@
   };
 
   fileSystems."/nix" = {
-    device = "/dev/mapper/cryptroot";
+    device = "/dev/mapper/nixos";
     fsType = "btrfs";
     options = [
       "subvol=@nix"
@@ -43,7 +43,7 @@
   };
 
   fileSystems."/persist" = {
-    device = "/dev/mapper/cryptroot";
+    device = "/dev/mapper/nixos";
     fsType = "btrfs";
     neededForBoot = true;
     options = [
@@ -54,7 +54,7 @@
   };
 
   fileSystems."/var/log" = {
-    device = "/dev/mapper/cryptroot";
+    device = "/dev/mapper/nixos";
     fsType = "btrfs";
     neededForBoot = true;
     options = [
@@ -65,7 +65,7 @@
   };
 
   fileSystems."/.swapvol" = {
-    device = "/dev/mapper/cryptroot";
+    device = "/dev/mapper/nixos";
     fsType = "btrfs";
     options = [
       "subvol=@swap"
@@ -80,8 +80,8 @@
     { device = "/.swapvol/swapfile"; }
   ];
 
-  boot.resumeDevice = "/dev/mapper/cryptroot";
-  # boot.kernelParams = [ "resume_offset=REPLACE_WITH_MAP_SWAPFILE_OFFSET" ];
+  boot.resumeDevice = "/dev/mapper/nixos";
+  boot.kernelParams = [ "resume_offset=533760" ];
 
   hardware.nvidia.prime = {
     offload = {
