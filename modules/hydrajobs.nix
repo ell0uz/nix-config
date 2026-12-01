@@ -1,8 +1,8 @@
-_: {
-  hydraJobs = {
-    devshell = self.devShells.x86_64-linux.default;
-    formatter = self.formatter.x86_64-linux;
-    winpooter = self.nixosConfigurations.winpooter.config.system.build.toplevel;
-    umbreon = self.nixosConfigurations.umbreon.config.system.build.toplevel;
+{ config, ... }:
+{
+  flake.hydraJobs = {
+    devshell = config.flake.devShells.x86_64-linux.default;
+    winpooter = config.flake.nixosConfigurations.winpooter.config.system.build.toplevel;
+    umbreon = config.flake.nixosConfigurations.umbreon.config.system.build.toplevel;
   };
 }
