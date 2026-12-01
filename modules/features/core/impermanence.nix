@@ -19,7 +19,6 @@
 
         # Use systemd in initrd for deterministic LUKS unlock -> hibernate check -> rollback ordering
         boot.initrd.systemd = {
-          enable = true;
           services.rollback = {
             description = "Rollback Btrfs @root subvolume to pristine @root-blank";
             wantedBy = [ "initrd.target" ];
