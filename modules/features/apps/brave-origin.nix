@@ -1,12 +1,12 @@
 {
   flake.modules.homeModules.brave-origin =
     {
-      config,
+      osConfig,
       lib,
       pkgs,
       ...
     }:
-    lib.mkIf (!config.dendrix.isWSL) {
+    lib.mkIf (!osConfig.dendrix.isWSL) {
       programs.brave-origin = {
         enable = true;
         dictionaries = [
