@@ -8,6 +8,10 @@
         open = true;
         branch = "production";
         modesetting.enable = lib.mkDefault true;
+        powerManagement = {
+          enable = true;
+          finegrained = true;
+        };
       };
       nixpkgs.config.cudaSupport = lib.mkDefault true;
     };
