@@ -3,17 +3,6 @@
   # Example host configuration
   # This file is in _hosts/example/ so it's skipped by import-tree (due to _ prefix)
 
-  # Import features (modules/aspects) by name from inputs.self.modules.<class>
-  imports = [
-    # NixOS modules
-    inputs.self.modules.nixos.some-feature
-    inputs.self.modules.nixos.another-feature
-
-    # Home Manager modules (wired automatically via home-manager.sharedModules in hosts.nix)
-    # inputs.self.modules.homeManager.some-feature
-    # inputs.self.modules.homeManager.another-feature
-  ];
-
   # Host-specific configuration using dendrix options
   # These are typed options defined in hosts.nix -> dendrixOptionsModule
 
