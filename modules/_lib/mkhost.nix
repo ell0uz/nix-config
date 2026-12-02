@@ -8,7 +8,6 @@ let
     rust-overlay
     agenix
     nix-index-database
-    niri
     ;
 
   # All modules for NixOS (auto-imported via import-tree)
@@ -29,7 +28,6 @@ let
     nur.modules.nixos.default
     agenix.nixosModules.default
     nix-index-database.nixosModules.default
-    niri.nixosModules.niri
   ];
 
   # Common Home Manager settings
@@ -65,7 +63,6 @@ nixpkgs.lib.nixosSystem {
       {
         nixpkgs.overlays = [
           rust-overlay.overlays.default
-          niri.overlays.niri
         ];
       }
 
