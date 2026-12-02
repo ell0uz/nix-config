@@ -19,6 +19,7 @@
             directories = [
               ".config/VSCodium"
               ".vscode-oss"
+              ".vscode-oss-shared"
             ];
           };
     };
