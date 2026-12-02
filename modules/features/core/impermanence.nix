@@ -92,6 +92,12 @@
           "Documents"
           "Downloads"
           "Pictures"
+          "Desktop"
+          "Music"
+          "Projects"
+          "Public"
+          "Templates"
+          "Videos"
           {
             directory = ".ssh";
             mode = "0700";
