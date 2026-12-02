@@ -6,14 +6,17 @@
         inputs.self.overlays.aorus-laptop
         inputs.self.overlays.opengigabyte
       ];
-      boot.extraModulePackages = [
-        config.boot.kernelPackages.aorus-laptop
-        config.boot.kernelPackages.opengigabyte
-      ];
-      boot.kernelModules = [
-        "aorus-laptop"
-        "gigabytekbd"
-      ];
+      boot = {
+        extraModulePackages = [
+          config.boot.kernelPackages.aorus-laptop
+          config.boot.kernelPackages.opengigabyte
+        ];
+        kernelModules = [
+          "aorus-laptop"
+          "gigabytekbd"
+        ];
+        blacklistedKernelModules = [ "asus_wmi" ];
+      };
       services.udev.packages = [
         config.boot.kernelPackages.opengigabyte
       ];
