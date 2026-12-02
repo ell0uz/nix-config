@@ -12,7 +12,6 @@
         lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL)
           {
             directories = [
-              ".local/share/direnv"
               ".local/share/devenv"
             ];
           };
