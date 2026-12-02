@@ -1,5 +1,5 @@
 { inputs, ... }: {
-  flake.modules.nixos.kernel =
+  flake.modules.nixos.aorus-modules =
     { config, lib, ... }:
     lib.mkIf (config.dendrix.hostname == "umbreon") {
       nixpkgs.overlays = [
