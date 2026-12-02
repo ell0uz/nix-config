@@ -125,17 +125,17 @@
     };
 
     ###############
-    # niri-flake
-    niri = {
-      # Use forked/maintained version of sodiboo's niri-flake
-      url = "github:epireyn/niri-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ###############
     # noctalia
     noctalia = {
       url = "github:noctalia-dev/noctalia/cachix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+
+    ###############
+    # umbriel
+    umbriel = {
+      url = "github:noctalia-dev/umbriel/cachix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
