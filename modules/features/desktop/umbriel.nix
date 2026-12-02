@@ -5,24 +5,31 @@
       lib,
       ...
     }:
-    lib.mkIf (!config.dendrix.isWSL) {
+    {
       imports = [
         inputs.umbriel.nixosModules.default
       ];
-      programs.umbriel = {
-        enable = true;
+
+      config = lib.mkIf (!config.dendrix.isWSL) {
+        programs.umbriel = {
+          enable = true;
+        };
       };
     };
+
   flake.modules.homeManager.umbriel =
     { osConfig, lib, ... }:
-    lib.mkIf (!osConfig.dendrix.isWSL) {
+    {
       imports = [
         inputs.umbriel.homeModules.default
       ];
-      programs.umbriel = {
-        enable = true;
-        settings = {
-          general.autostart = [ "noctalia" ];
+
+      config = lib.mkIf (!osConfig.dendrix.isWSL) {
+        programs.umbriel = {
+          enable = true;
+          settings = {
+            general.autostart = [ "noctalia" ];
+          };
         };
       };
     };
