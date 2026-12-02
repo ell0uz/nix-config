@@ -80,6 +80,7 @@
     { device = "/.swapvol/swapfile"; }
   ];
 
+  boot.loader.limine.secureBoot.enable = true;
   boot.resumeDevice = "/dev/mapper/nixos";
   boot.kernelParams = [ "resume_offset=533760" ];
 

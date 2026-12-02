@@ -35,7 +35,7 @@
             enrollConfig = true;
             panicOnChecksumMismatch = true;
             # Flip to `true` AFTER creating and enrolling keys
-            secureBoot.enable = false;
+            secureBoot.enable = lib.mkDefault false;
           };
           timeout = 2;
           efi.canTouchEfiVariables = true;
