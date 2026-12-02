@@ -6,7 +6,7 @@
       pkgs,
       ...
     }:
-    {
+    lib.mkIf (!osConfig.dendrix.isWSL) {
       programs.vscode = {
         enable = true;
         package = pkgs.vscodium;
