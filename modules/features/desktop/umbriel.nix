@@ -6,9 +6,7 @@
       ...
     }:
     {
-      imports = [
-        inputs.umbriel.nixosModules.default
-      ];
+      imports = lib.optional (!config.dendrix.isWSL) inputs.umbriel.nixosModules.default
 
       config = lib.mkIf (!config.dendrix.isWSL) {
         programs.umbriel = {
@@ -20,9 +18,7 @@
   flake.modules.homeManager.umbriel =
     { osConfig, lib, ... }:
     {
-      imports = [
-        inputs.umbriel.homeModules.default
-      ];
+      imports = lib.optional (!osConfig.dendrix.isWSL) inputs.umbriel.homeModules.default
 
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
         programs.umbriel = {
