@@ -13,9 +13,12 @@
           "plymouth.use-simpledrm"
         ];
         loader = {
-          systemd-boot = {
+          grub = {
             enable = true;
-            memtest86.enable = true;
+            device = "nodev"; # "nodev" is used for UEFI
+            efiSupport = true;
+            enableCryptodisk = true;
+            useOSProber = true;
           };
           timeout = 2;
           efi.canTouchEfiVariables = true;
