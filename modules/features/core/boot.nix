@@ -7,7 +7,12 @@
 
         persistence."/persist" = lib.mkIf config.dendrix.hasImpermanence {
           directories = [
-            "/var/lib/sbctl"
+            {
+              directory = "/var/lib/sbctl";
+              user = "root";
+              group = "root";
+              mode = "0700";
+            }
           ];
         };
       };
