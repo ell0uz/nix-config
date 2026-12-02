@@ -131,7 +131,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-
     ###############
     # umbriel
     umbriel = {
