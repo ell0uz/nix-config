@@ -1,7 +1,17 @@
 {
   flake.modules.nixos.boot =
-    { config, lib, ... }:
+    { config, lib, pkgs, ... }:
     lib.mkIf (!config.dendrix.isWSL) {
+      environment = {
+        systemPackages = [ pkgs.sbctl ];
+
+        persistence."/persist" = lib.mkIf config.dendrix.hasImpermanence {
+          directories = [
+            "/var/lib/sbctl"
+          ];
+        };
+      };
+
       boot = {
         plymouth = {
           enable = true;
@@ -13,12 +23,14 @@
           "plymouth.use-simpledrm"
         ];
         loader = {
-          grub = {
+          limine = {
             enable = true;
-            device = "nodev"; # "nodev" is used for UEFI
             efiSupport = true;
-            enableCryptodisk = true;
-            useOSProber = true;
+            maxGenerations = 10;
+            enrollConfig = true;
+            panicOnChecksumMismatch = true;
+            # Flip to `true` AFTER creating and enrolling keys
+            secureBoot.enable = false;
           };
           timeout = 2;
           efi.canTouchEfiVariables = true;
