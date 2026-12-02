@@ -96,15 +96,17 @@ behavior across aspects:
   (with `plasma-login-manager` disabled by default), `umbriel` compositor
   (autostarting `noctalia`), and `noctalia` shell (dark theme, all gated on
   `!isWSL`).
-- **Dev (`modules/features/dev/`)**: `devenv`, `gh`, `git` (`ell0uz` /
+- **Dev (`modules/features/dev/`)**: `devenv`, `direnv` (with `nix-direnv`,
+  silent mode, and `.local/share/direnv` persistence), `gh`, `git` (`ell0uz` /
   `ell@ell0.uz`, LFS, `main`), `jujutsu`, `jjui`, `vscodium` (`!isWSL`).
 - **Hardware (`modules/features/hardware/`)**:
   - `audio.nix`: PipeWire (ALSA 32-bit, Pulse, WirePlumber, `pw-jack`) + `rtkit`
     (`!isWSL`).
   - `bluetooth.nix`: Bluetooth (`powerOnBoot = false`) + `bluetuith` (`!isWSL`).
-  - `firmware.nix`: `services.fwupd`.
-  - `kernel.nix`: Adds `aorus-laptop` and `opengigabyte` overlays/modules/udev
-    rules when `hostname == "umbreon"`, blacklists `asus_wmi`.
+  - `firmware.nix`: `services.fwupd` (`!isWSL`).
+  - `aorus-modules.nix`: Adds `aorus-laptop` and `opengigabyte`
+    overlays/modules/udev rules when `hostname == "umbreon"`, blacklists
+    `asus_wmi`.
   - `power.nix`: `thermald`, `upower`, `suspend-then-hibernate` on lid switch
     (`HibernateDelaySec = "1h"`), `auto-cpufreq` disabled (`!isWSL`).
   - `graphics/intel.nix`: `modesetting`, `intel-media-driver` (`iHD`),
@@ -127,8 +129,8 @@ follow the active host kernel) and `packages.<system>.<name>`.
 ## Formatting, Linting & CI
 
 - **Formatter (`modules/formatter.nix`)**: `treefmt-nix` configures `nixfmt-rs`,
-  `statix`, `deadnix`, `rumdl-check`, `rumdl-format`, `yamlfmt`, `shfmt`, and
-  `typos`.
+  `statix` (configured via `statix.toml`), `deadnix`, `rumdl-check`,
+  `rumdl-format`, `yamlfmt`, `shfmt`, and `typos`.
 - **CI (`.github/workflows/ci.yaml`)**:
   1. `check-and-format`: Builds and pushes the formatter, runs
      `nix fmt -- --ci .` and `nix flake check`.

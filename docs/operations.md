@@ -66,9 +66,10 @@ Secrets live in `secrets/` and are configured in `secrets/agenix-rules.nix` and
 
 ### Identity Key Requirement
 
-Currently, `secrets/agenix-rules.nix` encrypts secrets only to the user's
-`ssh-ed25519` public key. Ensure the matching private key is present **before**
-running `nixos-install` or `nixos-rebuild switch`:
+Currently, `secrets/agenix-rules.nix` encrypts secrets to the primary user
+`ssh-ed25519` public key and a `recoveryKey` (`ssh-ed25519`). Ensure a matching
+private key is present **before** running `nixos-install` or
+`nixos-rebuild switch`:
 
 - **Impermanent hosts (`umbreon`)**: `/persist/home/ell/.ssh/id_ed25519`
   (mounted with `neededForBoot = true` so Stage 2 activation can decrypt

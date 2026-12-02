@@ -31,7 +31,6 @@
           "flakes"
         ];
         trusted-users = [
-          "root"
           "${config.dendrix.userName}"
         ];
 

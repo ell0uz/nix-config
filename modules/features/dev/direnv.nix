@@ -1,5 +1,5 @@
 {
-  flake.config.homeManager.direnv = { lib, osConfig, ... }: {
+  flake.modules.homeManager.direnv = { lib, osConfig, ... }: {
     programs.direnv = {
       enable = true;
       silent = true;
