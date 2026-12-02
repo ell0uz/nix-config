@@ -3,7 +3,6 @@
     {
       osConfig,
       lib,
-      pkgs,
       ...
     }:
     lib.mkIf (!osConfig.dendrix.isWSL) {
