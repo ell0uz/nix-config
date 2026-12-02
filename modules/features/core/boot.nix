@@ -1,6 +1,11 @@
 {
   flake.modules.nixos.boot =
-    { config, lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     lib.mkIf (!config.dendrix.isWSL) {
       environment = {
         systemPackages = [ pkgs.sbctl ];
