@@ -1,9 +1,10 @@
 {
+  "nix.enableLanguageServer": true,
   "nix.serverPath": "nixd",
   "nix.serverSettings": {
     "nixd": {
       "nixpkgs": {
-        "expr": "import (builtins.getFlake \"${workspaceFolder}\").inputs.nixpkgs { }"
+        "expr": "import (builtins.getFlake (\"git+file://\" + toString ./.)).inputs.nixpkgs { }"
       },
       "formatting": {
         "command": [
@@ -12,16 +13,16 @@
       },
       "options": {
         "nixos": {
-          "expr": "(builtins.getFlake \"${workspaceFolder}\").nixosConfigurations.umbreon.options"
+          "expr": "(builtins.getFlake \"/home/ell/nix-config\").nixosConfigurations.umbreon.options"
         },
         "home-manager": {
-          "expr": "(builtins.getFlake \"${workspaceFolder}\").nixosConfigurations.umbreon.options.home-manager.users.type.getSubOptions []"
+          "expr": "(builtins.getFlake \"/home/ell/nix-config\").nixosConfigurations.umbreon.options.home-manager.users.type.getSubOptions []"
         },
         "flake-parts": {
-          "expr": "let f = builtins.getFlake \"${workspaceFolder}\"; in (f.inputs.flake-parts.lib.evalFlakeModule { inputs = f.inputs; } (f.inputs.import-tree (f.outPath + \"/modules\"))).options"
+          "expr": "let f = builtins.getFlake \"/home/ell/nix-config\"; in (f.inputs.flake-parts.lib.evalFlakeModule { inputs = f.inputs; } { imports = [ f.inputs.flake-parts.flakeModules.modules ]; systems = [ \"x86_64-linux\" ]; }).options"
         },
         "flake-parts-per-system": {
-          "expr": "let f = builtins.getFlake \"${workspaceFolder}\"; in ((f.inputs.flake-parts.lib.evalFlakeModule { inputs = f.inputs; } (f.inputs.import-tree (f.outPath + \"/modules\"))).config.allSystems.x86_64-linux).options"
+          "expr": "let f = builtins.getFlake \"/home/ell/nix-conig\"; in ((f.inputs.flake-parts.lib.evalFlakeModule { inputs = f.inputs; } { imports = [ f.inputs.flake-parts.flakeModules.modules ]; systems = [ \"x86_64-linux\" ]; }).config.allSystems.x86_64-linux).options"
         }
       }
     }
