@@ -7,7 +7,7 @@
       alejandra
       nix-tree
       nix-init
-      rg
+      ripgrep
       fzf
       fd
     ];
