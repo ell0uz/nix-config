@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.dev-tools = { pkgs, ... }: {
+  flake.modules.homeManager.devtools = { pkgs, ... }: {
     home.packages = with pkgs; [
       nixd
       nil
@@ -10,6 +10,7 @@
       ripgrep
       fzf
       fd
+      nurl
     ];
   };
 }
