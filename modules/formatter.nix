@@ -5,6 +5,8 @@
   perSystem.treefmt = { pkgs, ... }: {
     projectRootFile = "flake.nix";
     programs = {
+      # justfile
+      just.enable = true;
       # markdown
       rumdl-check.enable = true;
       rumdl-format.enable = true;
