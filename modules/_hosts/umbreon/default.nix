@@ -80,7 +80,8 @@
     { device = "/.swapvol/swapfile"; }
   ];
 
-  boot.loader.limine.secureBoot.enable = true;
+  # Useless as Secure Boot won't enable in AORUS
+  boot.loader.limine.secureBoot.enable = false;
   boot.resumeDevice = "/dev/mapper/nixos";
   boot.kernelParams = [ "resume_offset=533760" ];
 
