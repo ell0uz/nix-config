@@ -20,9 +20,6 @@
         },
         "flake-parts": {
           "expr": "let f = builtins.getFlake \"/home/ell/nix-config\"; in (f.inputs.flake-parts.lib.evalFlakeModule { inputs = f.inputs; } { imports = [ f.inputs.flake-parts.flakeModules.modules ]; systems = [ \"x86_64-linux\" ]; }).options"
-        },
-        "flake-parts-per-system": {
-          "expr": "let f = builtins.getFlake \"/home/ell/nix-conig\"; in ((f.inputs.flake-parts.lib.evalFlakeModule { inputs = f.inputs; } { imports = [ f.inputs.flake-parts.flakeModules.modules ]; systems = [ \"x86_64-linux\" ]; }).config.allSystems.x86_64-linux).options"
         }
       }
     }
