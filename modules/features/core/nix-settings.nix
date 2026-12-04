@@ -51,7 +51,7 @@
   };
   flake.modules.homeManager.nix-settings = { lib, osConfig, ... }: {
     home.persistence."/persist" =
-      lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL)
+      lib.mkIf osConfig.dendrix.hasImpermanence
         {
           directories = [ ".local/share/nix/trusted-settings.json" ];
         };
