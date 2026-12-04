@@ -53,7 +53,7 @@
     home.persistence."/persist" =
       lib.mkIf osConfig.dendrix.hasImpermanence
         {
-          directories = [ ".local/share/nix/trusted-settings.json" ];
+          files = [ ".local/share/nix/" ];
         };
   };
 }
