@@ -7,7 +7,7 @@
 
   flake.modules.homeManager.cachix =
     { osConfig, lib, ... }:
-    lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL) {
+    lib.mkIf osConfig.dendrix.hasImpermanence {
       home.persistence."/persist" = {
         directories = [ ".config/cachix" ];
       };

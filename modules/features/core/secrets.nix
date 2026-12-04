@@ -4,7 +4,7 @@
     { pkgs, config, ... }:
     let
       sshKeyPath =
-        if config.dendrix.hasImpermanence && !config.dendrix.isWSL then
+        if config.dendrix.hasImpermanence then
           "/persist/home/${config.dendrix.userName}/.ssh/id_ed25519"
         else
           "/home/${config.dendrix.userName}/.ssh/id_ed25519";

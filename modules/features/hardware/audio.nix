@@ -29,7 +29,7 @@
 
   flake.modules.homeManager.audio =
     { osConfig, lib, ... }:
-    lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL) {
+    lib.mkIf osConfig.dendrix.hasImpermanence {
       home.persistence."/persist" = {
         directories = [ ".local/state/wireplumber" ];
       };

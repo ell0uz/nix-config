@@ -14,7 +14,7 @@
 
   flake.modules.homeManager.plasma6 =
     { osConfig, lib, ... }:
-    lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL) {
+    lib.mkIf osConfig.dendrix.hasImpermanence {
       home.persistence."/persist" = {
         directories = [
           ".config/KDE"

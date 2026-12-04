@@ -12,7 +12,7 @@
       # Always import the NixOS module so Home Manager persistence options exist
       imports = [ inputs.impermanence.nixosModules.impermanence ];
 
-      config = lib.mkIf (config.dendrix.hasImpermanence && !config.dendrix.isWSL) {
+      config = lib.mkIf config.dendrix.hasImpermanence {
         # Ensure /persist and /var/log are mounted in Stage 1 before activation
         fileSystems."/persist".neededForBoot = true;
         fileSystems."/var/log".neededForBoot = true;
@@ -85,7 +85,7 @@
 
   flake.modules.homeManager.impermanence =
     { osConfig, lib, ... }:
-    lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL) {
+    lib.mkIf osConfig.dendrix.hasImpermanence {
       # Core user baseline paths (maps into /persist/home/<user>/)
       home.persistence."/persist" = {
         directories = [

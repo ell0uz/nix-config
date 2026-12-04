@@ -9,7 +9,7 @@
       # .envrc): devenv 2.x's fish hook wraps the shell in a pty proxy that
       # hides agents from herdr and needed caller-pwd workarounds.
       home.persistence."/persist" =
-        lib.mkIf (osConfig.dendrix.hasImpermanence && !osConfig.dendrix.isWSL)
+        lib.mkIf osConfig.dendrix.hasImpermanence
           {
             directories = [
               ".local/share/devenv"
