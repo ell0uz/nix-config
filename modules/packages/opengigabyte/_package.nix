@@ -14,7 +14,7 @@ stdenv.mkDerivation (_finalAttrs: {
     owner = "ell0uz";
     repo = "opengigabyte";
     rev = "2627ad3d2cd60443bfa5333f9aba0ef8abead633";
-    hash = "sha256-";
+    hash = lib.fakeHash;
   };
 
   nativeBuildInputs = kernel.moduleBuildDependencies ++ [ openssl ];
