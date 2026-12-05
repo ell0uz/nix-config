@@ -8,7 +8,7 @@
 }:
 stdenv.mkDerivation (_finalAttrs: {
   pname = "opengigabyte";
-  version = "1-unstable";
+  version = "1.0.1-unstable";
 
   src = fetchFromGitHub {
     owner = "ell0uz";
