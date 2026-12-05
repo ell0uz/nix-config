@@ -13,8 +13,8 @@ stdenv.mkDerivation (_finalAttrs: {
   src = fetchFromGitHub {
     owner = "ell0uz";
     repo = "opengigabyte";
-    rev = "cc8d8db036a1547628955ab1a051fa685127cb03";
-    hash = "sha256-43Qiw0fVOjdqb0pclBRk1SzwSnLfJ5HgfU/9NEQetYE=";
+    rev = "2627ad3d2cd60443bfa5333f9aba0ef8abead633";
+    hash = "sha256-";
   };
 
   nativeBuildInputs = kernel.moduleBuildDependencies ++ [ openssl ];
@@ -61,7 +61,7 @@ stdenv.mkDerivation (_finalAttrs: {
 
   meta = {
     description = "Kernel driver for Gigabyte devices (DKMS-variant)";
-    homepage = "https://github.com/blmhemu/opengigabyte";
+    homepage = "https://github.com/ell0uz/opengigabyte";
     license = lib.licenses.gpl2Plus;
     platforms = lib.platforms.linux;
   };
