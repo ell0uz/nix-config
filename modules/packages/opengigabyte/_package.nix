@@ -11,9 +11,9 @@ stdenv.mkDerivation (_finalAttrs: {
   version = "1-unstable";
 
   src = fetchFromGitHub {
-    owner = "blmhemu";
+    owner = "ell0uz";
     repo = "opengigabyte";
-    rev = "649e50b641794f71402164ee0e0ca70b8fb035bb";
+    rev = "cc8d8db036a1547628955ab1a051fa685127cb03";
     hash = "sha256-43Qiw0fVOjdqb0pclBRk1SzwSnLfJ5HgfU/9NEQetYE=";
   };
 
