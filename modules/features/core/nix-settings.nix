@@ -49,11 +49,4 @@
 
     nixpkgs.config.allowUnfree = true;
   };
-  flake.modules.homeManager.nix-settings = { lib, osConfig, ... }: {
-    home.persistence."/persist" =
-      lib.mkIf osConfig.dendrix.hasImpermanence
-        {
-          files = [ ".local/share/nix/trusted-settings.json" ];
-        };
-  };
 }
