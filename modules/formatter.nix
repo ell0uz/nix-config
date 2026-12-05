@@ -13,6 +13,7 @@
       # yaml
       yamlfmt.enable = true;
       # shell
+      shellcheck.enable = true;
       shfmt.enable = true;
       # nix
       statix.enable = true;
