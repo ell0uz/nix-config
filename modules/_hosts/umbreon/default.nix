@@ -4,6 +4,12 @@
     ./hardware-configuration.nix
   ];
 
+  boot.loader.limine.extraEntries = ''
+      /Windows
+        protocol: efi
+        path: uuid(15fb9b90-4647-48d8-abbc-5e5b351ddcf8):/EFI/Microsoft/Boot/bootmgfw.efi
+    '';
+
   # LUKS2 encrypted container unlocked in systemd-initrd as /dev/mapper/nixos.
   # Replace both UUIDs below with output from `sudo blkid` after partitioning.
   boot.initrd.luks.devices."nixos" = {
