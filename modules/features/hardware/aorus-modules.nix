@@ -1,24 +1,39 @@
-{ inputs, ... }: {
+{ inputs, ... }:
+{
   flake.modules.nixos.aorus-modules =
     { config, lib, ... }:
-    lib.mkIf (config.dendrix.hostname == "umbreon") {
-      nixpkgs.overlays = [
-        inputs.self.overlays.aorus-laptop
-        inputs.self.overlays.opengigabyte
+    {
+      imports = [
+        inputs.self.nixosModules.aorus-mux
       ];
-      boot = {
-        extraModulePackages = [
-          config.boot.kernelPackages.aorus-laptop
-          config.boot.kernelPackages.opengigabyte
-        ];
-        kernelModules = [
-          "aorus-laptop"
-          "gigabytekbd"
-        ];
-        blacklistedKernelModules = [ "asus_wmi" ];
-      };
-      services.udev.packages = [
-        config.boot.kernelPackages.opengigabyte
+
+      config = lib.mkMerge [
+        {
+          nixpkgs.overlays = [
+            inputs.self.overlays.aorus-laptop
+            inputs.self.overlays.opengigabyte
+          ];
+        }
+
+        (lib.mkIf (config.dendrix.hostname == "umbreon") {
+          hardware.aorus-mux.enable = true;
+
+          boot = {
+            extraModulePackages = [
+              config.boot.kernelPackages.aorus-laptop
+              config.boot.kernelPackages.opengigabyte
+            ];
+            kernelModules = [
+              "aorus-laptop"
+              "gigabytekbd"
+            ];
+            blacklistedKernelModules = [ "asus_wmi" ];
+          };
+
+          services.udev.packages = [
+            config.boot.kernelPackages.opengigabyte
+          ];
+        })
       ];
     };
 }
