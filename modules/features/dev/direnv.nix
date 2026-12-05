@@ -6,12 +6,10 @@
       nix-direnv.enable = true;
     };
 
-    home.persistence."/persist" =
-      lib.mkIf osConfig.dendrix.hasImpermanence
-        {
-          directories = [
-            ".local/share/direnv"
-          ];
-        };
+    home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
+      directories = [
+        ".local/share/direnv"
+      ];
+    };
   };
 }

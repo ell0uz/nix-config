@@ -5,20 +5,27 @@
   };
 
   # 2. Optional NixOS Module: Enables `acpi_call` and installs `aorus-mux`
-  flake.nixosModules.aorus-mux = { config, lib, pkgs, ... }: {
-    options.hardware.aorus-mux.enable = lib.mkEnableOption "AORUS 15P KC GPU MUX switcher";
+  flake.nixosModules.aorus-mux =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    {
+      options.hardware.aorus-mux.enable = lib.mkEnableOption "AORUS 15P KC GPU MUX switcher";
 
-    config = lib.mkIf config.hardware.aorus-mux.enable {
-      boot.extraModulePackages = with config.boot.kernelPackages; [
-        acpi_call
-      ];
-      boot.kernelModules = [ "acpi_call" ];
+      config = lib.mkIf config.hardware.aorus-mux.enable {
+        boot.extraModulePackages = with config.boot.kernelPackages; [
+          acpi_call
+        ];
+        boot.kernelModules = [ "acpi_call" ];
 
-      environment.systemPackages = [
-        (pkgs.callPackage ./_package.nix { })
-      ];
+        environment.systemPackages = [
+          (pkgs.callPackage ./_package.nix { })
+        ];
+      };
     };
-  };
 
   # 3. PerSystem Package: Enables `nix build .#aorus-mux` and `nix run .#aorus-mux`
   perSystem = { pkgs, ... }: {

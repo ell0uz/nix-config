@@ -30,10 +30,8 @@ in
         };
       };
 
-      home.persistence."/persist" =
-        lib.mkIf osConfig.dendrix.hasImpermanence
-          {
-            directories = [ ".local/share/fish" ];
-          };
+      home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
+        directories = [ ".local/share/fish" ];
+      };
     };
 }

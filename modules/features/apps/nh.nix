@@ -7,10 +7,8 @@
         flake = "/home/${osConfig.dendrix.userName}/nix-config";
       };
 
-      home.persistence."/persist" =
-        lib.mkIf osConfig.dendrix.hasImpermanence
-          {
-            directories = [ "nix-config" ];
-          };
+      home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
+        directories = [ "nix-config" ];
+      };
     };
 }
