@@ -15,7 +15,7 @@
           # IMPORTANT: On dual-NVMe laptops, /dev/nvme0n1 vs /dev/nvme1n1 can swap across boots.
           # Inspect `ls -l /dev/disk/by-id/nvme-*` in the Live ISO and replace with Disk 0's exact
           # non-partition ID (NOT Windows Disk 1!) before running disko.
-          device = "/dev/nvme1n1";
+          device = "/dev/disk/by-id/nvme-ADATA_FALCON_2L02291K6DFL";
           content = {
             type = "gpt";
             partitions = {
