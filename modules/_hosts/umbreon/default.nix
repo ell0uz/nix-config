@@ -80,6 +80,7 @@
     { device = "/.swapvol/swapfile"; }
   ];
 
+  time.timeZone = "Asia/Tashkent";
   # Useless as Secure Boot won't enable in AORUS
   boot.loader.limine.secureBoot.enable = false;
   boot.resumeDevice = "/dev/mapper/nixos";

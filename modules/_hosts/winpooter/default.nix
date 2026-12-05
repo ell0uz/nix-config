@@ -5,6 +5,7 @@
 }:
 {
 
+  time.timeZone = "Asia/Tashkent";
   wsl.enable = true;
   wsl.defaultUser = config.dendrix.userName;
   nixpkgs.hostPlatform = config.dendrix.system;
