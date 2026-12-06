@@ -60,7 +60,6 @@
     home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
       directories = [
         ".local/share/nix"
-        ".cache/nix"
       ];
     };
   };
