@@ -32,6 +32,9 @@ jobs:
         with:
           name: ell-nixos-config
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
       - name: "Build & Push Formatter ❄️"
         shell: bash
         run: |
@@ -62,6 +65,11 @@ jobs:
       - uses: wimpysworld/nothing-but-nix@main
       - name: "Install Nix ❄️"
         uses: DeterminateSystems/determinate-nix-action@v3
+        with:
+          diagnostic-endpoint: ""
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
       - name: "Setup Hestia"
         uses: Mic92/hestia@v3
         with:
@@ -84,6 +92,11 @@ jobs:
       - uses: wimpysworld/nothing-but-nix@main
       - name: "Install Nix ❄️"
         uses: DeterminateSystems/determinate-nix-action@v3
+        with:
+          diagnostic-endpoint: ""
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
       - name: "Setup Hestia"
         uses: Mic92/hestia@v3
         with:

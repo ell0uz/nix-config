@@ -23,6 +23,9 @@ jobs:
         uses: DeterminateSystems/determinate-nix-action@v3
         with:
           diagnostic-endpoint: ""
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
       - name: Update flake.lock
         uses: DeterminateSystems/update-flake-lock@main
         with:
