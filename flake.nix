@@ -151,7 +151,7 @@
     ###############
     # mysecrets
     mysecrets = {
-      url = "git+ssh://git@github.com/ell0uz/nix-secrets.git";
+      url = "git+ssh://git@github.com/ell0uz/nix-secrets.git?shallow=1";
       flake = false;
     };
   };
