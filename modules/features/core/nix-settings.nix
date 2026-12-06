@@ -44,6 +44,11 @@
       '';
 
       nixPath = [ "nixpkgs=${pkgs.path}" ];
+
+      registry.nixpkgs.to = {
+        type = "path";
+        path = "${pkgs.path}";
+      };
     };
 
     # Opt out of all Determinate Nix telemetry
