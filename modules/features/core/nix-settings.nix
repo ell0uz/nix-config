@@ -1,6 +1,6 @@
 # Shared Nix configuration aspect
 {
-  flake.modules.nixos.nix-settings = { config, ... }: {
+  flake.modules.nixos.nix-settings = { config, pkgs, ... }: {
     nix = {
       settings = {
         substituters = [
@@ -42,11 +42,21 @@
       extraOptions = ''
         !include ${config.age.secrets.nix-access-token.path}
       '';
+
+      nixPath = [ "nixpkgs=${pkgs.path}" ];
     };
 
     # Opt out of all Determinate Nix telemetry
     environment.sessionVariables.DETSYS_IDS_TELEMETRY = "disabled";
 
     nixpkgs.config.allowUnfree = true;
+  };
+  flake.modules.homeManager.nix-settings = { lib, osConfig, ... }: {
+    home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
+      directories = [
+        ".local/share/nix"
+        ".cache/nix"
+      ];
+    };
   };
 }
