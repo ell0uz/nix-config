@@ -148,6 +148,12 @@
         home-manager.follows = "";
       };
     };
+    ###############
+    # mysecrets
+    mysecrets = {
+      url = "git+ssh://git@github.com/ell0uz/nix-secrets.git";
+      flake = false;
+    };
   };
 
   outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);

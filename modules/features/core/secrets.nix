@@ -1,8 +1,9 @@
-{ self, inputs, ... }:
+{ inputs, ... }:
 {
   flake.modules.nixos.secrets =
     { pkgs, config, ... }:
     let
+      inherit (inputs) mysecrets;
       sshKeyPath =
         if config.dendrix.hasImpermanence then
           "/persist/home/${config.dendrix.userName}/.ssh/id_ed25519"
@@ -15,13 +16,13 @@
         # so user-password decryption works during Stage 2 before Home Manager mounts.
         identityPaths = [ sshKeyPath ];
         secrets.user-password = {
-          file = "${self.outPath}/secrets/mpassword.age";
+          file = "${mysecrets}/user-password.age";
           mode = "0400";
           owner = "root";
           group = "root";
         };
         secrets.nix-access-token = {
-          file = "${self.outPath}/secrets/nix-access-token.age";
+          file = "${mysecrets}/nix-access-token.age";
           mode = "0440";
           owner = "root";
           group = "wheel";
