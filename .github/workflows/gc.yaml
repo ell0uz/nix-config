@@ -21,6 +21,10 @@ jobs:
       actions: write # Required for REST cache deletes
       contents: read
     steps:
+      - name: Install Determinate Nix
+        uses: DeterminateSystems/determinate-nix-action@v3
+        with:
+          diagnostic-endpoint: ""
       - name: Install hestia & capture cache tokens
         uses: Mic92/hestia@v3
       - name: Run garbage collection
