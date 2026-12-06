@@ -1,28 +1,26 @@
 # Secret Management (`agenix` + `mysecrets`)
 
-This repo consumes encrypted `.age` files and `agenix-rules.nix` from the private vault [`ell0uz/nix-secrets`](https://github.com/ell0uz/nix-secrets) via the `mysecrets` flake input (`git+ssh://git@github.com/ell0uz/nix-secrets.git?shallow=1`, `flake = false`).
+Encrypted secrets (`user-password.age`, `nix-access-token.age`) and `agenix-rules.nix` live in the private vault [`ell0uz/nix-secrets`](https://github.com/ell0uz/nix-secrets) and are consumed in `nix-config` via the `mysecrets` flake input (`git+ssh://git@github.com/ell0uz/nix-secrets.git?shallow=1`, `flake = false`).
 
-> **Security note:** Making `nix-secrets` private only controls Git access—it is **not** encryption. All secrets are `age`-encrypted at rest and decrypted to `/run/agenix` during NixOS activation. **If any plaintext secret, private key, or token ever leaks into Git, CI logs, or `/nix/store`, rotate/revoke it immediately** (deleting files or rewriting Git history is not enough).
+> **Security note:** Making `nix-secrets` private only restricts Git access—it is **not** encryption. All secrets are `age`-encrypted at rest and decrypted to `/run/agenix` at activation time. **If a plaintext secret, private key, or token ever leaks into Git, CI logs, or `/nix/store`, rotate/revoke it immediately**—deleting files or rewriting Git history is not enough.
 
 ---
 
-## Access Model
+## Access & Recipients (`agenix-rules.nix`)
 
-* **Local rebuilds:** Uses your personal SSH key (`~/.ssh/id_ed25519`) registered on GitHub (`ell0uz`) via `ssh-agent`. Never put tokens or keys in `.nix` files or store paths.
-* **CI (`flake.lock` updates / secret-reading jobs):** Uses a read-only Deploy Key on `ell0uz/nix-secrets` paired with `SSH_PRIVATE_KEY` in this repo's GitHub Actions secrets (`webfactory/ssh-agent`).
+Never place private keys, tokens, or plaintext secrets inside `.nix` files or Nix store paths.
+
+* **`key` (primary user/host identity):** Used locally via `ssh-agent` (`~/.ssh/id_ed25519`) to encrypt/rekey secrets, push/pull `nix-secrets`, and decrypt at runtime on `winpooter` / `umbreon` (point `age.identityPaths` to this key path if not using `/etc/ssh/ssh_host_ed25519_key`).
+* **`recoveryKey` (offline recovery recipient):** Encrypted into every `.age` file so secrets can still be decrypted if the primary device/key is lost. Keep the private `recoveryKey` in an offline encrypted backup (password manager / offline USB)—never leave the only copy on the target machine.
+* **`ciKey` (`nix-secrets-ro`):** Read-only GitHub Deploy Key on `ell0uz/nix-secrets` paired with `SSH_PRIVATE_KEY` in `nix-config` Actions secrets (`webfactory/ssh-agent`). Used to fetch `mysecrets` for `flake.lock` updates/checks. *(Remove `ciKey` from `publicKeys` in `agenix-rules.nix` if CI only fetches `mysecrets` and never needs to decrypt secret payloads.)*
 * **Non-secret checks:** Formatting and evaluations that do not reference `${mysecrets}` run without private repo access.
-
----
-
-## Identities & Recipients
-
-* **User key (encrypt / rekey):** `~/.ssh/id_ed25519` (listed in `agenix-rules.nix`).
-* **Host keys (runtime decryption):** `/etc/ssh/ssh_host_ed25519_key` on `winpooter` and `umbreon` (their `.pub` keys are listed in `agenix-rules.nix`).
 
 ---
 
 ## Adding, Updating, or Rekeying Secrets
 
-1. **Edit in `nix-secrets`:** Update `agenix-rules.nix` if adding a secret or changing recipients (`winpooter`, `umbreon`, or your user key), then encrypt/edit the `.age` file:
+1. **Edit in `nix-secrets`:** Update `agenix-rules.nix` if adding a new `.age` file or changing keys (`key`, `recoveryKey`, etc.), then edit/encrypt the secret:
+
    ```bash
-   agenix -e path/to/secret.age -r agenix-rules.nix
+   agenix -e user-password.age -r agenix-rules.nix
+   ```
