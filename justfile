@@ -1,9 +1,6 @@
 # just is a command runner, Justfile is very similar to Makefile, but simpler.
 
-# Use nushell for shell commands
-# To use this justfile, you need to enter a shell with just & nushell installed:
-#
-#   nix shell nixpkgs#just nixpkgs#nushell
+# Use Bash for shell commands.
 set shell := ["bash", "-e", "-u", "-o", "pipefail", "-c"]
 
 ############################################################################
@@ -17,76 +14,76 @@ default:
     @just --list
 
 # Run eval tests
+# Run eval tests
 [group('nix')]
 test:
-    result="$(nix eval .#evalTests --json --show-trace --print-build-logs --verbose)"
-    if [ "$result" != "true" ]; then echo "eval tests failed: evalTests returned $result" >&2; exit 1; fi
+    result="$(nix eval .#evalTests --json --show-trace --print-build-logs --verbose)"; if [ "$result" != "true" ]; then echo "eval tests failed: evalTests returned $result" >&2; exit 1; fi
 
 # Build and run the runtime security VM test (needs /dev/kvm; not run by just test)
-[linux]
 [group('nix')]
+[linux]
 test-vm:
-  nix build --no-link --print-build-logs .#checks.x86_64-linux.security-exporters
+    nix build --no-link --print-build-logs .#checks.x86_64-linux.security-exporters
 
 # Evaluate a NixOS host configuration without building it.
 [group('nix')]
 eval-host host:
-  nix eval $".#nixosConfigurations.{{host}}.config.system.build.toplevel.drvPath" --raw --show-trace
+    nix eval ".#nixosConfigurations.{{ host }}.config.system.build.toplevel.drvPath" --raw --show-trace
 
 # Build a NixOS host system closure without changing the current system.
 [group('nix')]
 build-host host:
-  nix build $".#nixosConfigurations.{{host}}.config.system.build.toplevel" --no-link --print-build-logs
+    nix build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" --no-link --print-build-logs
 
 # Update all the flake inputs
 [group('nix')]
 up:
-  nix flake update --commit-lock-file
+    nix flake update --commit-lock-file
 
 # Update specific input
 # Usage: just upp nixpkgs
 [group('nix')]
 upp input:
-  nix flake update {{input}} --commit-lock-file
+    nix flake update {{ input }} --commit-lock-file
 
 # List all generations of the system profile
 [group('nix')]
 history:
-  nix profile history --profile /nix/var/nix/profiles/system
+    nix profile history --profile /nix/var/nix/profiles/system
 
 # Open a nix repl with nixpkgs from the flake registry
 [group('nix')]
 repl:
-  nix repl -f flake:nixpkgs
+    nix repl -f flake:nixpkgs
 
 # remove all old generations
 # on darwin, you may need to switch to root user to run this command
 [group('nix')]
 clean:
-  # Wipe out NixOS's history
-  sudo nix profile wipe-history --profile /nix/var/nix/profiles/system
-  # Wipe out home-manager's history
-  nix profile wipe-history --profile $"($env.XDG_STATE_HOME)/nix/profiles/home-manager"
+    # Wipe out NixOS's history
+    sudo nix profile wipe-history --profile /nix/var/nix/profiles/system
+    # Wipe out home-manager's history
+    nix profile wipe-history --profile "${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles/home-manager"
 
 # Garbage collect all unused nix store entries
 [group('nix')]
 gc:
-  # garbage collect all unused nix store entries(system-wide)
-  sudo nix-collect-garbage --delete-older-than 7d
-  # garbage collect all unused nix store entries(for the user - home-manager)
-  # https://github.com/NixOS/nix/issues/8508
-  nix-collect-garbage --delete-older-than 7d
+    # garbage collect all unused nix store entries(system-wide)
+    sudo nix-collect-garbage --delete-older-than 7d
+    # garbage collect all unused nix store entries(for the user - home-manager)
+    # https://github.com/NixOS/nix/issues/8508
+    nix-collect-garbage --delete-older-than 7d
 
 [group('nix')]
 fmt:
-  # format the nix files in this repo
-  # (use external find so symlinked dirs like the `result` build output are not followed)
-  nix fmt
+    # format the nix files in this repo
+    # (use external find so symlinked dirs like the `result` build output are not followed)
+    nix fmt
 
 # Show all the auto gc roots in the nix store
 [group('nix')]
 gcroot:
-  ls -al /nix/var/nix/gcroots/auto/
+    ls -al /nix/var/nix/gcroots/auto/
 
 # Verify all the store entries
 # Nix Store can contains corrupted entries if the nix store object has been modified unexpectedly.
@@ -94,12 +91,12 @@ gcroot:
 # and we need to fix the corrupted entries manually via `sudo nix store delete <store-path-1> <store-path-2> ...`
 [group('nix')]
 verify-store:
-  nix store verify --all
+    nix store verify --all
 
 # Repair Nix Store Objects
 [group('nix')]
 repair-store *paths:
-  nix store repair {{paths}}
+    nix store repair {{ paths }}
 
 # =================================================
 #
@@ -109,34 +106,37 @@ repair-store *paths:
 
 [group('common')]
 path:
-   $env.PATH | split row ":"
+    printf '%s\n' "$PATH" | tr ':' '\n'
 
 [group('common')]
 trace-access app *args:
-  strace -f -t -e trace=file {{app}} {{args}} | complete | $in.stderr | lines | find -v -r "(/nix/store|/newroot|/proc)" | parse --regex '"(/.+)"' | sort | uniq
+    strace -f -t -e trace=file {{ app }} {{ args }} 2>&1 >/dev/null \
+        | grep -vE '(/nix/store|/newroot|/proc)' \
+        | grep -oE '"/[^"]+"' \
+        | tr -d '"' \
+        | sort -u
 
-[linux]
 [group('common')]
+[linux]
 penvof pid:
-  sudo cat $"/proc/($pid)/environ" | tr '\0' '\n'
+    sudo cat "/proc/{{ pid }}/environ" | tr '\0' '\n'
 
 # TODO: Put some jj-vcs goodie commands with group jj
 
-[linux]
 [group('services')]
+[linux]
 list-inactive:
-  systemctl list-units -all --state=inactive
+    systemctl list-units -all --state=inactive
 
-[linux]
 [group('services')]
+[linux]
 list-failed:
-  systemctl list-units -all --state=failed
+    systemctl list-units -all --state=failed
 
-[linux]
 [group('services')]
+[linux]
 list-systemd:
-  systemctl list-units systemd-*
-
+    systemctl list-units systemd-*
 
 # =================================================
 #
@@ -146,4 +146,4 @@ list-systemd:
 
 [group('github')]
 gh-login:
-  gh auth login -h github.com --skip-ssh-key --git-protocol ssh
+    gh auth login -h github.com --skip-ssh-key --git-protocol ssh
