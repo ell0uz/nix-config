@@ -97,6 +97,11 @@ verify-store:
 repair-store *paths:
     nix store repair {{ paths }}
 
+# override nixpkgs's commit hash
+[group('nix')]
+override-pkgs hash:
+  nix flake update --commit-lock-file nixpkgs --override-input nixpkgs github:NixOS/nixpkgs/{{hash}}
+
 # =================================================
 #
 # Other useful commands
