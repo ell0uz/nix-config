@@ -25,10 +25,13 @@ stdenv.mkDerivation (_finalAttrs: {
     "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
   ];
 
-  # No install target upstream; `boot.extraModulePackages` runs depmod for us.
   installPhase = ''
     runHook preInstall
-    install -Dm444 aorus-laptop.ko $out/lib/modules/${kernel.modDirVersion}/extra/aorus-laptop.ko
+    make -C ${kernel.dev}/lib/modules/${kernel.modDirVersion}/build \
+      M=$(pwd) \
+      INSTALL_MOD_PATH=$out \
+      ${lib.escapeShellArgs kernelModuleMakeFlags} \
+      modules_install
     runHook postInstall
   '';
 
