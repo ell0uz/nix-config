@@ -77,7 +77,6 @@ gc:
 [group('nix')]
 fmt:
     # format the nix files in this repo
-    # (use external find so symlinked dirs like the `result` build output are not followed)
     nix fmt
 
 # Show all the auto gc roots in the nix store
@@ -121,7 +120,28 @@ trace-access app *args:
 penvof pid:
     sudo cat "/proc/{{ pid }}/environ" | tr '\0' '\n'
 
-# TODO: Put some jj-vcs goodie commands with group jj
+# Abandon old operations and garbage-collect unreachable objects
+[group('jj')]
+jgc:
+    jj op abandon ..@-
+    jj util gc --expire=now
+
+# Advance the closest bookmark (e.g., main) to @- and push
+[group('jj')]
+jpush:
+    jj bookmark move --from 'closest_bookmark(@-)' --to @-
+    jj git push
+
+# Fetch remote changes and rebase your current stack onto trunk
+[group('jj')]
+jsync:
+    jj git fetch
+    jj rebase -d 'trunk()'
+
+# Show only your unpushed work on top of trunk
+[group('jj')]
+jlog:
+    jj log -r 'trunk()..@'
 
 [group('services')]
 [linux]
