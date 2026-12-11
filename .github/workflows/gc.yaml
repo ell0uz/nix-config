@@ -26,7 +26,7 @@ jobs:
         with:
           diagnostic-endpoint: ""
       - name: Install hestia & capture cache tokens
-        uses: Mic92/hestia@d441833730b8591440bac78138d2feb4b47868ef # v3
+        uses: Mic92/hestia@dfed9ced335d28978ba74e513939a10db1f71025 # v3
       - name: Run garbage collection
         run: |
           "$HESTIA_BIN" gc \
