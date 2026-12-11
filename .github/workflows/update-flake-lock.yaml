@@ -11,11 +11,10 @@ on:
     - cron: "0 0 * * 0"
 jobs:
   update-lock:
+    if: github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
     permissions:
-      contents: write
+      contents: read
       id-token: write
-      pull-requests: write
-      issues: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -29,10 +28,28 @@ jobs:
       - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+      - name: Create update pull request token
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ vars.FLAKE_UPDATE_APP_ID }}
+          private-key: ${{ secrets.FLAKE_UPDATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
       - name: Update flake.lock
         uses: DeterminateSystems/update-flake-lock@da03c0f078bc4b2c37ee4f7e072d34bf8f188bb3 # v29
         with:
+          token: ${{ steps.app-token.outputs.token }}
           pr-title: "Update Nix flake inputs"
+          pr-body: |
+            Automated changes by the [update-flake-lock](https://github.com/DeterminateSystems/update-flake-lock) GitHub Action.
+
+            ```
+            {{ env.GIT_COMMIT_MESSAGE }}
+            ```
+
+            GitHub Actions CI checks run automatically for this pull request.
           pr-labels: |
             dependencies
             automated

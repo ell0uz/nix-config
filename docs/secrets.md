@@ -15,6 +15,14 @@ Never place private keys, tokens, or plaintext secrets inside `.nix` files or Ni
 * **`ciKey` (`nix-secrets-ro`):** Read-only GitHub Deploy Key on `ell0uz/nix-secrets` paired with `SSH_PRIVATE_KEY` in `nix-config` Actions secrets (`webfactory/ssh-agent`). Used to fetch `mysecrets` for `flake.lock` updates/checks. *(Remove `ciKey` from `publicKeys` in `agenix-rules.nix` if CI only fetches `mysecrets` and never needs to decrypt secret payloads.)*
 * **Non-secret checks:** Formatting and evaluations that do not reference `${mysecrets}` run without private repo access.
 
+## Automated Flake-Update Pull Requests
+
+When `GITHUB_TOKEN` creates or updates a pull request, GitHub can create workflow runs for the `opened`, `synchronize`, and `reopened` pull-request events, but those runs require approval by a user with write access. The flake-update workflow instead uses a dedicated GitHub App installation token, allowing the secret-free `ci-pr.yaml` checks to run automatically without that approval. An operator can run the updater for an existing automation PR; when it updates the PR branch, the resulting `synchronize` event starts those checks without closing and reopening the PR. The updater itself does not run for `pull_request` or `pull_request_target` contexts.
+
+Create a GitHub App installed only on `ell0uz/nix-config` with **Contents: read and write**, **Issues: read and write**, and **Pull requests: read and write** permissions. Configure the repository variable `FLAKE_UPDATE_APP_ID` with its App ID and the Actions secret `FLAKE_UPDATE_APP_PRIVATE_KEY` with its private key. The workflow requests only write access to those three permissions, limited to this repository; the token is revoked after the job.
+
+Keep `ci-pr.yaml` free of `SSH_PRIVATE_KEY` and `CACHIX_AUTH_TOKEN` references. The repository setting that allows `GITHUB_TOKEN` to create pull requests does not remove GitHub's event-suppression behavior and is not required for this App-token approach.
+
 ---
 
 ## Adding, Updating, or Rekeying Secrets
