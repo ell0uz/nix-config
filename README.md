@@ -24,13 +24,43 @@ A personal NixOS and Home Manager flake built with flake-parts. Its current NixO
 | `nixosConfigurations.umbreon` | Bare-metal AORUS laptop for user `ell`, with Intel and NVIDIA graphics, Windows boot integration, and impermanence. Its LUKS/Btrfs layout, target NVMe device, EFI entry, and hibernation settings are specific to the configured machine. |
 | `nixosConfigurations.winpooter` | NixOS under WSL for user `ell`. It assumes an already-installed WSL environment and has no Disko layout or impermanence configuration. |
 
-This is a personal configuration, not a ready-to-install template. Shared features in [`modules/features/`](modules/features/) are composed into both hosts, with some gated by host options. The supported targets are the configured AORUS laptop hardware and an already-provisioned NixOS WSL environment, not arbitrary machines. Review the host-specific setup and recovery guides, verify hardware identifiers, and arrange private-input and age-identity access before using either configuration.
+This is a personal configuration, not a ready-to-install template. Shared features in [`modules/features/`](modules/features/) are composed into both hosts, with some gated by host options. Review and adapt personal settings, hardware assumptions, and private-input access before using any part of it.
 
 ## Start here
 
 1. Read [Architecture](docs/architecture.md) to understand module discovery and host composition.
-2. Review [Operations](docs/operations.md) before evaluating or applying a configuration; it distinguishes evaluation and building from activation.
-3. From the repository root, `just test` evaluates the flake's evaluation tests. `just eval-host umbreon` or `just eval-host winpooter` evaluates a host without activating it. Fetching the private `ell0uz/nix-secrets` input may require read-only SSH access; age decryption separately requires an authorized private identity. See [Secret handling](docs/secrets.md). Do not use Umbreon's provisioning configuration on another machine.
+2. Choose the intended host below and review its setup assumptions before evaluating or applying a configuration.
+3. Review [Operations](docs/operations.md) for the safe evaluation/build/activation workflow and recovery boundaries.
+4. From the repository root, `just test` evaluates the flake's evaluation tests. `just eval-host umbreon` or `just eval-host winpooter` evaluates a host without activating it. Evaluation may require SSH read access to the private `ell0uz/nix-secrets` input; see [Secret handling](docs/secrets.md). Access to that input is not the same as having an age identity that can decrypt secret values.
+
+## Host-specific setup
+
+| Host | Start here | Important boundary |
+| --- | --- | --- |
+| Umbreon | [Umbreon-only provisioning](docs/operations.md#umbreon-only-provisioning) and [Disk provisioning](docs/disko.md) | Bare-metal, hardware-specific setup. Disko is destructive and must not be run outside an explicitly backed-up live-ISO preflight. |
+| Winpooter | [Winpooter-only WSL operations](docs/operations.md#winpooter-only-wsl-operations) | NixOS distribution setup inside an existing WSL installation. This repository does not provide Windows-side installation or distribution-management steps. |
+
+## Contributor workflow
+
+Start with [Adding a feature](docs/module-example.md), then use [Architecture](docs/architecture.md) to check where a module belongs. Feature changes should normally:
+
+1. Place reusable behavior under `modules/features/<category>/`.
+2. Keep machine-specific settings in `modules/_hosts/<host>/`.
+3. Format with `nix fmt`.
+4. Run `just test`.
+5. Evaluate each affected host with `just eval-host umbreon` and/or `just eval-host winpooter`.
+
+Evaluation catches Nix errors but does not validate hardware, WSL lifecycle behavior, service behavior, or secret decryption.
+
+## Recovery
+
+Umbreon persistence and recovery prerequisites are documented in [Umbreon persistence and recovery](docs/operations.md#umbreon-persistence-and-recovery). Its root rollback is ephemeral by design: unconfigured files under `/` or the user's home may be lost, and the LUKS passphrase is required to recover persistent encrypted data. Do not use Disko as a recovery attempt.
+
+For activation failures on any host, inspect `just history`, then use `sudo nixos-rebuild switch --rollback` only after verifying that the target machine and previous generation are available. See [Troubleshooting](docs/operations.md#troubleshooting) for host-specific checks.
+
+## Validation status
+
+The repository configuration and documentation have been checked against the current flake outputs and source paths. CI can check formatting and evaluation with placeholder private-input data, but that does not prove access to the real vault or successful secret decryption. Umbreon installation/provisioning, EFI and hibernation behavior, WSL lifecycle behavior, and host activation/recovery remain unverified unless independently tested on the target host.
 
 ## Repository map
 
@@ -39,7 +69,7 @@ This is a personal configuration, not a ready-to-install template. Shared featur
 - [`modules/features/`](modules/features/) contains shared features organized by apps, core, desktop, dev, hardware, security, and services.
 - [`modules/_example/module.nix`](modules/_example/module.nix) is a reusable module example. The `_example` directory is excluded from automatic discovery; see [Adding a feature](docs/module-example.md) to adapt it.
 
-Umbreon's storage, persistence, graphics, and boot settings are hardware-dependent. Winpooter assumes WSL is already provisioned; this repository does not provide a WSL provisioning flow. Initial age-identity placement, physical installation, and recovery have not been tested here. Evaluation alone does not verify installation or hardware behavior. See the dedicated guides rather than treating either host as a general-purpose installation recipe.
+Umbreon's storage, persistence, graphics, and boot settings are hardware-dependent. Winpooter assumes WSL is already provisioned; this repository does not provide a WSL provisioning flow. Host installation and hardware behavior are not verified by evaluation alone. See the dedicated guides rather than treating either host as a general-purpose installation recipe.
 
 ## Guides
 
