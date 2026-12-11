@@ -65,6 +65,17 @@ case "$1" in
 esac
 STUB
 
+write_stub bat <<'STUB'
+printf 'bat %s\n' "$*" >>"$CALL_LOG"
+for argument in "$@"; do
+  case "$argument" in
+    --*) ;;
+    *) document="$argument" ;;
+  esac
+done
+cat "$document"
+STUB
+
 write_stub hostname <<'STUB'
 printf '%s\n' "${RUNNING_HOST:-umbreon}"
 STUB
@@ -83,7 +94,10 @@ printf 'sudo %s\n' "$*" >>"$CALL_LOG"
 STUB
 
 export CALL_LOG="$call_log"
-TEST_REPO="$(cd "$(dirname "$toolkit")/../../.." && pwd)"
+TEST_REPO="$test_root/repository"
+mkdir -p "$TEST_REPO/docs"
+touch "$TEST_REPO/flake.nix" "$TEST_REPO/justfile"
+printf 'Fixture operations guide\n' >"$TEST_REPO/docs/operations.md"
 export TEST_REPO
 export PATH="$stub_bin:$PATH"
 
@@ -125,6 +139,18 @@ bash "$toolkit" hosts >"$output"
 grep -q 'umbreon -- AORUS hardware laptop; Umbreon Disko provisioning is manual' "$output"
 grep -q 'winpooter -- WSL; assumes an already-provisioned distribution' "$output"
 
+if bash "$toolkit" guide operations >"$output"; then
+  :
+else
+  printf 'explicit guide did not work without a TTY\n' >&2
+  exit 1
+fi
+grep -q 'Fixture operations guide' "$output"
+if grep -q '^bat ' "$call_log"; then
+  printf 'non-interactive guide unexpectedly invoked bat\n' >&2
+  exit 1
+fi
+
 if bash "$toolkit" rebuild >"$output" 2>&1; then
   printf 'rebuild without a host unexpectedly succeeded without a TTY\n' >&2
   exit 1
@@ -162,6 +188,11 @@ fi
 export GUM_CHOICE=winpooter GUM_CONFIRM=yes
 run_pty bash "$toolkit" rebuild --action build >"$output"
 grep -q '^just build-host winpooter$' "$call_log"
+
+: >"$call_log"
+run_pty bash "$toolkit" guide operations >"$output"
+grep -q '^bat --language=md --style=plain --paging=always docs/operations.md$' "$call_log"
+grep -q 'Fixture operations guide' "$output"
 
 : >"$call_log"
 export GUM_CONFIRM=no

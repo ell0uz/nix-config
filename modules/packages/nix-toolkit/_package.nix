@@ -1,5 +1,6 @@
 {
   lib,
+  bat,
   writeShellApplication,
   coreutils,
   git,
@@ -12,6 +13,7 @@ writeShellApplication {
   name = "nix-toolkit";
   runtimeInputs = [
     coreutils
+    bat
     git
     gum
     jq
