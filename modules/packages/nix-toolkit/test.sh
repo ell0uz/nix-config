@@ -45,7 +45,6 @@ else
 fi
 STUB
 
-
 write_stub just <<'STUB'
 printf 'just %s\n' "$*" >>"$CALL_LOG"
 STUB
