@@ -6,13 +6,18 @@
 
 ## Registered Host Hardware (`modules/disko.nix`)
 
-All target disks are defined in `hostDisks` inside `modules/disko.nix` using deterministic `/dev/disk/by-id/` paths (never volatile `/dev/nvme0n1` names, which can swap across boots).
+All target disks are registered in the `hostDisks` attribute set passed to `mkDiskoOutputs` (`modules/_lib/mkdiskooutputs.nix`) inside `modules/disko.nix`. Each host entry generates `flake.diskoConfigurations.<host>` and `flake.nixosModules.disko-<host>`, and uses the `mkLuksBtrfsDisko` builder (`modules/_lib/mkluksbtrfsdisko.nix`) by default.
 
-| Host | Target Device ID (`/dev/disk/by-id/...`) | Swap Size | Protected / Excluded Drives |
-| :--- | :--- | :--- | :--- |
-| `umbreon` | `nvme-ADATA_FALCON_2L02291K6DFL` | `24G` | Secondary NVMe (Windows drive — **DO NOT TOUCH**) |
+| Host | Target Device ID (`/dev/disk/by-id/...`) | Layout Builder | Swap Size | Protected / Excluded Drives |
+| :--- | :--- | :--- | :--- | :--- |
+| `umbreon` | `nvme-ADATA_FALCON_2L02291K6DFL` | `mkLuksBtrfsDisko` | `24G` | Secondary NVMe (Windows drive — **DO NOT TOUCH**) |
 
-*(To add a new host, add an entry to `hostDisks` in `modules/disko.nix` and run `nix flake check` to verify the device path is unique.)*
+### Adding or Updating a Host
+1. Add or edit the host entry in `modules/disko.nix` with `device` (must start with `/dev/disk/by-id/`) and optional `swapSize` (defaults to `"24G"`) or `mkDisko`.
+2. Import `inputs.self.nixosModules.disko-<host>` in the host's configuration (e.g., `modules/hosts/<host>/default.nix`), alongside `fileSystems."/persist".neededForBoot = true;` and `fileSystems."/var/log".neededForBoot = true;`.
+3. Run `nix flake check` to execute `checks.<system>.disko-layouts`, which verifies:
+   * Every `device` uses a deterministic `/dev/disk/by-id/` path.
+   * No two hosts target the same physical device ID.
 
 ---
 
@@ -29,10 +34,10 @@ Before running any Disko command, boot into the NixOS Live ISO and verify the ph
 
 2. **Confirm every item on this checklist before proceeding:**
    * [ ] **Exact ID match:** The `/dev/disk/by-id/...` entry for your target host exists and points to a whole block device (e.g., `../../nvme0n1`), **not** a partition (`-part1`, `-part2`).
-   * [ ] **Non-target isolation:** Other drives in `lsblk` (such as a dual-boot Windows NVMe with `ntfs` or Microsoft Reserved partitions) do **not** match the target ID in `modules/disko.nix`.
+   * [ ] **Non-target isolation:** Other drives in `lsblk` (such as a dual-boot Windows NVMe with `ntfs` or Microsoft Reserved partitions) do **not** match the target `device` path in `modules/disko.nix`.
    * [ ] **Data safety:** Any critical files in `/persist` or user directories on the target drive have already been backed up externally.
 
-*(If you replaced the SSD in an existing machine, update its `device` path in `hostDisks` inside `modules/disko.nix` before continuing.)*
+*(If you replaced the SSD in an existing machine, update its `device` path in `modules/disko.nix` and run `nix flake check` before continuing.)*
 
 ---
 
@@ -50,15 +55,33 @@ You will be prompted to set and confirm the **LUKS2 disk encryption passphrase**
 
 ---
 
+## Step 3: Post-Format Verification (Hibernate Offset & Windows EFI)
+
+Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, verify the physical swapfile offset and dual-boot partition UUID before or immediately after installing NixOS:
+
+1. **Verify the Btrfs swapfile `resume_offset`:**
+   ```bash
+   sudo btrfs inspect-internal map-swapfile -r /mnt/.swapvol/swapfile
+   ```
+   Confirm the output matches `resume_offset` in the host's `boot.kernelParams` (e.g., `533760` for `umbreon`). If the offset changed, update `boot.kernelParams` in the host configuration before running `nixos-install`.
+2. **Verify the Windows EFI Partition UUID (Dual-Boot Hosts):**
+   ```bash
+   lsblk -o NAME,PARTUUID,FSTYPE,LABEL
+   ```
+   Confirm the Windows EFI partition UUID matches the `uuid(...)` entry in `boot.loader.limine.extraEntries`.
+
+---
+
 ## Layout & Recovery Implications
 
-* **Partition & Subvolume Structure:**
-  * `NIXOS` (`1G`, `EF00` FAT32) $\rightarrow$ mounted at `/boot`
-  * `luks` (remaining space, LUKS2 $\rightarrow$ `/dev/mapper/nixos`, Btrfs) with subvolumes:
-    * `/@root` $\rightarrow$ `/` (ephemeral root)
-    * `/@nix` $\rightarrow$ `/nix`
-    * `/@persist` $\rightarrow$ `/persist`
-    * `/@log` $\rightarrow$ `/var/log`
-    * `/@swap` $\rightarrow$ `/.swapvol` (contains `swapfile`)
+* **Partition & Subvolume Structure (`mkLuksBtrfsDisko`):**
+  * `NIXOS` (`1G`, `EF00` FAT32, `fmask=0077,dmask=0077`) $\rightarrow$ mounted at `/boot`
+  * `luks` (remaining space, LUKS2 with `allowDiscards` and `bypassWorkqueues` $\rightarrow$ `/dev/mapper/nixos`, Btrfs) with subvolumes:
+    * `/@root` $\rightarrow$ `/` (ephemeral root, `compress=zstd,noatime`)
+    * `/@nix` $\rightarrow$ `/nix` (`compress=zstd,noatime`)
+    * `/@persist` $\rightarrow$ `/persist` (`compress=zstd,noatime`, requires `neededForBoot = true`)
+    * `/@log` $\rightarrow$ `/var/log` (`compress=zstd,noatime`, requires `neededForBoot = true`)
+    * `/@swap` $\rightarrow$ `/.swapvol` (`noatime`, contains `swapfile` sized via `swapSize`, default `24G`)
 * **Impermanence Rollback (`@root-blank`):** During formatting, `postCreateHook` creates a read-only snapshot `@root-blank` of the empty `@root` subvolume. Any state that must survive root rollbacks must live under `/persist` (`/@persist`).
+* **Hibernation (`suspend-then-hibernate`):** Resuming from swap uses `boot.resumeDevice = "/dev/mapper/nixos"` paired with `resume_offset` pointing to `/.swapvol/swapfile`. Re-running Disko will reallocate the swapfile and can invalidate the recorded `resume_offset`.
 * **LUKS2 Passphrase Recovery:** Everything except `/boot` is encrypted inside `/dev/mapper/nixos`. There is no recovery backdoor—losing the LUKS2 passphrase renders `/@persist`, `/@nix`, and `/@log` permanently unrecoverable.
