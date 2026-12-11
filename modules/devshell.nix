@@ -13,6 +13,7 @@
           vulnix
           just
           cachix
+          inputs.self.packages.${pkgs.system}.nix-toolkit
         ];
       };
     };

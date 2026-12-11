@@ -30,6 +30,31 @@ test-vm:
 eval-host host:
     nix eval ".#nixosConfigurations.{{ host }}.config.system.build.toplevel.drvPath" --raw --show-trace
 
+# Interactive Gum helpers for this flake; available from `nix develop` or `nix run`.
+[group('interactive')]
+toolkit:
+    nix run .#nix-toolkit -- menu
+
+[group('interactive')]
+toolkit-hosts:
+    nix run .#nix-toolkit -- hosts
+
+[group('interactive')]
+toolkit-rebuild:
+    nix run .#nix-toolkit -- rebuild
+
+[group('interactive')]
+toolkit-maintenance:
+    nix run .#nix-toolkit -- maintenance
+
+[group('interactive')]
+toolkit-guide:
+    nix run .#nix-toolkit -- guide
+
+[group('interactive')]
+toolkit-status:
+    nix run .#nix-toolkit -- status
+
 # Build a NixOS host system closure without changing the current system.
 [group('nix')]
 build-host host:

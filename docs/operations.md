@@ -11,6 +11,36 @@ Use the host table first: instructions for the bare-metal laptop do not apply to
 
 Both outputs currently use `ell` and `x86_64-linux`. See [Architecture](architecture.md) for how the outputs are assembled.
 
+## Interactive toolkit
+
+The repository packages a Gum-based `nix-toolkit` command as `.#nix-toolkit` and includes it in the default devshell. From a checkout with Nix flakes enabled and `just` available:
+
+```sh
+nix develop
+just --list
+just toolkit
+```
+
+The `toolkit-*` recipes are also direct `just` entry points: `just toolkit-hosts`, `just toolkit-rebuild`, `just toolkit-maintenance`, `just toolkit-guide`, and `just toolkit-status`. Run `nix-toolkit --help` for the script's command syntax. Outside the devshell, invoke the packaged command with `nix run .#nix-toolkit -- ...`; Gum, `jq`, `just`, and the script runtime are supplied by the package.
+
+Examples:
+
+```sh
+nix run .#nix-toolkit -- hosts
+nix run .#nix-toolkit -- rebuild --host umbreon --action evaluate
+nix run .#nix-toolkit -- rebuild --host winpooter --action build
+nix run .#nix-toolkit -- maintenance history
+nix run .#nix-toolkit -- guide recovery
+```
+
+Host names are read from the current `nixosConfigurations` flake output, and host descriptions come from each configuration's `dendrix` options. Evaluation and builds delegate to the existing `just eval-host` and `just build-host` recipes. Rebuild selection supports both outputs, but activation requires Linux with `nixos-rebuild` available and uses `sudo nixos-rebuild switch --flake .#<host>` on the machine where the command is run; selecting a different hostname produces an extra warning and confirmation and does not target a remote machine. Every activation prints the command and requires interactive confirmation.
+
+`maintenance` reuses existing recipes and only allows known operations. It shows the underlying command before formatting, garbage collection, profile-history cleanup, or input updates and requires an interactive confirmation. The GC recipe deletes eligible unused store paths older than seven days; `just clean` wipes system and home-manager profile history; `just up` updates and commits `flake.lock`. `test`, `flake-check`, `history`, `inputs`, and `verify-store` are available without those mutation confirmations. Flake evaluation/checks may require SSH access to the private `mysecrets` input; input inspection displays names and locked revisions only.
+
+The `guide` command opens checked-in operations, install, recovery, secrets, architecture, and module documentation. The install guide is read-only: it does not run Disko, partitioning, formatting, `nixos-install`, bootloader commands, or secret-management commands. Umbreon provisioning remains a manual live-ISO process; Winpooter must already exist as a WSL distribution and has no Disko install path. The toolkit never reboots, changes secrets, or prints secret values. Profile-history cleanup, input updates, formatting, and garbage collection are exposed only as explicit maintenance selections with the applicable confirmation; install/storage and secret operations are not exposed at all.
+
+For CI, automation, or redirected output, list hosts and provide explicit choices such as `rebuild --host umbreon --action build` or `maintenance history`. Interactive menus and all activation/mutating confirmations require a terminal and fail with a clear message when one is unavailable; the toolkit never chooses a default host or silently proceeds.
+
 ## Common safe change and rebuild workflow
 
 1. Review the intended checkout and changes before evaluating:
