@@ -12,14 +12,12 @@ on:
         description: Plan only; do not repack, touch, or delete anything.
         type: boolean
         default: false
-permissions:
-  contents: read
+permissions: {}
 jobs:
   gc:
     runs-on: ubuntu-latest
     permissions:
-      actions: write # Required for REST cache deletes
-      contents: read
+      actions: write # Required for REST cache deletes; also grants actions: read
     steps:
       - name: Install Determinate Nix
         uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
