@@ -17,7 +17,7 @@ Never place private keys, tokens, or plaintext secrets inside `.nix` files or Ni
 
 ## Automated Flake-Update Pull Requests
 
-The flake-update workflow uses a dedicated GitHub App installation token instead of `GITHUB_TOKEN` to create or update its pull request. Events created by `GITHUB_TOKEN` do not start follow-on workflows, while the short-lived App token lets the secret-free `ci-pr.yaml` checks run automatically. The updater itself does not run for `pull_request` or `pull_request_target` contexts.
+When `GITHUB_TOKEN` creates or updates a pull request, GitHub can create workflow runs for the `opened`, `synchronize`, and `reopened` pull-request events, but those runs require approval by a user with write access. The flake-update workflow instead uses a dedicated GitHub App installation token, allowing the secret-free `ci-pr.yaml` checks to run automatically without that approval. An operator can run the updater for an existing automation PR; when it updates the PR branch, the resulting `synchronize` event starts those checks without closing and reopening the PR. The updater itself does not run for `pull_request` or `pull_request_target` contexts.
 
 Create a GitHub App installed only on `ell0uz/nix-config` with **Contents: read and write**, **Issues: read and write**, and **Pull requests: read and write** permissions. Configure the repository variable `FLAKE_UPDATE_APP_ID` with its App ID and the Actions secret `FLAKE_UPDATE_APP_PRIVATE_KEY` with its private key. The workflow requests only write access to those three permissions, limited to this repository; the token is revoked after the job.
 
