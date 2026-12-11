@@ -82,6 +82,9 @@ Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, ver
    sudo nixos-install --flake .#umbreon
    ```
 
+  To fetch private `mysecrets` from the live installer, the read-only SSH key for `ell0uz/nix-secrets` must be available at `/home/nixos/.ssh/id_ed25519`. This grants Git repository access only; age decryption separately requires the target identity at `/persist/home/ell/.ssh/id_ed25519`. Ensure the fetch performed by `sudo nixos-install` can use the key. This has not been tested here.
+
+
    **NOT TESTED HERE:** Initial installation and secure placement of the age identity are not automated or verified by this guide. Umbreon expects the runtime identity at `/persist/home/ell/.ssh/id_ed25519`; do not place a private key in the Nix store or proceed without a secure bootstrap plan. See [Secret Management](secrets.md) and [Operations](operations.md).
 
 ---

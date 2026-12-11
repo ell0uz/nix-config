@@ -46,7 +46,7 @@ Both outputs currently use `ell` and `x86_64-linux`. See [Architecture](architec
    sudo nixos-rebuild switch --flake .#winpooter
    ```
 
-   `nixos-rebuild` is the standard NixOS activation command; it is not a `just` recipe in this repository. **NOT TESTED HERE:** activation and reboot behavior are not verified by evaluating or building a derivation. Make sure the machine can fetch the locked private `mysecrets` input; see [Secret handling](secrets.md).
+   `nixos-rebuild` is the standard NixOS activation command; it is not a `just` recipe in this repository. Make sure the machine can fetch the locked private `mysecrets` input; see [Secret handling](secrets.md).
 
 Do not run Disko as part of routine updates. It repartitions/formats storage and is only for deliberate provisioning or replacement; see [Disk provisioning](disko.md).
 
@@ -55,8 +55,6 @@ Do not run Disko as part of routine updates. It repartitions/formats storage and
 > **DESTRUCTIVE — DATA LOSS:** the configured Disko command destroys the selected drive's partition table, LUKS data, and files. It is not a repair or rebuild command.
 >
 > **HARDWARE ASSUMPTION:** `diskoConfigurations.umbreon` targets `/dev/disk/by-id/nvme-ADATA_FALCON_2L02291K6DFL`. The host also has a separately protected Windows drive. Never proceed based on a device name such as `/dev/nvme0n1` alone.
->
-> **NOT TESTED HERE:** provisioning, encryption, EFI boot, hibernation, and installation were not run in this environment.
 
 Follow the mandatory live-ISO preflight, Disko formatting, and post-format checks in [Disk provisioning](disko.md). Before installing, verify the physical drive, the Windows EFI UUID, and the Btrfs swapfile resume offset against `modules/_hosts/umbreon/default.nix`. The configured `resume_offset` is hardware/filesystem-state dependent and may need updating after formatting.
 
@@ -66,13 +64,13 @@ The repository's NixOS output is `nixosConfigurations.umbreon`; after Disko has 
 sudo nixos-install --flake .#umbreon
 ```
 
+To fetch the private `mysecrets` input from the live installer, the read-only SSH key for `ell0uz/nix-secrets` must be available at `/home/nixos/.ssh/id_ed25519`. This grants Git repository access only; age decryption separately requires the target identity described below. Ensure the fetch performed by `sudo nixos-install` can use this key. This has not been tested here.
+
 **NOT TESTED HERE:** this install command is documented as the next step after Disko, but installation has not been exercised. The private `mysecrets` input must be fetchable during evaluation, and the configured age identity must be available at the target's runtime path (`/persist/home/ell/.ssh/id_ed25519`). The initial secure provisioning of that identity is intentionally not automated or specified here; do not copy private keys into the Nix store or proceed without a secure, verified key setup.
 
 ## Winpooter-only WSL operations
 
 Winpooter is the `nixosConfigurations.winpooter` output and includes the `nixos-wsl` module. Rebuild it from within its already-installed NixOS WSL environment using the common evaluation/build/rebuild sequence above. It does not have a bare-metal Disko configuration, so do not run the Umbreon Disko command against it.
-
-**NOT TESTED HERE:** WSL installation/import, Windows-side distribution management, shutdown/restart behavior, and Windows integration were not tested. This repository configures the NixOS side; it does not provide a WSL provisioning command.
 
 ## Secrets and private-input access
 
