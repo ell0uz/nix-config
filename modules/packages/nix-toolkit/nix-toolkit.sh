@@ -135,8 +135,8 @@ choose_rebuild_action() {
   local requested="${1:-}"
   if [[ -n "$requested" ]]; then
     case "$requested" in
-      evaluate | build | switch) printf '%s\n' "$requested" ;;
-      *) die "unknown rebuild action '$requested' (choose evaluate, build, or switch)" ;;
+    evaluate | build | switch) printf '%s\n' "$requested" ;;
+    *) die "unknown rebuild action '$requested' (choose evaluate, build, or switch)" ;;
     esac
     return
   fi
@@ -146,10 +146,10 @@ choose_rebuild_action() {
     'Build only' \
     'Switch (activate this system)' |
     gum choose --header 'Choose an operation')" in
-    'Evaluate only') printf '%s\n' "evaluate" ;;
-    'Build only') printf '%s\n' "build" ;;
-    'Switch (activate this system)') printf '%s\n' "switch" ;;
-    *) die "no rebuild action was selected" ;;
+  'Evaluate only') printf '%s\n' "evaluate" ;;
+  'Build only') printf '%s\n' "build" ;;
+  'Switch (activate this system)') printf '%s\n' "switch" ;;
+  *) die "no rebuild action was selected" ;;
   esac
 }
 
@@ -160,7 +160,7 @@ confirm_or_cancel() {
   else
     status=$?
   fi
-  if (( status == 1 )); then
+  if ((status == 1)); then
     printf 'Cancelled; no command was run.\n'
     return 1
   fi
@@ -170,49 +170,49 @@ confirm_or_cancel() {
 run_rebuild() {
   local host="$1" action="$2" command_text current_host status
   case "$action" in
-    evaluate)
-      command_text="just eval-host $host"
-      printf 'Command: %s\n' "$command_text"
-      just eval-host "$host"
-      ;;
-    build)
-      command_text="just build-host $host"
-      printf 'Command: %s\n' "$command_text"
-      just build-host "$host"
-      ;;
-    switch)
-      if [[ "$(uname -s)" != "Linux" ]] || ! command -v nixos-rebuild >/dev/null 2>&1; then
-        die "activation requires a Linux system with nixos-rebuild available; evaluation and builds remain supported"
-      fi
-      command_text="sudo nixos-rebuild switch --flake .#$host"
-      printf 'Command: %s\n' "$command_text" >&2
-      current_host="$(hostname -s)"
-      if [[ "$current_host" != "$host" ]]; then
-        printf 'WARNING: %s differs from the running hostname %s.\n' "$host" "$current_host" >&2
-        printf 'This command activates the selected flake configuration on this machine; it does not target a remote host.\n' >&2
-        require_tty "cross-host activation"
-        if confirm_or_cancel "Continue with this cross-host activation?"; then
-          :
-        else
-          status=$?
-          if (( status == 1 )); then
-            return 0
-          fi
-          return "$status"
-        fi
-      fi
-      require_tty "system activation"
-      if confirm_or_cancel "Run exactly: $command_text ?"; then
+  evaluate)
+    command_text="just eval-host $host"
+    printf 'Command: %s\n' "$command_text"
+    just eval-host "$host"
+    ;;
+  build)
+    command_text="just build-host $host"
+    printf 'Command: %s\n' "$command_text"
+    just build-host "$host"
+    ;;
+  switch)
+    if [[ "$(uname -s)" != "Linux" ]] || ! command -v nixos-rebuild >/dev/null 2>&1; then
+      die "activation requires a Linux system with nixos-rebuild available; evaluation and builds remain supported"
+    fi
+    command_text="sudo nixos-rebuild switch --flake .#$host"
+    printf 'Command: %s\n' "$command_text" >&2
+    current_host="$(hostname -s)"
+    if [[ "$current_host" != "$host" ]]; then
+      printf 'WARNING: %s differs from the running hostname %s.\n' "$host" "$current_host" >&2
+      printf 'This command activates the selected flake configuration on this machine; it does not target a remote host.\n' >&2
+      require_tty "cross-host activation"
+      if confirm_or_cancel "Continue with this cross-host activation?"; then
         :
       else
         status=$?
-        if (( status == 1 )); then
+        if ((status == 1)); then
           return 0
         fi
         return "$status"
       fi
-      sudo nixos-rebuild switch --flake ".#$host"
-      ;;
+    fi
+    require_tty "system activation"
+    if confirm_or_cancel "Run exactly: $command_text ?"; then
+      :
+    else
+      status=$?
+      if ((status == 1)); then
+        return 0
+      fi
+      return "$status"
+    fi
+    sudo nixos-rebuild switch --flake ".#$host"
+    ;;
   esac
 }
 
@@ -220,23 +220,23 @@ rebuild() {
   local host="" action=""
   while (($#)); do
     case "$1" in
-      --host)
-        (($# >= 2)) || die "--host requires a host name"
-        host="$2"
-        shift 2
-        ;;
-      --action)
-        (($# >= 2)) || die "--action requires evaluate, build, or switch"
-        action="$2"
-        shift 2
-        ;;
-      --help)
-        usage
-        return
-        ;;
-      *)
-        die "unexpected rebuild argument '$1'"
-        ;;
+    --host)
+      (($# >= 2)) || die "--host requires a host name"
+      host="$2"
+      shift 2
+      ;;
+    --action)
+      (($# >= 2)) || die "--action requires evaluate, build, or switch"
+      action="$2"
+      shift 2
+      ;;
+    --help)
+      usage
+      return
+      ;;
+    *)
+      die "unexpected rebuild argument '$1'"
+      ;;
     esac
   done
   host="$(select_host "$host")"
@@ -262,38 +262,38 @@ EOF
 run_maintenance() {
   local task="$1" command_text status metadata
   case "$task" in
-    test)
-      command_text="just test"
-      printf 'Command: %s\n' "$command_text"
-      just test
-      ;;
-    flake-check)
-      command_text="nix flake check --show-trace"
-      printf 'Command: %s\n' "$command_text"
-      nix flake check --show-trace
-      ;;
-    format)
-      command_text="just fmt"
-      printf 'Command: %s (modifies repository files)\n' "$command_text" >&2
-      require_tty "formatting confirmation"
-      if confirm_or_cancel "Format this checkout with just fmt?"; then
-        :
-      else
-        status=$?
-        if (( status == 1 )); then return 0; fi
-        return "$status"
-      fi
-      just fmt
-      ;;
-    history)
-      command_text="just history"
-      printf 'Command: %s\n' "$command_text"
-      just history
-      ;;
-    inputs)
-      printf 'Command: nix flake metadata --json (showing names and revisions only)\n'
-      if metadata="$(nix flake metadata --json)"; then
-        jq -r '
+  test)
+    command_text="just test"
+    printf 'Command: %s\n' "$command_text"
+    just test
+    ;;
+  flake-check)
+    command_text="nix flake check --show-trace"
+    printf 'Command: %s\n' "$command_text"
+    nix flake check --show-trace
+    ;;
+  format)
+    command_text="just fmt"
+    printf 'Command: %s (modifies repository files)\n' "$command_text" >&2
+    require_tty "formatting confirmation"
+    if confirm_or_cancel "Format this checkout with just fmt?"; then
+      :
+    else
+      status=$?
+      if ((status == 1)); then return 0; fi
+      return "$status"
+    fi
+    just fmt
+    ;;
+  history)
+    command_text="just history"
+    printf 'Command: %s\n' "$command_text"
+    just history
+    ;;
+  inputs)
+    printf 'Command: nix flake metadata --json (showing names and revisions only)\n'
+    if metadata="$(nix flake metadata --json)"; then
+      jq -r '
           .locks.nodes
           | to_entries
           | map(select(.key != "root"))
@@ -301,67 +301,67 @@ run_maintenance() {
           | [.key, (.value.locked.rev // "no revision")]
           | @tsv
         ' <<<"$metadata"
-      else
-        status=$?
-        printf '%s: could not inspect flake metadata\n' "$program_name" >&2
-        return "$status"
-      fi
-      ;;
-    verify-store)
-      command_text="just verify-store"
-      printf 'Command: %s\n' "$command_text"
-      just verify-store
-      ;;
-    gc)
-      command_text="just gc"
-      printf 'This invokes: sudo nix-collect-garbage --delete-older-than 7d\n' >&2
-      printf '              nix-collect-garbage --delete-older-than 7d\n' >&2
-      printf 'Command: %s (deletes eligible unused store paths)\n' "$command_text" >&2
-      require_tty "garbage-collection confirmation"
-      if confirm_or_cancel "Run both garbage-collection commands above?"; then
-        :
-      else
-        status=$?
-        if (( status == 1 )); then return 0; fi
-        return "$status"
-      fi
-      just gc
-      ;;
-    clean-generations)
-      command_text="just clean"
-      printf 'This invokes: sudo nix profile wipe-history --profile /nix/var/nix/profiles/system\n' >&2
-      printf "              nix profile wipe-history --profile \"\${XDG_STATE_HOME:-\$HOME/.local/state}/nix/profiles/home-manager\"\n" >&2
-      printf 'Command: %s (removes profile history and rollback options)\n' "$command_text" >&2
-      require_tty "generation-cleanup confirmation"
-      if confirm_or_cancel "Wipe system and home-manager generation history?"; then
-        :
-      else
-        status=$?
-        if (( status == 1 )); then return 0; fi
-        return "$status"
-      fi
-      just clean
-      ;;
-    update-inputs)
-      command_text="just up"
-      printf 'This invokes: nix flake update --commit-lock-file\n' >&2
-      printf 'Command: %s (updates flake.lock and commits it)\n' "$command_text" >&2
-      require_tty "input-update confirmation"
-      if confirm_or_cancel "Update all locked flake inputs?"; then
-        :
-      else
-        status=$?
-        if (( status == 1 )); then return 0; fi
-        return "$status"
-      fi
-      just up
-      ;;
-    help | --help)
-      maintenance_help
-      ;;
-    *)
-      die "unknown maintenance task '$task'; use 'nix-toolkit maintenance --help'"
-      ;;
+    else
+      status=$?
+      printf '%s: could not inspect flake metadata\n' "$program_name" >&2
+      return "$status"
+    fi
+    ;;
+  verify-store)
+    command_text="just verify-store"
+    printf 'Command: %s\n' "$command_text"
+    just verify-store
+    ;;
+  gc)
+    command_text="just gc"
+    printf 'This invokes: sudo nix-collect-garbage --delete-older-than 7d\n' >&2
+    printf '              nix-collect-garbage --delete-older-than 7d\n' >&2
+    printf 'Command: %s (deletes eligible unused store paths)\n' "$command_text" >&2
+    require_tty "garbage-collection confirmation"
+    if confirm_or_cancel "Run both garbage-collection commands above?"; then
+      :
+    else
+      status=$?
+      if ((status == 1)); then return 0; fi
+      return "$status"
+    fi
+    just gc
+    ;;
+  clean-generations)
+    command_text="just clean"
+    printf 'This invokes: sudo nix profile wipe-history --profile /nix/var/nix/profiles/system\n' >&2
+    printf "              nix profile wipe-history --profile \"\${XDG_STATE_HOME:-\$HOME/.local/state}/nix/profiles/home-manager\"\n" >&2
+    printf 'Command: %s (removes profile history and rollback options)\n' "$command_text" >&2
+    require_tty "generation-cleanup confirmation"
+    if confirm_or_cancel "Wipe system and home-manager generation history?"; then
+      :
+    else
+      status=$?
+      if ((status == 1)); then return 0; fi
+      return "$status"
+    fi
+    just clean
+    ;;
+  update-inputs)
+    command_text="just up"
+    printf 'This invokes: nix flake update --commit-lock-file\n' >&2
+    printf 'Command: %s (updates flake.lock and commits it)\n' "$command_text" >&2
+    require_tty "input-update confirmation"
+    if confirm_or_cancel "Update all locked flake inputs?"; then
+      :
+    else
+      status=$?
+      if ((status == 1)); then return 0; fi
+      return "$status"
+    fi
+    just up
+    ;;
+  help | --help)
+    maintenance_help
+    ;;
+  *)
+    die "unknown maintenance task '$task'; use 'nix-toolkit maintenance --help'"
+    ;;
   esac
 }
 
@@ -404,12 +404,12 @@ guide() {
       gum choose --header 'Choose a guide (documentation only)')"
   fi
   case "$topic" in
-    operations | recovery) doc="docs/operations.md" ;;
-    install) doc="docs/disko.md" ;;
-    secrets) doc="docs/secrets.md" ;;
-    architecture) doc="docs/architecture.md" ;;
-    module-example) doc="docs/module-example.md" ;;
-    *) die "unknown guide '$topic'; choose operations, install, recovery, secrets, architecture, or module-example" ;;
+  operations | recovery) doc="docs/operations.md" ;;
+  install) doc="docs/disko.md" ;;
+  secrets) doc="docs/secrets.md" ;;
+  architecture) doc="docs/architecture.md" ;;
+  module-example) doc="docs/module-example.md" ;;
+  *) die "unknown guide '$topic'; choose operations, install, recovery, secrets, architecture, or module-example" ;;
   esac
   [[ -f "$doc" ]] || die "guide file not found: $doc"
   printf 'Documentation only: %s\n' "$doc"
@@ -441,13 +441,13 @@ menu() {
     'Show status' \
     'Quit' |
     gum choose --header 'nix-config toolkit')" in
-    'Show configured hosts') list_hosts ;;
-    'Evaluate, build, or switch a host') rebuild ;;
-    'Run checks and maintenance') maintenance ;;
-    'Read installation and recovery guides') guide ;;
-    'Show status') status ;;
-    'Quit') ;;
-    *) die "no menu item was selected" ;;
+  'Show configured hosts') list_hosts ;;
+  'Evaluate, build, or switch a host') rebuild ;;
+  'Run checks and maintenance') maintenance ;;
+  'Read installation and recovery guides') guide ;;
+  'Show status') status ;;
+  'Quit') ;;
+  *) die "no menu item was selected" ;;
   esac
 }
 
@@ -462,13 +462,22 @@ main() {
   root="$(repository_root)"
   cd "$root"
   case "$command" in
-    menu) (($# == 0)) || die "menu accepts no arguments"; menu ;;
-    hosts) (($# == 0)) || die "hosts accepts no arguments"; list_hosts ;;
-    rebuild) rebuild "$@" ;;
-    maintenance) maintenance "$@" ;;
-    guide) guide "$@" ;;
-    status) (($# == 0)) || die "status accepts no arguments"; status ;;
-    *) die "unknown command '$command'; use --help" ;;
+  menu)
+    (($# == 0)) || die "menu accepts no arguments"
+    menu
+    ;;
+  hosts)
+    (($# == 0)) || die "hosts accepts no arguments"
+    list_hosts
+    ;;
+  rebuild) rebuild "$@" ;;
+  maintenance) maintenance "$@" ;;
+  guide) guide "$@" ;;
+  status)
+    (($# == 0)) || die "status accepts no arguments"
+    status
+    ;;
+  *) die "unknown command '$command'; use --help" ;;
   esac
 }
 
