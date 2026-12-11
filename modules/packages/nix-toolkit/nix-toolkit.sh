@@ -253,7 +253,7 @@ Maintenance tasks:
   history           Show system profile generations.
   inputs            Show locked input names and revisions.
   verify-store      Run just verify-store.
-  gc                Run just gc (deletes store paths older than 7 days).
+  gc                Run just gc (removes old generations, then collects unreachable store paths regardless of file age).
   clean-generations Run just clean (wipes system and user profile history).
   update-inputs     Run just up (updates and commits flake.lock).
 EOF
@@ -316,7 +316,7 @@ run_maintenance() {
     command_text="just gc"
     printf 'This invokes: sudo nix-collect-garbage --delete-older-than 7d\n' >&2
     printf '              nix-collect-garbage --delete-older-than 7d\n' >&2
-    printf 'Command: %s (deletes eligible unused store paths)\n' "$command_text" >&2
+    printf 'Command: %s (garbage collects unreachable store paths not accessed for 7+ days)\n' "$command_text" >&2
     require_tty "garbage-collection confirmation"
     if confirm_or_cancel "Run both garbage-collection commands above?"; then
       :
