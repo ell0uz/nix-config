@@ -23,6 +23,10 @@ partitioning, formatting, nixos-install, or secret-management commands.
 EOF
 }
 
+run_nix() {
+  nix --accept-flake-config "$@"
+}
+
 die() {
   printf '%s: %s\n' "$program_name" "$*" >&2
   exit 2
@@ -55,7 +59,7 @@ repository_root() {
 
 read_hosts_json() {
   local hosts_json status
-  if hosts_json="$(nix eval --json --no-write-lock-file --apply builtins.attrNames .#nixosConfigurations)"; then
+  if hosts_json="$(run_nix eval --json --no-write-lock-file --apply builtins.attrNames .#nixosConfigurations)"; then
     :
   else
     status=$?
@@ -71,7 +75,7 @@ read_hosts_json() {
 
 host_description() {
   local host="$1" host_json status
-  if host_json="$(nix eval --json --no-write-lock-file ".#nixosConfigurations.${host}.config.dendrix")"; then
+  if host_json="$(run_nix eval --json --no-write-lock-file ".#nixosConfigurations.${host}.config.dendrix")"; then
     :
   else
     status=$?
@@ -270,7 +274,7 @@ run_maintenance() {
   flake-check)
     command_text="nix flake check --show-trace"
     printf 'Command: %s\n' "$command_text"
-    nix flake check --show-trace
+    run_nix flake check --show-trace
     ;;
   format)
     command_text="just fmt"
@@ -283,7 +287,7 @@ run_maintenance() {
       if ((status == 1)); then return 0; fi
       return "$status"
     fi
-    just fmt
+    run_nix fmt
     ;;
   history)
     command_text="just history"
