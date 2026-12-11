@@ -13,7 +13,8 @@ Never place private keys, tokens, or plaintext secrets inside `.nix` files or Ni
 * **`key` (primary user/host identity):** Used locally via `ssh-agent` (`~/.ssh/id_ed25519`) to encrypt/rekey secrets, push/pull `nix-secrets`, and decrypt at runtime on `winpooter` / `umbreon` (point `age.identityPaths` to this key path if not using `/etc/ssh/ssh_host_ed25519_key`).
 * **`recoveryKey` (offline recovery recipient):** Encrypted into every `.age` file so secrets can still be decrypted if the primary device/key is lost. Keep the private `recoveryKey` in an offline encrypted backup (password manager / offline USB)—never leave the only copy on the target machine.
 * **`ciKey` (`nix-secrets-ro`):** Read-only GitHub Deploy Key on `ell0uz/nix-secrets` paired with `SSH_PRIVATE_KEY` in `nix-config` Actions secrets (`webfactory/ssh-agent`). Used to fetch `mysecrets` for `flake.lock` updates/checks. *(Remove `ciKey` from `publicKeys` in `agenix-rules.nix` if CI only fetches `mysecrets` and never needs to decrypt secret payloads.)*
-* **Non-secret checks:** Formatting and evaluations that do not reference `${mysecrets}` run without private repo access.
+* **Flake input access is separate from decryption:** this flake declares `mysecrets` in `flake.nix`, and `modules/features/core/secrets.nix` references paths inside that input. An evaluation or build may therefore need SSH read access to the private `ell0uz/nix-secrets` repository to fetch the input, even if it never decrypts a secret value. Do not assume that public access to `nix-config` is enough; confirm which inputs a particular check resolves.
+* **Decryption is a separate capability:** fetching the vault returns only `.age` ciphertext. Runtime decryption requires an authorized private age identity at the configured path. On Umbreon this is `/persist/home/<user>/.ssh/id_ed25519`; on Winpooter it is `/home/<user>/.ssh/id_ed25519`. Git access and age decryption are separate checks; the same SSH key may be authorized for both, but repository access alone does not grant decryption.
 
 ## Automated Flake-Update Pull Requests
 
@@ -40,3 +41,16 @@ The repository setting that allows `GITHUB_TOKEN` to create pull requests does n
    ```bash
    agenix -e user-password.age -r agenix-rules.nix
    ```
+
+   Run this from an authorized checkout of the private vault. The editor receives plaintext while editing; do not copy it into shell commands, logs, or the public configuration repository. Commit and push only the encrypted file and intended rules changes to the private vault.
+
+2. **Update the locked input in `nix-config`:** after the vault change is available remotely, update the flake's locked `mysecrets` revision from the root of `nix-config`:
+
+   ```bash
+   nix flake update mysecrets
+   ```
+
+   Review the resulting `flake.lock` change and include it with the configuration change. This requires SSH read access to the private vault. An unchanged lock continues to select the previously locked vault revision.
+
+3. **Evaluate and activate cautiously:** evaluate the intended host and follow the common rebuild workflow in [Operations](operations.md). Runtime activation additionally requires the host's age identity at the configured path. If access or decryption fails, diagnose that distinction rather than copying plaintext secrets into the flake.
+When rotating recipients, ensure the affected ciphertext is re-encrypted for the intended recipients before removing an old recipient. Preserve the offline recovery identity and verify that the replacement identity can decrypt before relying on it. Do not store recovery private keys on the host as the sole backup.

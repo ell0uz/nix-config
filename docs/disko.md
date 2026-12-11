@@ -6,7 +6,7 @@
 
 ## Registered Host Hardware (`modules/disko.nix`)
 
-All target disks are registered in the `hostDisks` attribute set passed to `mkDiskoOutputs` (`modules/_lib/mkdiskooutputs.nix`) inside `modules/disko.nix`. Each host entry generates `flake.diskoConfigurations.<host>` and `flake.nixosModules.disko-<host>`, and uses the `mkLuksBtrfsDisko` builder (`modules/_lib/mkluksbtrfsdisko.nix`) by default.
+All target disks are registered in the `hostDisks` attribute set passed to `mkDiskoOutputs` (`modules/_lib/mkdiskooutputs.nix`) inside `modules/disko.nix`. Each host entry generates `flake.diskoConfigurations.<host>` and `flake.nixosModules.disko-<host>`, and uses the `mkLuksBtrfsDisko` builder (`modules/_lib/mkluksbtrfsdisko.nix`) by default. **At present only `umbreon` has a Disko output.** Winpooter is a WSL host and must not be provisioned with this layout.
 
 | Host | Target Device ID (`/dev/disk/by-id/...`) | Layout Builder | Swap Size | Protected / Excluded Drives |
 | :--- | :--- | :--- | :--- | :--- |
@@ -15,7 +15,7 @@ All target disks are registered in the `hostDisks` attribute set passed to `mkDi
 ### Adding or Updating a Host
 
 1. Add or edit the host entry in `modules/disko.nix` with `device` (must start with `/dev/disk/by-id/`) and optional `swapSize` (defaults to `"24G"`) or `mkDisko`.
-2. Import `inputs.self.nixosModules.disko-<host>` in the host's configuration (e.g., `modules/hosts/<host>/default.nix`), alongside `fileSystems."/persist".neededForBoot = true;` and `fileSystems."/var/log".neededForBoot = true;`.
+2. Import `inputs.self.nixosModules.disko-<host>` in the host's configuration (e.g., `modules/_hosts/<host>/default.nix`), alongside `fileSystems."/persist".neededForBoot = true;` and `fileSystems."/var/log".neededForBoot = true;`.
 3. Run `nix flake check` to execute `checks.<system>.disko-layouts`, which verifies:
    * Every `device` uses a deterministic `/dev/disk/by-id/` path.
    * No two hosts target the same physical device ID.
@@ -75,6 +75,14 @@ Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, ver
    ```
 
    Confirm the Windows EFI partition UUID matches the `uuid(...)` entry in `boot.loader.limine.extraEntries`.
+
+3. **Install the configured NixOS system:** After verifying the mounts and hardware-specific values, and after confirming access to the private `mysecrets` input and safe availability of the configured age identity, install the current Umbreon output:
+
+   ```bash
+   sudo nixos-install --flake .#umbreon
+   ```
+
+   **NOT TESTED HERE:** Initial installation and secure placement of the age identity are not automated or verified by this guide. Umbreon expects the runtime identity at `/persist/home/ell/.ssh/id_ed25519`; do not place a private key in the Nix store or proceed without a secure bootstrap plan. See [Secret Management](secrets.md) and [Operations](operations.md).
 
 ---
 

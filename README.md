@@ -16,3 +16,11 @@
 </p>
 
 <!-- markdownlint-enable MD033 MD041 -->
+
+# Documentation
+
+- [Architecture](docs/architecture.md) — flake-parts layout, module classes, host construction, and feature composition.
+- [Operations](docs/operations.md) — safe evaluation, rebuild, provisioning, persistence, and recovery workflows for both hosts.
+- [Disk provisioning](docs/disko.md) — the Umbreon disk layout and destructive install-time Disko procedure.
+- [Secrets](docs/secrets.md) — private input access, age encryption, and secret maintenance.
+- [Adding a feature](docs/module-example.md) — examples for extending shared modules.
