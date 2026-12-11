@@ -55,7 +55,7 @@ repository_root() {
 
 read_hosts_json() {
   local hosts_json status
-  if hosts_json="$(nix eval --json --apply builtins.attrNames .#nixosConfigurations)"; then
+  if hosts_json="$(nix eval --json --no-write-lock-file --apply builtins.attrNames .#nixosConfigurations)"; then
     :
   else
     status=$?
@@ -71,7 +71,7 @@ read_hosts_json() {
 
 host_description() {
   local host="$1" host_json status
-  if host_json="$(nix eval --json ".#nixosConfigurations.${host}.config.dendrix")"; then
+  if host_json="$(nix eval --json --no-write-lock-file ".#nixosConfigurations.${host}.config.dendrix")"; then
     :
   else
     status=$?
@@ -291,8 +291,8 @@ run_maintenance() {
     just history
     ;;
   inputs)
-    printf 'Command: nix flake metadata --json (showing names and revisions only)\n'
-    if metadata="$(nix flake metadata --json)"; then
+    printf 'Command: nix flake metadata --json --no-write-lock-file (showing names and revisions only)\n'
+    if metadata="$(nix flake metadata --json --no-write-lock-file)"; then
       jq -r '
           .locks.nodes
           | to_entries
