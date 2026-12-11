@@ -30,6 +30,9 @@ STUB
 
 write_stub nix <<'STUB'
 printf 'nix %s\n' "$*" >>"$CALL_LOG"
+if [[ "${1:-}" == "--accept-flake-config" ]]; then
+  shift
+fi
 if [[ "$1" == "eval" && "$*" == *"builtins.attrNames"* ]]; then
   printf '["umbreon","winpooter"]\n'
 elif [[ "$1" == "eval" && "$*" == *"umbreon.config.dendrix"* ]]; then
@@ -41,6 +44,7 @@ else
   exit 91
 fi
 STUB
+
 
 write_stub just <<'STUB'
 printf 'just %s\n' "$*" >>"$CALL_LOG"
@@ -65,8 +69,8 @@ case "$1" in
 esac
 STUB
 
-write_stub leaf-markdown-viewer <<'STUB'
-printf 'leaf-markdown-viewer %s\n' "$*" >>"$CALL_LOG"
+write_stub leaf <<'STUB'
+printf 'leaf %s\n' "$*" >>"$CALL_LOG"
 cat "$1"
 STUB
 
@@ -140,8 +144,8 @@ else
   exit 1
 fi
 grep -q 'Fixture operations guide' "$output"
-if grep -q '^leaf-markdown-viewer ' "$call_log"; then
-  printf 'non-interactive guide unexpectedly invoked leaf-markdown-viewer\n' >&2
+if grep -q '^leaf ' "$call_log"; then
+  printf 'non-interactive guide unexpectedly invoked leaf\n' >&2
   exit 1
 fi
 
@@ -185,7 +189,7 @@ grep -q '^just build-host winpooter$' "$call_log"
 
 : >"$call_log"
 run_pty bash "$toolkit" guide operations >"$output"
-grep -q '^leaf-markdown-viewer docs/operations.md$' "$call_log"
+grep -q '^leaf docs/operations.md$' "$call_log"
 grep -q 'Fixture operations guide' "$output"
 
 : >"$call_log"

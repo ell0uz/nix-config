@@ -13,7 +13,7 @@ Both outputs currently use `ell` and `x86_64-linux`. See [Architecture](architec
 
 ## Interactive toolkit
 
-The repository packages a Gum-based `nix-toolkit` command as `.#nix-toolkit` and includes it in the default devshell. Interactive guide reading uses `leaf-markdown-viewer`, RivoLink's rust markdown renderer, with its pager; non-interactive output falls back to `cat`. From a checkout with Nix flakes enabled and `just` available:
+The repository packages a Gum-based `nix-toolkit` command as `.#nix-toolkit` and includes it in the default devshell. Interactive guide reading uses `leaf`, RivoLink's rust markdown renderer, with its pager; non-interactive output falls back to `cat`. From a checkout with Nix flakes enabled and `just` available:
 
 ```sh
 nix develop
