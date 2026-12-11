@@ -1,8 +1,6 @@
 name: "Flake.lock: update Nix dependencies"
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
   workflow_call:
   push:
     branches:

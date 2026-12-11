@@ -1,0 +1,56 @@
+name: Validate Pull Request
+concurrency:
+  group: ci-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+on:
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  check-and-build:
+    name: Flake Check & Formatter Artifact
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install Nix
+        uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
+        with:
+          diagnostic-endpoint: ""
+      - name: Create dummy private input
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nix-secrets"
+          printf 'CI placeholder; not a secret\n' > "$RUNNER_TEMP/nix-secrets/user-password.age"
+          printf 'CI placeholder; not a secret\n' > "$RUNNER_TEMP/nix-secrets/nix-access-token.age"
+      - name: Build formatter without private inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          nix build \
+            --override-input mysecrets "path:$RUNNER_TEMP/nix-secrets" \
+            --show-trace \
+            --accept-flake-config \
+            --out-link "$RUNNER_TEMP/formatter" \
+            .#formatter.x86_64-linux
+          "$RUNNER_TEMP/formatter/bin/treefmt" --ci .
+      - name: Check flake
+        run: |
+          nix flake check \
+            --override-input mysecrets "path:$RUNNER_TEMP/nix-secrets" \
+            --show-trace \
+            --accept-flake-config
+      - name: Package formatter artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar --dereference -czf "$RUNNER_TEMP/formatter.tar.gz" \
+            -C "$(readlink -f "$RUNNER_TEMP/formatter")" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: formatter-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/formatter.tar.gz
+          if-no-files-found: error
+          retention-days: 7

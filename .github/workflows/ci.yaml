@@ -15,6 +15,7 @@ permissions:
   id-token: write
 jobs:
   check-and-format:
+    if: github.ref == 'refs/heads/main'
     name: Flake Check & Format
     runs-on: ubuntu-latest
     steps:
@@ -54,6 +55,7 @@ jobs:
           nix fmt -- --ci .
           nix flake check --show-trace --accept-flake-config
   eval:
+    if: github.ref == 'refs/heads/main'
     name: Evaluate Hydra Jobs
     needs: check-and-format
     runs-on: ubuntu-latest
@@ -83,7 +85,7 @@ jobs:
           nix-eval-jobs: "nix run nixpkgs#nix-eval-jobs --"
   build:
     needs: eval
-    if: needs.eval.outputs.any-jobs == 'true'
+    if: needs.eval.outputs.any-jobs == 'true' && github.ref == 'refs/heads/main'
     name: ${{ matrix.name }} (${{ matrix.system }})
     runs-on: ${{ matrix.os }}
     strategy:
