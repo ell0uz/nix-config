@@ -1,6 +1,6 @@
 {
   lib,
-  glow,
+  leaf,
   writeShellApplication,
   coreutils,
   git,
@@ -13,7 +13,7 @@ writeShellApplication {
   name = "nix-toolkit";
   runtimeInputs = [
     coreutils
-    glow
+    leaf
     git
     gum
     jq

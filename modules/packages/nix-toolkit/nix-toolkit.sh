@@ -414,7 +414,7 @@ guide() {
   [[ -f "$doc" ]] || die "guide file not found: $doc"
   printf 'Documentation only: %s\n' "$doc"
   if has_stdout_tty; then
-    glow --pager "$doc"
+    leaf "$doc"
   else
     cat "$doc"
   fi
