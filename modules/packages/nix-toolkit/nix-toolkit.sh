@@ -330,7 +330,7 @@ run_maintenance() {
     clean-generations)
       command_text="just clean"
       printf 'This invokes: sudo nix profile wipe-history --profile /nix/var/nix/profiles/system\n' >&2
-      printf '              nix profile wipe-history --profile "${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles/home-manager"\n' >&2
+      printf "              nix profile wipe-history --profile \"\${XDG_STATE_HOME:-\$HOME/.local/state}/nix/profiles/home-manager\"\n" >&2
       printf 'Command: %s (removes profile history and rollback options)\n' "$command_text" >&2
       require_tty "generation-cleanup confirmation"
       if confirm_or_cancel "Wipe system and home-manager generation history?"; then

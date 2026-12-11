@@ -83,7 +83,8 @@ printf 'sudo %s\n' "$*" >>"$CALL_LOG"
 STUB
 
 export CALL_LOG="$call_log"
-export TEST_REPO="$(cd "$(dirname "$toolkit")/../../.." && pwd)"
+TEST_REPO="$(cd "$(dirname "$toolkit")/../../.." && pwd)"
+export TEST_REPO
 export PATH="$stub_bin:$PATH"
 
 run_pty() {
