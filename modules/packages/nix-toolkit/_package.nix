@@ -1,6 +1,6 @@
 {
   lib,
-  mdcat,
+  glow,
   writeShellApplication,
   coreutils,
   git,
@@ -13,7 +13,7 @@ writeShellApplication {
   name = "nix-toolkit";
   runtimeInputs = [
     coreutils
-    mdcat
+    glow
     git
     gum
     jq
