@@ -13,13 +13,13 @@
   # LUKS2 encrypted container unlocked in systemd-initrd as /dev/mapper/nixos.
   # Replace both UUIDs below with output from `sudo blkid` after partitioning.
   boot.initrd.luks.devices."nixos" = {
-    device = "/dev/disk/by-uuid/9b3364df-8542-4d16-a0e6-e00795c9d855";
+    device = "/dev/disk/by-uuid/4b4912dd-2c48-491e-a041-9c256405167e";
     allowDiscards = true;
     bypassWorkqueues = true;
   };
 
   fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/1429-7DD8";
+    device = "/dev/disk/by-uuid/742A-19FE";
     fsType = "vfat";
     options = [
       "fmask=0077"
