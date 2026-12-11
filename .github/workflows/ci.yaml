@@ -26,7 +26,7 @@ jobs:
         with:
           diagnostic-endpoint: ""
       - name: "Setup Hestia"
-        uses: Mic92/hestia@d441833730b8591440bac78138d2feb4b47868ef # v3
+        uses: Mic92/hestia@dfed9ced335d28978ba74e513939a10db1f71025 # v3
         with:
           upstream-cache-filter: true
       - name: "Setup Cachix"
@@ -74,12 +74,12 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
       - name: "Setup Hestia"
-        uses: Mic92/hestia@d441833730b8591440bac78138d2feb4b47868ef # v3
+        uses: Mic92/hestia@dfed9ced335d28978ba74e513939a10db1f71025 # v3
         with:
           upstream-cache-filter: true
           filter-drv-closures: true
       - id: matrix
-        uses: Mic92/hestia/matrix@d441833730b8591440bac78138d2feb4b47868ef # v3
+        uses: Mic92/hestia/matrix@dfed9ced335d28978ba74e513939a10db1f71025 # v3
         with:
           flake: ".#hydraJobs"
           nix-eval-jobs: "nix run nixpkgs#nix-eval-jobs --"
@@ -98,7 +98,7 @@ jobs:
         with:
           diagnostic-endpoint: ""
       - name: "Setup Hestia"
-        uses: Mic92/hestia@d441833730b8591440bac78138d2feb4b47868ef # v3
+        uses: Mic92/hestia@dfed9ced335d28978ba74e513939a10db1f71025 # v3
         with:
           wait-manifest-version: ${{ needs.eval.outputs.manifest-version }}
           upstream-cache-filter: true
