@@ -1,6 +1,9 @@
 name: "Flake.lock: update Nix dependencies"
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+  workflow_call:
   push:
     branches:
       - main
@@ -19,6 +22,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_call' && 'update_flake_lock_action' || github.head_ref }}
       - name: Install Determinate Nix
         uses: DeterminateSystems/determinate-nix-action@v3
         with:
@@ -33,3 +38,7 @@ jobs:
           pr-labels: |
             dependencies
             automated
+
+  run-ci:
+    needs: update-lock
+    uses: ./.github/workflows/ci.yaml # Match the exact filename of your CI workflow
