@@ -76,15 +76,37 @@ Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, ver
 
    Confirm the Windows EFI partition UUID matches the `uuid(...)` entry in `boot.loader.limine.extraEntries`.
 
-3. **Install the configured NixOS system:** After verifying the mounts and hardware-specific values, and after confirming access to the private `mysecrets` input and safe availability of the configured age identity, install the current Umbreon output:
+3. **Bootstrap SSH and age keys (Live ISO):**
+
+   Before running `nixos-install` and rebooting, transfer both required keys securely over SSH (for example, from your phone over the local network) so no private keys ever touch unencrypted media or the Nix store:
+
+   * **Read-only Git deploy key (for `ell0uz/nix-secrets`):** Place the key in `/root/.ssh/id_ed25519` (or pass `GIT_SSH_COMMAND` to `sudo`) so `sudo nixos-install` can fetch the private flake input as `root`:
+
+     ```bash
+     sudo mkdir -p /root/.ssh && sudo chmod 700 /root/.ssh
+     # Copy or scp the read-only deploy key into /root/.ssh/id_ed25519
+     sudo chmod 600 /root/.ssh/id_ed25519
+     ```
+
+   * **Runtime age identity (for secret decryption on boot):** Place the target age/SSH identity directly into the encrypted `/mnt/persist` volume with `ell`'s ownership (`1000:100`):
+
+     ```bash
+     sudo mkdir -p /mnt/persist/home/ell/.ssh
+     sudo chmod 700 /mnt/persist/home/ell/.ssh
+     # Copy or scp the runtime age identity into /mnt/persist/home/ell/.ssh/id_ed25519
+     sudo chmod 600 /mnt/persist/home/ell/.ssh/id_ed25519
+     sudo chown -R 1000:100 /mnt/persist/home/ell
+     ```
+
+4. **Install the configured NixOS system:**
+
+   Once mounts, hardware-specific values, and keys are in place, install the Umbreon configuration:
 
    ```bash
    sudo nixos-install --flake .#umbreon
    ```
 
-   To fetch private `mysecrets` from the live installer, the read-only SSH key for `ell0uz/nix-secrets` must be available at `/home/nixos/.ssh/id_ed25519`. This grants Git repository access only; age decryption separately requires the target identity at `/persist/home/ell/.ssh/id_ed25519`. Ensure the fetch performed by `sudo nixos-install` can use the key. This has not been tested here.
-
-   **NOT TESTED HERE:** Initial installation and secure placement of the age identity are not automated or verified by this guide. Umbreon expects the runtime identity at `/persist/home/ell/.ssh/id_ed25519`; do not place a private key in the Nix store or proceed without a secure bootstrap plan. See [Secret Management](secrets.md) and [Operations](operations.md).
+   See [Secret Management](secrets.md) and [Operations](operations.md) for post-install secret verification and rotation procedures.
 
 ---
 
