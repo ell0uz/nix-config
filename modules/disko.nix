@@ -3,8 +3,10 @@ let
   mkLuksBtrfsDisko = import ./_lib/mkluksbtrfsdisko.nix { inherit lib; };
 
   # Host-to-hardware registry. Add new hosts with their exact /dev/disk/by-id/ path.
+  # Specify `mkDisko` per host to swap layout builders (defaults to `mkLuksBtrfsDisko`).
   hostDisks = {
     umbreon = {
+      mkDisko = mkLuksBtrfsDisko;
       device = "/dev/disk/by-id/nvme-ADATA_FALCON_2L02291K6DFL";
       swapSize = "24G";
     };
@@ -13,12 +15,13 @@ let
   # Pre-build raw disko configs so both `diskoConfigurations` and `nixosModules` share them.
   diskoConfigs = lib.mapAttrs (
     hostName: spec:
-    mkLuksBtrfsDisko (
-      spec
-      // {
+    let
+      builder = spec.mkDisko or mkLuksBtrfsDisko;
+      builderArgs = (builtins.removeAttrs spec [ "mkDisko" ]) // {
         inherit hostName;
-      }
-    )
+      };
+    in
+    builder builderArgs
   ) hostDisks;
 in
 {
