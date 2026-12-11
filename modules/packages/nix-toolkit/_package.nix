@@ -8,6 +8,7 @@
   jq,
   just,
   nix,
+  util-linux,
 }:
 writeShellApplication {
   name = "nix-toolkit";
@@ -19,6 +20,7 @@ writeShellApplication {
     jq
     just
     nix
+    util-linux
   ];
   text = builtins.readFile ./nix-toolkit.sh;
   meta = {
