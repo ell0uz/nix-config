@@ -65,9 +65,9 @@ case "$1" in
 esac
 STUB
 
-write_stub leaf <<'STUB'
-printf 'leaf %s\n' "$*" >>"$CALL_LOG"
-cat "$2"
+write_stub leaf-markdown-viewer <<'STUB'
+printf 'leaf-markdown-viewer %s\n' "$*" >>"$CALL_LOG"
+cat "$1"
 STUB
 
 write_stub hostname <<'STUB'
@@ -140,8 +140,8 @@ else
   exit 1
 fi
 grep -q 'Fixture operations guide' "$output"
-if grep -q '^leaf ' "$call_log"; then
-  printf 'non-interactive guide unexpectedly invoked leaf\n' >&2
+if grep -q '^leaf-markdown-viewer ' "$call_log"; then
+  printf 'non-interactive guide unexpectedly invoked leaf-markdown-viewer\n' >&2
   exit 1
 fi
 
@@ -185,7 +185,7 @@ grep -q '^just build-host winpooter$' "$call_log"
 
 : >"$call_log"
 run_pty bash "$toolkit" guide operations >"$output"
-grep -q '^leaf docs/operations.md$' "$call_log"
+grep -q '^leaf-markdown-viewer docs/operations.md$' "$call_log"
 grep -q 'Fixture operations guide' "$output"
 
 : >"$call_log"

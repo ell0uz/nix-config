@@ -316,7 +316,7 @@ run_maintenance() {
     command_text="just gc"
     printf 'This invokes: sudo nix-collect-garbage --delete-older-than 7d\n' >&2
     printf '              nix-collect-garbage --delete-older-than 7d\n' >&2
-    printf 'Command: %s (garbage collects unreachable store paths not accessed for 7+ days)\n' "$command_text" >&2
+    printf 'Command: %s (removes old generations, then collects unreachable store paths regardless of file age)\n' "$command_text" >&2
     require_tty "garbage-collection confirmation"
     if confirm_or_cancel "Run both garbage-collection commands above?"; then
       :
@@ -414,7 +414,7 @@ guide() {
   [[ -f "$doc" ]] || die "guide file not found: $doc"
   printf 'Documentation only: %s\n' "$doc"
   if has_stdout_tty; then
-    leaf "$doc"
+    leaf-markdown-viewer "$doc"
   else
     cat "$doc"
   fi
