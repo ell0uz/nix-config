@@ -414,7 +414,7 @@ guide() {
   [[ -f "$doc" ]] || die "guide file not found: $doc"
   printf 'Documentation only: %s\n' "$doc"
   if has_stdout_tty; then
-    bat --language=md --style=plain --paging=always "$doc"
+    mdcat "$doc"
   else
     cat "$doc"
   fi

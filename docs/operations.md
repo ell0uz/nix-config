@@ -13,7 +13,7 @@ Both outputs currently use `ell` and `x86_64-linux`. See [Architecture](architec
 
 ## Interactive toolkit
 
-The repository packages a Gum-based `nix-toolkit` command as `.#nix-toolkit` and includes it in the default devshell. Interactive guide reading uses `bat`; non-interactive output falls back to `cat`. From a checkout with Nix flakes enabled and `just` available:
+The repository packages a Gum-based `nix-toolkit` command as `.#nix-toolkit` and includes it in the default devshell. Interactive guide reading uses `mdcat` to render Markdown in the terminal; non-interactive output falls back to `cat`. From a checkout with Nix flakes enabled and `just` available:
 
 ```sh
 nix develop
@@ -21,7 +21,7 @@ just --list
 just toolkit
 ```
 
-The `toolkit-*` recipes are also direct `just` entry points: `just toolkit-hosts`, `just toolkit-rebuild`, `just toolkit-maintenance`, `just toolkit-guide`, and `just toolkit-status`. Run `nix-toolkit --help` for the script's command syntax. Outside the devshell, invoke the packaged command with `nix run .#nix-toolkit -- ...`; Gum, `bat`, `jq`, `just`, and the script runtime are supplied by the package.
+The `toolkit-*` recipes are also direct `just` entry points: `just toolkit-hosts`, `just toolkit-rebuild`, `just toolkit-maintenance`, `just toolkit-guide`, and `just toolkit-status`. Run `nix-toolkit --help` for the script's command syntax. Outside the devshell, invoke the packaged command with `nix run .#nix-toolkit -- ...`; Gum, `mdcat`, `jq`, `just`, and the script runtime are supplied by the package.
 
 Examples:
 
