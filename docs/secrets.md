@@ -21,7 +21,15 @@ When `GITHUB_TOKEN` creates or updates a pull request, GitHub can create workflo
 
 Create a GitHub App installed only on `ell0uz/nix-config` with **Contents: read and write**, **Issues: read and write**, and **Pull requests: read and write** permissions. Configure the repository variable `FLAKE_UPDATE_APP_ID` with its App ID and the Actions secret `FLAKE_UPDATE_APP_PRIVATE_KEY` with its private key. The workflow requests only write access to those three permissions, limited to this repository; the token is revoked after the job.
 
-Keep `ci-pr.yaml` free of `SSH_PRIVATE_KEY` and `CACHIX_AUTH_TOKEN` references. The repository setting that allows `GITHUB_TOKEN` to create pull requests does not remove GitHub's event-suppression behavior and is not required for this App-token approach.
+The workflow's `GITHUB_TOKEN` is read-only; only the short-lived App installation token receives write access, and only the update job creates it. Neither workflow needs `id-token: write`: the Nix installer and Hestia use the normal GitHub/runtime tokens, and the update job authenticates as the App with its private key.
+
+## Cache Publishing
+
+Set `CACHIX_AUTH_TOKEN` as a repository Actions secret with write access only to the `ell-nixos-config` Cachix cache. The Cachix setup/push steps run only from `ell0uz/nix-config` on `main` for pushes, manual dispatches, or workflow calls. Pull-request validation uses `ci-pr.yaml`, builds without Cachix credentials, and disables checkout credential persistence. Do not add `SSH_PRIVATE_KEY` or `CACHIX_AUTH_TOKEN` to that workflow.
+
+Hestia's separate GitHub Actions cache uses the runner-provided runtime token, not `CACHIX_AUTH_TOKEN` or OIDC; it is not the Cachix cache. If Hestia is used in a PR workflow, GitHub scopes cache writes to that PR and prevents them from changing the default branch's cache. The current PR workflow does not use Hestia. Hestia jobs request only `actions: read` for eviction checks; the GC job alone requests `actions: write` to delete stale cache entries.
+
+The repository setting that allows `GITHUB_TOKEN` to create pull requests does not remove GitHub's event-suppression behavior and is not required for this App-token approach.
 
 ---
 

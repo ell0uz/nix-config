@@ -3,7 +3,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 on:
-  pull_request:
   push:
     branches:
       - main
@@ -11,13 +10,19 @@ on:
   workflow_call:
 permissions:
   contents: read
-  actions: read # Lets Hestia detect evicted cache entries upfront
-  id-token: write
 jobs:
   check-and-format:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'ell0uz/nix-config' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       github.event_name == 'workflow_dispatch' ||
+       github.event_name == 'workflow_call')
     name: Flake Check & Format
     runs-on: ubuntu-latest
+    permissions:
+      actions: read # Lets Hestia detect evicted cache entries upfront
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
@@ -55,10 +60,18 @@ jobs:
           nix fmt -- --ci .
           nix flake check --show-trace --accept-flake-config
   eval:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'ell0uz/nix-config' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       github.event_name == 'workflow_dispatch' ||
+       github.event_name == 'workflow_call')
     name: Evaluate Hydra Jobs
     needs: check-and-format
     runs-on: ubuntu-latest
+    permissions:
+      actions: read # Lets Hestia detect evicted cache entries upfront
+      contents: read
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
       any-jobs: ${{ steps.matrix.outputs.any-jobs }}
@@ -85,9 +98,18 @@ jobs:
           nix-eval-jobs: "nix run nixpkgs#nix-eval-jobs --"
   build:
     needs: eval
-    if: needs.eval.outputs.any-jobs == 'true' && github.ref == 'refs/heads/main'
+    if: >-
+      needs.eval.outputs.any-jobs == 'true' &&
+      github.repository == 'ell0uz/nix-config' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       github.event_name == 'workflow_dispatch' ||
+       github.event_name == 'workflow_call')
     name: ${{ matrix.name }} (${{ matrix.system }})
     runs-on: ${{ matrix.os }}
+    permissions:
+      actions: read # Lets Hestia detect evicted cache entries upfront
+      contents: read
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.eval.outputs.matrix) }}
