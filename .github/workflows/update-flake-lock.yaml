@@ -38,7 +38,6 @@ jobs:
           pr-labels: |
             dependencies
             automated
-
   run-ci:
     needs: update-lock
     uses: ./.github/workflows/ci.yaml # Match the exact filename of your CI workflow

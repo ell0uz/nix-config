@@ -13,6 +13,7 @@ All target disks are registered in the `hostDisks` attribute set passed to `mkDi
 | `umbreon` | `nvme-ADATA_FALCON_2L02291K6DFL` | `mkLuksBtrfsDisko` | `24G` | Secondary NVMe (Windows drive — **DO NOT TOUCH**) |
 
 ### Adding or Updating a Host
+
 1. Add or edit the host entry in `modules/disko.nix` with `device` (must start with `/dev/disk/by-id/`) and optional `swapSize` (defaults to `"24G"`) or `mkDisko`.
 2. Import `inputs.self.nixosModules.disko-<host>` in the host's configuration (e.g., `modules/hosts/<host>/default.nix`), alongside `fileSystems."/persist".neededForBoot = true;` and `fileSystems."/var/log".neededForBoot = true;`.
 3. Run `nix flake check` to execute `checks.<system>.disko-layouts`, which verifies:
@@ -60,14 +61,19 @@ You will be prompted to set and confirm the **LUKS2 disk encryption passphrase**
 Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, verify the physical swapfile offset and dual-boot partition UUID before or immediately after installing NixOS:
 
 1. **Verify the Btrfs swapfile `resume_offset`:**
+
    ```bash
    sudo btrfs inspect-internal map-swapfile -r /mnt/.swapvol/swapfile
    ```
+
    Confirm the output matches `resume_offset` in the host's `boot.kernelParams` (e.g., `533760` for `umbreon`). If the offset changed, update `boot.kernelParams` in the host configuration before running `nixos-install`.
+
 2. **Verify the Windows EFI Partition UUID (Dual-Boot Hosts):**
+
    ```bash
    lsblk -o NAME,PARTUUID,FSTYPE,LABEL
    ```
+
    Confirm the Windows EFI partition UUID matches the `uuid(...)` entry in `boot.loader.limine.extraEntries`.
 
 ---
