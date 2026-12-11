@@ -13,9 +13,8 @@ permissions:
 jobs:
   check-and-format:
     if: >-
-      github.repository == 'ell0uz/nix-config' &&
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' ||
+      github.repository == 'ell0uz/nix-config' && github.ref == 'refs/heads/main' && (github.event_name == 'push' ||
+
        github.event_name == 'workflow_dispatch' ||
        github.event_name == 'workflow_call')
     name: Flake Check & Format
@@ -61,9 +60,8 @@ jobs:
           nix flake check --show-trace --accept-flake-config
   eval:
     if: >-
-      github.repository == 'ell0uz/nix-config' &&
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' ||
+      github.repository == 'ell0uz/nix-config' && github.ref == 'refs/heads/main' && (github.event_name == 'push' ||
+
        github.event_name == 'workflow_dispatch' ||
        github.event_name == 'workflow_call')
     name: Evaluate Hydra Jobs
@@ -99,10 +97,8 @@ jobs:
   build:
     needs: eval
     if: >-
-      needs.eval.outputs.any-jobs == 'true' &&
-      github.repository == 'ell0uz/nix-config' &&
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' ||
+      needs.eval.outputs.any-jobs == 'true' && github.repository == 'ell0uz/nix-config' && github.ref == 'refs/heads/main' && (github.event_name == 'push' ||
+
        github.event_name == 'workflow_dispatch' ||
        github.event_name == 'workflow_call')
     name: ${{ matrix.name }} (${{ matrix.system }})

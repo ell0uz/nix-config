@@ -14,10 +14,7 @@ permissions:
 jobs:
   update-lock:
     if: >-
-      github.repository == 'ell0uz/nix-config' &&
-      github.event_name != 'pull_request' &&
-      github.event_name != 'pull_request_target' &&
-      github.event.pull_request == null
+      github.repository == 'ell0uz/nix-config' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' && github.event.pull_request == null
     permissions:
       contents: read
     runs-on: ubuntu-latest
