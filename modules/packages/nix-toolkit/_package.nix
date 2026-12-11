@@ -1,6 +1,6 @@
 {
   lib,
-  leaf,
+  leaf-markdown-viewer,
   writeShellApplication,
   coreutils,
   git,
@@ -14,7 +14,7 @@ writeShellApplication {
   name = "nix-toolkit";
   runtimeInputs = [
     coreutils
-    leaf
+    leaf-markdown-viewer
     git
     gum
     jq
