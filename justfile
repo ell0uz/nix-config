@@ -33,27 +33,27 @@ eval-host host:
 # Interactive Gum helpers for this flake; available from `nix develop` or `nix run`.
 [group('interactive')]
 toolkit:
-    nix run .#nix-toolkit -- menu
+    nix run .#nix-toolkit --accept-flake-config -- menu
 
 [group('interactive')]
 toolkit-hosts:
-    nix run .#nix-toolkit -- hosts
+    nix run .#nix-toolkit --accept-flake-config -- hosts
 
 [group('interactive')]
 toolkit-rebuild:
-    nix run .#nix-toolkit -- rebuild
+    nix run .#nix-toolkit --accept-flake-config -- rebuild
 
 [group('interactive')]
 toolkit-maintenance:
-    nix run .#nix-toolkit -- maintenance
+    nix run .#nix-toolkit --accept-flake-config -- maintenance
 
 [group('interactive')]
 toolkit-guide:
-    nix run .#nix-toolkit -- guide
+    nix run .#nix-toolkit --accept-flake-config -- guide
 
 [group('interactive')]
 toolkit-status:
-    nix run .#nix-toolkit -- status
+    nix run .#nix-toolkit --accept-flake-config -- status
 
 # Build a NixOS host system closure without changing the current system.
 [group('nix')]
