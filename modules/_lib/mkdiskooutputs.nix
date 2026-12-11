@@ -9,7 +9,7 @@ let
     hostName: spec:
     let
       builder = spec.mkDisko or defaultBuilder;
-      builderArgs = (builtins.removeAttrs spec [ "mkDisko" ]) // {
+      builderArgs = (removeAttrs spec [ "mkDisko" ]) // {
         inherit hostName;
       };
     in
