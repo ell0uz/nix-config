@@ -18,22 +18,22 @@ jobs:
     name: Flake Check & Format
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: wimpysworld/nothing-but-nix@main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
       - name: "Install Nix ❄️"
-        uses: DeterminateSystems/determinate-nix-action@v3
+        uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
         with:
           diagnostic-endpoint: ""
       - name: "Setup Hestia"
-        uses: Mic92/hestia@v3
+        uses: Mic92/hestia@d441833730b8591440bac78138d2feb4b47868ef # v3
         with:
           upstream-cache-filter: true
       - name: "Setup Cachix"
-        uses: cachix/cachix-action@v17
+        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
           name: ell-nixos-config
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - uses: webfactory/ssh-agent@v0.9.0
+      - uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
       - name: "Build & Push Formatter ❄️"
@@ -62,22 +62,22 @@ jobs:
       any-jobs: ${{ steps.matrix.outputs.any-jobs }}
       manifest-version: ${{ steps.matrix.outputs.manifest-version }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: wimpysworld/nothing-but-nix@main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
       - name: "Install Nix ❄️"
-        uses: DeterminateSystems/determinate-nix-action@v3
+        uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
         with:
           diagnostic-endpoint: ""
-      - uses: webfactory/ssh-agent@v0.9.0
+      - uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
       - name: "Setup Hestia"
-        uses: Mic92/hestia@v3
+        uses: Mic92/hestia@d441833730b8591440bac78138d2feb4b47868ef # v3
         with:
           upstream-cache-filter: true
           filter-drv-closures: true
       - id: matrix
-        uses: Mic92/hestia/matrix@v3
+        uses: Mic92/hestia/matrix@d441833730b8591440bac78138d2feb4b47868ef # v3
         with:
           flake: ".#hydraJobs"
           nix-eval-jobs: "nix run nixpkgs#nix-eval-jobs --"
@@ -90,18 +90,18 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.eval.outputs.matrix) }}
     steps:
-      - uses: wimpysworld/nothing-but-nix@main
+      - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
       - name: "Install Nix ❄️"
-        uses: DeterminateSystems/determinate-nix-action@v3
+        uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
         with:
           diagnostic-endpoint: ""
       - name: "Setup Hestia"
-        uses: Mic92/hestia@v3
+        uses: Mic92/hestia@d441833730b8591440bac78138d2feb4b47868ef # v3
         with:
           wait-manifest-version: ${{ needs.eval.outputs.manifest-version }}
           upstream-cache-filter: true
       - name: "Setup Cachix"
-        uses: cachix/cachix-action@v17
+        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
           name: ell-nixos-config
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
