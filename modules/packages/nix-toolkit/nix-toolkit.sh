@@ -409,7 +409,7 @@ guide() {
   fi
   case "$topic" in
   operations | recovery) doc="docs/operations.md" ;;
-  install) doc="docs/disko.md" ;;
+  install) doc="docs/install.md" ;;
   secrets) doc="docs/secrets.md" ;;
   architecture) doc="docs/architecture.md" ;;
   module-example) doc="docs/module-example.md" ;;

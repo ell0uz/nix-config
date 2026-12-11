@@ -40,7 +40,7 @@ The toolkit can list configured hosts, evaluate or build either output, offer gu
 
 | Host | Start here | Important boundary |
 | --- | --- | --- |
-| Umbreon | [Umbreon-only provisioning](docs/operations.md#umbreon-only-provisioning) and [Disk provisioning](docs/disko.md) | Bare-metal, hardware-specific setup. Disko is destructive and must not be run outside an explicitly backed-up live-ISO preflight. |
+| Umbreon | [Umbreon-only provisioning](docs/operations.md#umbreon-only-provisioning) and [Bare-metal installation](docs/install.md) | Bare-metal, hardware-specific setup. Disko is destructive and must not be run outside an explicitly backed-up live-ISO preflight. |
 | Winpooter | [Winpooter-only WSL operations](docs/operations.md#winpooter-only-wsl-operations) | NixOS distribution setup inside an existing WSL installation. This repository does not provide Windows-side installation or distribution-management steps. |
 
 ## Contributor workflow
@@ -78,6 +78,6 @@ Umbreon's storage, persistence, graphics, and boot settings are hardware-depende
 
 - [Architecture](docs/architecture.md) — flake-parts layout, module classes, host construction, and feature composition.
 - [Operations](docs/operations.md) — evaluation, rebuilds, host-specific operations, persistence, and recovery.
-- [Disk provisioning](docs/disko.md) — Umbreon's machine-specific Disko layout and destructive provisioning procedure.
+- [Bare-metal installation](docs/install.md) — Umbreon's machine-specific Disko layout, SSH/age key bootstrap, and destructive provisioning procedure.
 - [Secret handling](docs/secrets.md) — private input access, age encryption, and secret maintenance.
 - [Adding a feature](docs/module-example.md) — examples for extending shared modules.

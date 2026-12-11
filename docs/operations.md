@@ -78,7 +78,7 @@ For CI, automation, or redirected output, list hosts and provide explicit choice
 
    `nixos-rebuild` is the standard NixOS activation command; it is not a `just` recipe in this repository. Make sure the machine can fetch the locked private `mysecrets` input; see [Secret handling](secrets.md).
 
-Do not run Disko as part of routine updates. It repartitions/formats storage and is only for deliberate provisioning or replacement; see [Disk provisioning](disko.md).
+Do not run Disko as part of routine updates. It repartitions/formats storage and is only for deliberate provisioning or replacement; see [Bare-metal installation](install.md).
 
 ## Umbreon-only provisioning
 
@@ -86,17 +86,7 @@ Do not run Disko as part of routine updates. It repartitions/formats storage and
 >
 > **HARDWARE ASSUMPTION:** `diskoConfigurations.umbreon` targets `/dev/disk/by-id/nvme-ADATA_FALCON_2L02291K6DFL`. The host also has a separately protected Windows drive. Never proceed based on a device name such as `/dev/nvme0n1` alone.
 
-Follow the mandatory live-ISO preflight, Disko formatting, and post-format checks in [Disk provisioning](disko.md). Before installing, verify the physical drive, the Windows EFI UUID, and the Btrfs swapfile resume offset against `modules/_hosts/umbreon/default.nix`. The configured `resume_offset` is hardware/filesystem-state dependent and may need updating after formatting.
-
-The repository's NixOS output is `nixosConfigurations.umbreon`; after Disko has mounted the intended filesystems at `/mnt`, the standard installer command is:
-
-```sh
-sudo nixos-install --flake .#umbreon
-```
-
-To fetch the private `mysecrets` input from the live installer, the read-only SSH key for `ell0uz/nix-secrets` must be available at `/home/nixos/.ssh/id_ed25519`. This grants Git repository access only; age decryption separately requires the target identity described below. Ensure the fetch performed by `sudo nixos-install` can use this key. This has not been tested here.
-
-**NOT TESTED HERE:** this install command is documented as the next step after Disko, but installation has not been exercised. The private `mysecrets` input must be fetchable during evaluation, and the configured age identity must be available at the target's runtime path (`/persist/home/ell/.ssh/id_ed25519`). The initial secure provisioning of that identity is intentionally not automated or specified here; do not copy private keys into the Nix store or proceed without a secure, verified key setup.
+Follow the mandatory live-ISO preflight, Disko formatting, SSH/age key bootstrap, and `nixos-install` steps in [Bare-metal installation](install.md). Before installing, verify the physical drive, the Windows EFI UUID, and the Btrfs swapfile resume offset against `modules/_hosts/umbreon/default.nix`. The configured `resume_offset` is hardware/filesystem-state dependent and may need updating after formatting.
 
 ## Winpooter-only WSL operations
 
