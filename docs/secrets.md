@@ -15,6 +15,14 @@ Never place private keys, tokens, or plaintext secrets inside `.nix` files or Ni
 * **`ciKey` (`nix-secrets-ro`):** Read-only GitHub Deploy Key on `ell0uz/nix-secrets` paired with `SSH_PRIVATE_KEY` in `nix-config` Actions secrets (`webfactory/ssh-agent`). Used to fetch `mysecrets` for `flake.lock` updates/checks. *(Remove `ciKey` from `publicKeys` in `agenix-rules.nix` if CI only fetches `mysecrets` and never needs to decrypt secret payloads.)*
 * **Non-secret checks:** Formatting and evaluations that do not reference `${mysecrets}` run without private repo access.
 
+## Automated Flake-Update Pull Requests
+
+The flake-update workflow uses a dedicated GitHub App installation token instead of `GITHUB_TOKEN` to create or update its pull request. Events created by `GITHUB_TOKEN` do not start follow-on workflows, while the short-lived App token lets the secret-free `ci-pr.yaml` checks run automatically. The updater itself does not run for `pull_request` or `pull_request_target` contexts.
+
+Create a GitHub App installed only on `ell0uz/nix-config` with **Contents: read and write**, **Issues: read and write**, and **Pull requests: read and write** permissions. Configure the repository variable `FLAKE_UPDATE_APP_ID` with its App ID and the Actions secret `FLAKE_UPDATE_APP_PRIVATE_KEY` with its private key. The workflow requests only write access to those three permissions, limited to this repository; the token is revoked after the job.
+
+Keep `ci-pr.yaml` free of `SSH_PRIVATE_KEY` and `CACHIX_AUTH_TOKEN` references. The repository setting that allows `GITHUB_TOKEN` to create pull requests does not remove GitHub's event-suppression behavior and is not required for this App-token approach.
+
 ---
 
 ## Adding, Updating, or Rekeying Secrets
