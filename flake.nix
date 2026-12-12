@@ -148,6 +148,7 @@
         home-manager.follows = "";
       };
     };
+
     ###############
     # mysecrets
     mysecrets = {
