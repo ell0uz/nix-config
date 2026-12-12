@@ -22,6 +22,9 @@
         enable = true;
         package = pkgs.nixfmt-rs;
       };
+      # python
+      ruff-check.enable = true;
+      ruff-format.enable = true;
       # typos
       typos = {
         enable = true;
