@@ -1,12 +1,7 @@
 { inputs, ... }:
 {
   flake.modules.nixos.secrets =
-    {
-      pkgs,
-      lib,
-      config,
-      ...
-    }:
+    { pkgs, config, ... }:
     let
       inherit (inputs) mysecrets;
       sshKeyPath =
@@ -20,7 +15,8 @@
         defaultSopsFile = "${mysecrets}/secrets.yaml";
         # On impermanent hosts, read directly from /persist (mounted neededForBoot)
         # so user-password decryption works during Stage 2 before Home Manager mounts.
-        age.sshKeyPaths = [ sshKeyPath ];
+        # Native SSH recipients; sshKeyPaths would convert the key to age and never match
+        age.sshKeyFile = sshKeyPath;
         secrets.user-password = {
           # Decrypted to /run/secrets-for-users before users are created (owner is always root)
           neededForUsers = true;
@@ -32,12 +28,7 @@
           group = "wheel";
         };
       };
-      # Add sops and ssh-to-age CLIs for editing secrets and deriving age recipients
-      environment.systemPackages = with pkgs; [
-        sops
-        ssh-to-age
-      ];
-      # Let the sops CLI decrypt with the same SSH identity sops-nix uses
-      environment.sessionVariables.SOPS_AGE_KEY_CMD = "${lib.getExe pkgs.ssh-to-age} -private-key -i ${sshKeyPath}";
+      # The sops CLI decrypts with ~/.ssh/id_ed25519 by default
+      environment.systemPackages = [ pkgs.sops ];
     };
 }
