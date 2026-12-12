@@ -18,6 +18,7 @@ let
       mkdir = lib.getExe' coreutils "mkdir";
       rm = lib.getExe' coreutils "rm";
       tr = lib.getExe' coreutils "tr";
+      sleep = lib.getExe' coreutils "sleep";
       modprobe = lib.getExe' kmod "modprobe";
     }).overrideAttrs
       (old: {

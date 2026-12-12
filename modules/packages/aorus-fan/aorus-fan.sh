@@ -113,6 +113,17 @@ hwmon_enable_label() {
   esac
 }
 
+format_temp_mc() {
+  local raw="$1"
+  if [[ "$raw" =~ ^-?[0-9]+$ ]]; then
+    local abs="$raw"
+    ((abs < 0)) && abs=$((-abs))
+    printf '%d.%d°C' "$((raw / 1000))" "$((abs % 1000 / 100))"
+  else
+    echo "$raw"
+  fi
+}
+
 mode_name() {
   case "$1" in
   0) echo "Normal" ;;
@@ -249,15 +260,22 @@ print_status() {
     toggle_state="Active (saved previous state)"
   fi
 
-  local hwmon_line="  HWMON Interface    : not found (/sys/class/hwmon/hwmonX)"
+  local hwmon_block="  HWMON Interface    : not found (/sys/class/hwmon/hwmonX)"
   local hwmon_dir=""
   if hwmon_dir="$(find_hwmon_dir)"; then
-    local p1 p1e p2 p2e
+    local p1 p1e f1 p2 p2e f2 t1 t2 t3
     p1="$(read_hwmon_node "$hwmon_dir" "pwm1")"
     p1e="$(read_hwmon_node "$hwmon_dir" "pwm1_enable")"
+    f1="$(read_hwmon_node "$hwmon_dir" "fan1_input")"
     p2="$(read_hwmon_node "$hwmon_dir" "pwm2")"
     p2e="$(read_hwmon_node "$hwmon_dir" "pwm2_enable")"
-    hwmon_line="  HWMON (${hwmon_dir##*/})   : pwm1=${p1}/255 [$(hwmon_enable_label "$p1e")] · pwm2=${p2}/255 [$(hwmon_enable_label "$p2e")]"
+    f2="$(read_hwmon_node "$hwmon_dir" "fan2_input")"
+    t1="$(format_temp_mc "$(read_hwmon_node "$hwmon_dir" "temp1_input")")"
+    t2="$(format_temp_mc "$(read_hwmon_node "$hwmon_dir" "temp2_input")")"
+    t3="$(format_temp_mc "$(read_hwmon_node "$hwmon_dir" "temp3_input")")"
+    hwmon_block="  HWMON (${hwmon_dir##*/})   : CPU ${f1} RPM (pwm1=${p1}/255, $(hwmon_enable_label "$p1e"))
+                       GPU ${f2} RPM (pwm2=${p2}/255, $(hwmon_enable_label "$p2e"))
+  HWMON Temps        : temp1=${t1} · temp2=${t2} · temp3=${t3}"
   fi
 
   @cat@ <<EOF
@@ -265,7 +283,7 @@ AORUS Laptop EC Status (${SYSFS_DIR})
   Fan Mode           : $(mode_name "$mode") [${mode}]
   Custom Fan Speed   : ${speed} / 229
   CPU Fan PWM (EC)   : ${pwm} / 229
-${hwmon_line}
+${hwmon_block}
   Thermal Target     : ${thermal} ($([[ "$thermal" == "1" ]] && echo "~55C Active" || echo "Disabled"))
   Charging Mode      : ${charge_mode} ($([[ "$charge_mode" == "1" ]] && echo "Custom" || echo "Normal"))
   Charging Limit     : ${charge_limit}%
@@ -279,6 +297,94 @@ Hotkey Policy (KEY_PROG2 / XF86Launch2):
   Quiet ~55C Policy  : $([[ "$QUIET_THERMAL_TARGET" == "1" ]] && echo "Auto-enable in Silent & auto-disable outside" || echo "Manual")
   Hotkey Toggle State: ${toggle_state}
 EOF
+}
+
+run_monitor() {
+  local interval="${1:-1}"
+  if [[ ! "$interval" =~ ^[0-9]+([.][0-9]+)?$ ]] || [[ "$interval" == "0" ]]; then
+    echo "Invalid monitor interval: ${interval} (expected positive number of seconds)" >&2
+    exit 2
+  fi
+
+  local hwmon_dir=""
+  hwmon_dir="$(find_hwmon_dir)" || true
+
+  local use_alt=0
+  if [[ -t 1 ]]; then
+    use_alt=1
+    printf '\033[?1049h\033[?25l'
+    trap 'printf "\033[?25h\033[?1049l"' EXIT INT TERM
+  fi
+
+  while true; do
+    load_config
+    local now mode speed pwm thermal charge_mode charge_limit gpu_boost cycle toggle_state
+    printf -v now '%(%H:%M:%S)T' -1
+    mode="$(read_node "fan_mode")"
+    speed="$(read_node "fan_custom_speed")"
+    pwm="$(read_node "fan_pwm")"
+    thermal="$(read_node "nv_thermal_target")"
+    charge_mode="$(read_node "charge_mode")"
+    charge_limit="$(read_node "charge_limit")"
+    gpu_boost="$(read_node "gpu_boost")"
+    cycle="$(read_node "battery_cycle")"
+
+    toggle_state="Standby"
+    if [[ -f "$PREV_STATE_FILE" ]]; then
+      toggle_state="Active (KEY_PROG2 toggled)"
+    fi
+
+    local p1="N/A" p1e="N/A" f1="N/A" p2="N/A" p2e="N/A" f2="N/A" t1="N/A" t2="N/A" t3="N/A"
+    if [[ -n "$hwmon_dir" || -d /sys/class/hwmon ]]; then
+      hwmon_dir="$(find_hwmon_dir)" || hwmon_dir=""
+      if [[ -n "$hwmon_dir" ]]; then
+        p1="$(read_hwmon_node "$hwmon_dir" "pwm1")"
+        p1e="$(hwmon_enable_label "$(read_hwmon_node "$hwmon_dir" "pwm1_enable")")"
+        f1="$(read_hwmon_node "$hwmon_dir" "fan1_input")"
+        p2="$(read_hwmon_node "$hwmon_dir" "pwm2")"
+        p2e="$(hwmon_enable_label "$(read_hwmon_node "$hwmon_dir" "pwm2_enable")")"
+        f2="$(read_hwmon_node "$hwmon_dir" "fan2_input")"
+        t1="$(format_temp_mc "$(read_hwmon_node "$hwmon_dir" "temp1_input")")"
+        t2="$(format_temp_mc "$(read_hwmon_node "$hwmon_dir" "temp2_input")")"
+        t3="$(format_temp_mc "$(read_hwmon_node "$hwmon_dir" "temp3_input")")"
+      fi
+    fi
+
+    if ((use_alt == 1)); then
+      printf '\033[H\033[J'
+    fi
+
+    @gum@ style \
+      --border rounded \
+      --border-foreground 111 \
+      --padding "0 2" \
+      "AORUS Fan & Thermal Monitor (${now} · ${interval}s)" \
+      "Fan Mode      : $(mode_name "$mode") [${mode}] (custom_speed=${speed}/229, raw EC fan_pwm=${pwm}/229)" \
+      "CPU Fan (pwm1): ${f1} RPM · ${p1}/255 [${p1e}]" \
+      "GPU Fan (pwm2): ${f2} RPM · ${p2}/255 [${p2e}]" \
+      "Temperatures  : temp1=${t1} · temp2=${t2} · temp3=${t3}" \
+      "Thermal (~55C): $([[ "$thermal" == "1" ]] && echo "Enabled (1)" || echo "Disabled (0)") · Quiet Auto: $([[ "$QUIET_THERMAL_TARGET" == "1" ]] && echo "ON" || echo "OFF")" \
+      "KEY_PROG2     : ${toggle_state} -> Target: $(mode_name "$HOTKEY_MODE") [${HOTKEY_MODE}] (${HOTKEY_CUSTOM_SPEED})" \
+      "Power / GPU   : Charge $([[ "$charge_mode" == "1" ]] && echo "Custom ${charge_limit}%" || echo "Normal") · GPU Boost ${gpu_boost} · Cycles ${cycle}"
+
+    printf 'Press q or Ctrl+C to exit\n'
+
+    local key=""
+    if [[ -t 0 ]]; then
+      if read -rsn1 -t "$interval" key; then
+        if [[ "$key" == "q" || "$key" == "Q" ]]; then
+          break
+        fi
+      fi
+    else
+      @sleep@ "$interval"
+    fi
+  done
+
+  if ((use_alt == 1)); then
+    printf '\033[?25h\033[?1049l'
+    trap - EXIT INT TERM
+  fi
 }
 
 tui_set_mode() {
@@ -478,6 +584,7 @@ run_tui() {
     "Configure hotkey & Quiet thermal target" \
     "Charging mode & limit (60-100%)" \
     "GPU boost level (0-3)" \
+    "Live hardware monitor" \
     "Show all sensor nodes" \
     "Exit")
 
@@ -499,6 +606,7 @@ run_tui() {
     write_node "gpu_boost" "$boost"
     @gum@ style --foreground 82 "✔ gpu_boost set to ${boost}"
     ;;
+  "Live hardware monitor") run_monitor 1 ;;
   "Show all sensor nodes") print_status ;;
   *) exit 0 ;;
   esac
@@ -511,6 +619,7 @@ Usage: aorus-fan [COMMAND]
 Commands:
   (no args)                      Launch interactive Gum TUI
   status                         Print all fan, thermal, hwmon, charge, and sensor nodes
+  monitor [seconds]              Live terminal monitor for RPM, temps, PWM, and mode (default 1s)
   toggle                         Toggle between previous state and configured KEY_PROG2 profile
   mode <0..5|name>               Switch fan mode (normal|silent|gaming|custom|auto|fixed)
   speed <0..229>                 Set custom fan speed (effective in auto/fixed mode)
@@ -535,6 +644,10 @@ case "${1:-}" in
 status)
   ensure_driver
   print_status
+  ;;
+monitor)
+  ensure_driver
+  run_monitor "${2:-1}"
   ;;
 toggle)
   ensure_root "$@"
