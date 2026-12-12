@@ -10,14 +10,14 @@ Encrypted secrets (`secrets.yaml`, holding the `user-password` and `nix-access-t
 
 Never place private keys, tokens, or plaintext secrets inside `.nix` files or Nix store paths.
 
-Recipients are age public keys derived from SSH ed25519 public keys with `ssh-to-age < key.pub`. The matching SSH private keys decrypt them: sops-nix converts the key listed in `sops.age.sshKeyPaths` at activation, and on configured hosts `SOPS_AGE_KEY_CMD` (`ssh-to-age -private-key -i <key path>`) lets the `sops` CLI do the same. Elsewhere, export `SOPS_AGE_KEY_CMD="ssh-to-age -private-key -i $HOME/.ssh/id_ed25519"` before running `sops`.
+Recipients are SSH ed25519 public keys (`ssh-ed25519 ...`), which sops encrypts to natively through age. The matching SSH private keys decrypt them: sops-nix reads the key at `sops.age.sshKeyFile` during activation, and the `sops` CLI uses `~/.ssh/id_ed25519` by default (override with `SOPS_AGE_SSH_PRIVATE_KEY_FILE`). Do not use `sops.age.sshKeyPaths` here: it converts the key to an age X25519 identity, which never matches native SSH recipients.
 
-* **`key` (primary user/host identity):** Used locally (`~/.ssh/id_ed25519`) to edit/re-encrypt secrets, push/pull `nix-secrets`, and decrypt at runtime on `winpooter` / `umbreon` via `sops.age.sshKeyPaths`.
+* **`key` (primary user/host identity):** Used locally (`~/.ssh/id_ed25519`) to edit/re-encrypt secrets, push/pull `nix-secrets`, and decrypt at runtime on `winpooter` / `umbreon` via `sops.age.sshKeyFile`.
 * **`recoveryKey` (offline recovery recipient):** Included in every sops file so secrets can still be decrypted if the primary device/key is lost. Keep the private `recoveryKey` in an offline encrypted backup (password manager / offline USB)—never leave the only copy on the target machine.
 * **`ciKey` (`nix-secrets-ro`):** Read-only GitHub Deploy Key on `ell0uz/nix-secrets` paired with `SSH_PRIVATE_KEY` in `nix-config` Actions secrets (`webfactory/ssh-agent`). Used to fetch `mysecrets` for `flake.lock` updates/checks. *(Remove `ciKey` from `.sops.yaml` and run `sops updatekeys secrets.yaml` if CI only fetches `mysecrets` and never needs to decrypt secret payloads.)*
 * **Flake input access is separate from decryption:** this flake declares `mysecrets` in `flake.nix`, and `modules/features/core/secrets.nix` references paths inside that input. sops-nix also validates `secrets.yaml` at evaluation/build time (`sops.validateSopsFiles`), so an evaluation or build needs SSH read access to the private `ell0uz/nix-secrets` repository to fetch the input, even if it never decrypts a secret value. Do not assume that public access to `nix-config` is enough; confirm which inputs a particular check resolves.
 * **Live installer Git key:** during a bare-metal Umbreon install, place the read-only SSH deploy key for `ell0uz/nix-secrets` at `/root/.ssh/id_ed25519` (with GitHub's host key in `/root/.ssh/known_hosts`) so `sudo nixos-install` can fetch the private flake input as `root`; see [Bare-metal installation](install.md). This key grants Git access only and does not, by itself, decrypt sops-encrypted secrets.
-* **Decryption is a separate capability:** fetching the vault returns only ciphertext. Runtime decryption requires an authorized SSH ed25519 private key at the configured `sops.age.sshKeyPaths` path. On Umbreon this is `/persist/home/<user>/.ssh/id_ed25519`; on Winpooter it is `/home/<user>/.ssh/id_ed25519`. Git access and decryption are separate checks; the same SSH key may be authorized for both, but repository access alone does not grant decryption.
+* **Decryption is a separate capability:** fetching the vault returns only ciphertext. Runtime decryption requires an authorized SSH ed25519 private key at the configured `sops.age.sshKeyFile` path. On Umbreon this is `/persist/home/<user>/.ssh/id_ed25519`; on Winpooter it is `/home/<user>/.ssh/id_ed25519`. Git access and decryption are separate checks; the same SSH key may be authorized for both, but repository access alone does not grant decryption.
 
 ## Automated Flake-Update Pull Requests
 
@@ -45,7 +45,7 @@ The repository setting that allows `GITHUB_TOKEN` to create pull requests does n
    sops secrets.yaml
    ```
 
-   To add a secret, add a new key in the editor and declare it in `modules/features/core/secrets.nix` as `sops.secrets.<name>`. To change recipients, update `.sops.yaml` (convert SSH keys with `ssh-to-age`) and re-encrypt:
+   To add a secret, add a new key in the editor and declare it in `modules/features/core/secrets.nix` as `sops.secrets.<name>`. To change recipients, add the `ssh-ed25519 ...` public key to `.sops.yaml` and re-encrypt:
 
    ```bash
    sops updatekeys secrets.yaml
