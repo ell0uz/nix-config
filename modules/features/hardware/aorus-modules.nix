@@ -5,18 +5,31 @@
     {
       imports = [
         inputs.self.nixosModules.aorus-mux
+        inputs.self.nixosModules.aorus-fan
       ];
 
       config = lib.mkMerge [
         {
           nixpkgs.overlays = [
             inputs.self.overlays.aorus-laptop
+            inputs.self.overlays.aorus-fan
             inputs.self.overlays.opengigabyte
           ];
         }
 
         (lib.mkIf (config.dendrix.hostname == "umbreon") {
           hardware.aorus-mux.enable = true;
+          hardware.aorus-fan = {
+            enable = true;
+            hotkeyProfile = "fixed";
+            hotkeyCustomSpeed = 229;
+            quietThermalTarget = true;
+            hotkeyListener.enable = true;
+          };
+
+          environment.persistence."/persist" = lib.mkIf config.dendrix.hasImpermanence {
+            directories = [ "/etc/aorus-fan" ];
+          };
 
           boot = {
             extraModulePackages = [
