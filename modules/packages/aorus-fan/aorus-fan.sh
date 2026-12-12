@@ -655,7 +655,9 @@ toggle)
   toggle_hotkey_profile
   ;;
 mode)
-  (($# >= 2)) || { echo "Usage: aorus-fan mode <0..5|name>" >&2; exit 2; }
+  (($# >= 2)) || {
+    echo "Usage: aorus-fan mode <0..5|name>" >&2; exit 2
+  }
   ensure_root "$@"
   ensure_driver
   target_mode="$(parse_mode "$2")"
@@ -664,7 +666,9 @@ mode)
   echo "Fan mode set to $(mode_name "$target_mode") (nv_thermal_target=$(read_node "nv_thermal_target"))"
   ;;
 speed)
-  (($# >= 2)) || { echo "Usage: aorus-fan speed <0..229>" >&2; exit 2; }
+  (($# >= 2)) || {
+    echo "Usage: aorus-fan speed <0..229>" >&2; exit 2
+  }
   ensure_root "$@"
   ensure_driver
   validate_range "$2" 0 229 "fan_custom_speed"
@@ -672,16 +676,24 @@ speed)
   echo "fan_custom_speed set to $2"
   ;;
 hwmon)
-  (($# == 3)) || { echo "Usage: aorus-fan hwmon <cpu|gpu> <0..255|auto|full>" >&2; exit 2; }
+  (($# == 3)) || {
+    echo "Usage: aorus-fan hwmon <cpu|gpu> <0..255|auto|full>" >&2; exit 2
+  }
   ensure_root "$@"
   ensure_driver
-  hwmon_dir="$(find_hwmon_dir)" || { echo "aorus_laptop hwmon interface not found" >&2; exit 1; }
+  hwmon_dir="$(find_hwmon_dir)" || {
+    echo "aorus_laptop hwmon interface not found" >&2; exit 1
+  }
   case "${2,,}" in
   cpu | pwm1) channel="pwm1" ;;
   gpu | pwm2) channel="pwm2" ;;
-  *) echo "Invalid hwmon channel: $2 (expected cpu|gpu|pwm1|pwm2)" >&2; exit 2 ;;
+  *)
+    echo "Invalid hwmon channel: $2 (expected cpu|gpu|pwm1|pwm2)" >&2; exit 2
+    ;;
   esac
-  [[ -e "${hwmon_dir}/${channel}" ]] || { echo "${hwmon_dir}/${channel} is not available on this model" >&2; exit 1; }
+  [[ -e "${hwmon_dir}/${channel}" ]] || {
+    echo "${hwmon_dir}/${channel} is not available on this model" >&2; exit 1
+  }
   case "${3,,}" in
   auto)
     write_hwmon_node "$hwmon_dir" "${channel}_enable" "2"
@@ -699,7 +711,9 @@ hwmon)
   esac
   ;;
 curve)
-  (($# == 4)) || { echo "Usage: aorus-fan curve <idx 0..14> <temp 0..100> <speed 0..255>" >&2; exit 2; }
+  (($# == 4)) || {
+    echo "Usage: aorus-fan curve <idx 0..14> <temp 0..100> <speed 0..255>" >&2; exit 2
+  }
   ensure_root "$@"
   ensure_driver
   validate_range "$2" 0 14 "fan_curve_index"
@@ -711,18 +725,24 @@ curve)
   echo "Fan curve index $2 set to $3C @ speed $4 (encoded $encoded)"
   ;;
 thermal)
-  (($# == 2)) || { echo "Usage: aorus-fan thermal <0|1|on|off>" >&2; exit 2; }
+  (($# == 2)) || {
+    echo "Usage: aorus-fan thermal <0|1|on|off>" >&2; exit 2
+  }
   ensure_root "$@"
   ensure_driver
   case "${2,,}" in
   1 | on | enable) set_thermal_target 1 ;;
   0 | off | disable) set_thermal_target 0 ;;
-  *) echo "Invalid thermal value: $2" >&2; exit 2 ;;
+  *)
+    echo "Invalid thermal value: $2" >&2; exit 2
+    ;;
   esac
   echo "nv_thermal_target set to $(read_node "nv_thermal_target")"
   ;;
 charge)
-  (($# >= 2)) || { echo "Usage: aorus-fan charge <normal|custom> [60..100]" >&2; exit 2; }
+  (($# >= 2)) || {
+    echo "Usage: aorus-fan charge <normal|custom> [60..100]" >&2; exit 2
+  }
   ensure_root "$@"
   ensure_driver
   case "${2,,}" in
@@ -734,12 +754,16 @@ charge)
       write_node "charge_limit" "$3"
     fi
     ;;
-  *) echo "Invalid charge mode: $2" >&2; exit 2 ;;
+  *)
+    echo "Invalid charge mode: $2" >&2; exit 2
+    ;;
   esac
   echo "Charge mode=$(read_node "charge_mode"), limit=$(read_node "charge_limit")%"
   ;;
 gpu-boost)
-  (($# == 2)) || { echo "Usage: aorus-fan gpu-boost <0..3>" >&2; exit 2; }
+  (($# == 2)) || {
+    echo "Usage: aorus-fan gpu-boost <0..3>" >&2; exit 2
+  }
   ensure_root "$@"
   ensure_driver
   validate_range "$2" 0 3 "gpu_boost"
@@ -755,7 +779,9 @@ config)
     echo "QUIET_THERMAL_TARGET=${QUIET_THERMAL_TARGET}"
     ;;
   set-hotkey)
-    (($# >= 3)) || { echo "Usage: aorus-fan config set-hotkey <mode> [custom_speed]" >&2; exit 2; }
+    (($# >= 3)) || {
+      echo "Usage: aorus-fan config set-hotkey <mode> [custom_speed]" >&2; exit 2
+    }
     ensure_root "$@"
     HOTKEY_MODE="$(parse_mode "$3")"
     if (($# >= 4)); then
@@ -766,7 +792,9 @@ config)
     echo "Saved hotkey target: $(mode_name "$HOTKEY_MODE") (speed ${HOTKEY_CUSTOM_SPEED})"
     ;;
   set-quiet-thermal)
-    (($# == 3)) || { echo "Usage: aorus-fan config set-quiet-thermal <0|1>" >&2; exit 2; }
+    (($# == 3)) || {
+      echo "Usage: aorus-fan config set-quiet-thermal <0|1>" >&2; exit 2
+    }
     ensure_root "$@"
     validate_range "$3" 0 1 "QUIET_THERMAL_TARGET"
     QUIET_THERMAL_TARGET="$3"
