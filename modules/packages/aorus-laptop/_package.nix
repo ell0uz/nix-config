@@ -12,9 +12,9 @@ stdenv.mkDerivation (_finalAttrs: {
   version = "0.2.1-unstable";
 
   src = fetchFromGitHub {
-    owner = "tangalbert919";
+    owner = "ell0uz";
     repo = "gigabyte-laptop-wmi";
-    rev = "0fe01a8b836122b75479a0e20d579e7414be61b5";
+    rev = "b88742dc4d8f5abab02c74852a6d9d816dda1427";
     hash = "sha256-K9a9Q72fZuRB+nsoHmWFmO/c/TNSAh4+SCtE/zJMTVc=";
   };
 
