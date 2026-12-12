@@ -1,7 +1,7 @@
 {
   flake.modules.homeManager.vesktop =
-    { lib, config, ... }:
-    lib.mkIf (!config.dendrix.isWSL) {
+    { lib, osConfig, ... }:
+    lib.mkIf (!osConfig.dendrix.isWSL) {
       programs.vesktop.enable = true;
     };
 }
