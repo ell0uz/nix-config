@@ -9,6 +9,8 @@
     lib.mkIf (!osConfig.dendrix.isWSL) {
       programs.brave-origin = {
         enable = true;
+        # Chromium only auto-detects libsecret on GNOME/KDE; Umbriel would fall back to plaintext
+        commandLineArgs = [ "--password-store=gnome-libsecret" ];
         dictionaries = [
           pkgs.hunspellDictsChromium.en_US
         ];
