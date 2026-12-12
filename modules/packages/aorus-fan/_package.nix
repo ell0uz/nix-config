@@ -17,8 +17,8 @@ let
       cat = lib.getExe' coreutils "cat";
       mkdir = lib.getExe' coreutils "mkdir";
       rm = lib.getExe' coreutils "rm";
+      tr = lib.getExe' coreutils "tr";
       sleep = lib.getExe' coreutils "sleep";
-      stty = lib.getExe' coreutils "stty";
       modprobe = lib.getExe' kmod "modprobe";
     }).overrideAttrs
       (old: {
