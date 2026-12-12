@@ -26,10 +26,7 @@
 
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
         programs.umbriel = {
-          enable = true;
-          settings = {
-            general.autostart = [ "noctalia" ];
-          };
+          enable = false; # Temporarily disable Umbriel in home-manager until it is fully customized
         };
       };
     };
