@@ -51,7 +51,7 @@ ensure_driver() {
 read_fast() {
   local val=""
   if [[ -r "$1" ]]; then
-    IFS= read -r val <"$1" || true
+    IFS= read -r val <"$1" 2>/dev/null || true
     val="${val//$'\r'/}"
   fi
   if [[ -n "$val" ]]; then printf '%s' "$val"; else printf 'N/A'; fi
@@ -73,7 +73,7 @@ find_hwmon_dir() {
   for d in /sys/class/hwmon/hwmon*; do
     if [[ -r "${d}/name" ]]; then
       name=""
-      IFS= read -r name <"${d}/name" || true
+      IFS= read -r name <"${d}/name" 2>/dev/null || true
       if [[ "${name//$'\r'/}" == "aorus_laptop" ]]; then
         printf '%s' "$d"
         return 0
@@ -479,7 +479,7 @@ run_monitor() {
         ;;
       + | =)
         if ((can_write == 1)); then
-          if ((mode == 4 || mode == 5)) && [[ "$speed" =~ ^[0-9]+$ ]]; then
+          if [[ "$mode" =~ ^[0-9]+$ ]] && ((mode == 4 || mode == 5)) && [[ "$speed" =~ ^[0-9]+$ ]]; then
             local ns=$((speed + 10))
             ((ns > 229)) && ns=229
             write_node "fan_custom_speed" "$ns"
@@ -491,7 +491,7 @@ run_monitor() {
         ;;
       - | _)
         if ((can_write == 1)); then
-          if ((mode == 4 || mode == 5)) && [[ "$speed" =~ ^[0-9]+$ ]]; then
+          if [[ "$mode" =~ ^[0-9]+$ ]] && ((mode == 4 || mode == 5)) && [[ "$speed" =~ ^[0-9]+$ ]]; then
             local ns=$((speed - 10))
             ((ns < 0)) && ns=0
             write_node "fan_custom_speed" "$ns"
@@ -537,7 +537,7 @@ tui_set_speed() {
   local cur_mode cur_speed new_speed
   cur_mode="$(read_node "fan_mode")"
   cur_speed="$(read_node "fan_custom_speed")"
-  if ((cur_mode != 4 && cur_mode != 5)); then
+  if [[ ! "$cur_mode" =~ ^[0-9]+$ ]] || ((cur_mode != 4 && cur_mode != 5)); then
     if @gum@ confirm "Custom speed only applies in Auto (4) or Fixed (5) mode. Switch to Fixed (5)?"; then
       apply_fan_mode 5
     else
