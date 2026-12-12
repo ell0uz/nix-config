@@ -9,7 +9,7 @@ stdenv.mkDerivation (_finalAttrs: {
   pname = "aorus-laptop";
   # Pinned to master: the driver only tags releases occasionally
   # and the fixes for recent kernels land on master in between.
-  version = "0.2.1-unstable";
+  version = "0.2.2-unstable";
 
   src = fetchFromGitHub {
     owner = "ell0uz";
