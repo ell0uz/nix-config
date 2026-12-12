@@ -154,6 +154,13 @@
       url = "git+ssh://git@github.com/ell0uz/nix-secrets.git?shallow=1";
       flake = false;
     };
+
+    ##############
+    # ayugram-desktop
+    ayugram-desktop = {
+      url = "github:ndfined-crp/ayugram-desktop";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
