@@ -15,7 +15,7 @@ stdenv.mkDerivation (_finalAttrs: {
     owner = "ell0uz";
     repo = "gigabyte-laptop-wmi";
     rev = "b88742dc4d8f5abab02c74852a6d9d816dda1427";
-    hash = "sha256-K9a9Q72fZuRB+nsoHmWFmO/c/TNSAh4+SCtE/zJMTVc=";
+    hash = "sha256-shpWFqsTbt08NuXGSxx21uRlW0lJFjocifu+vn1A9Ho=";
   };
 
   nativeBuildInputs = kernel.moduleBuildDependencies;
