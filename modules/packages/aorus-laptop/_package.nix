@@ -9,13 +9,13 @@ stdenv.mkDerivation (_finalAttrs: {
   pname = "aorus-laptop";
   # Pinned to master: the driver only tags releases occasionally
   # and the fixes for recent kernels land on master in between.
-  version = "0.2.2-unstable";
+  version = "0.2.3-unstable";
 
   src = fetchFromGitHub {
     owner = "ell0uz";
     repo = "gigabyte-laptop-wmi";
-    rev = "b88742dc4d8f5abab02c74852a6d9d816dda1427";
-    hash = "sha256-shpWFqsTbt08NuXGSxx21uRlW0lJFjocifu+vn1A9Ho=";
+    rev = "cabc1bb51d8cea6c3ee1eb1f597a24457bbaa492";
+    hash = "sha256-X7sJgqWKdivWG6wlH99kN/XdXCbtjq9oINEhixvAID4=";
   };
 
   nativeBuildInputs = kernel.moduleBuildDependencies;
