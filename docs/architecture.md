@@ -4,7 +4,7 @@ This page describes the configuration that is present in this repository. It is 
 
 ## Flake entry point and module discovery
 
-[`flake.nix`](../flake.nix) declares the NixOS, flake-parts, import-tree, Home Manager, agenix, impermanence, Disko, and host-specific inputs. Its outputs call `flake-parts.lib.mkFlake`, passing `inputs.import-tree ./modules` as the flake-parts module tree.
+[`flake.nix`](../flake.nix) declares the NixOS, flake-parts, import-tree, Home Manager, sops-nix, impermanence, Disko, and host-specific inputs. Its outputs call `flake-parts.lib.mkFlake`, passing `inputs.import-tree ./modules` as the flake-parts module tree.
 [`modules/modules.nix`](../modules/modules.nix) imports flake-parts' `modules` flake module, which supplies the `flake.modules` module classes used by the feature files. Import-tree discovers ordinary module files below `modules/`; paths whose names start with `_` are excluded. As a result:
 
 - `modules/features/` contains auto-discovered shared feature definitions.
@@ -18,7 +18,7 @@ This page describes the configuration that is present in this repository. It is 
 
 Feature files export named modules under `flake.modules.nixos` and/or `flake.modules.homeManager`. For example, [`modules/features/core/users.nix`](../modules/features/core/users.nix) exports a NixOS module, while [`modules/features/apps/nh.nix`](../modules/features/apps/nh.nix) configures Home Manager. A feature can export both classes if it needs both operating-system and user-level settings.
 [`modules/_lib/mkhost.nix`](../modules/_lib/mkhost.nix) collects every discovered NixOS module and adds them to each generated NixOS configuration. It also collects every discovered Home Manager module and passes those as Home Manager `sharedModules`. This means a feature is generally offered to both hosts; its NixOS or Home Manager options, or an explicit `lib.mkIf` guard, determine whether it has an effect. The module's name does not select a host.
-The host builder also combines shared NixOS modules (including Home Manager, agenix, NUR, and nix-index-database), the host module, `dendrix` options, the Rust overlay, and per-host Home Manager identity/state-version settings. `dendrix` options are declared in [`modules/_lib/dendrix-options.nix`](../modules/_lib/dendrix-options.nix). Features use these typed flags to gate hardware, WSL, and impermanence settings; for example, [`modules/features/hardware/graphics/nvidia.nix`](../modules/features/hardware/graphics/nvidia.nix) checks `dendrix.hasNvidia`.
+The host builder also combines shared NixOS modules (including Home Manager, sops-nix, NUR, and nix-index-database), the host module, `dendrix` options, the Rust overlay, and per-host Home Manager identity/state-version settings. `dendrix` options are declared in [`modules/_lib/dendrix-options.nix`](../modules/_lib/dendrix-options.nix). Features use these typed flags to gate hardware, WSL, and impermanence settings; for example, [`modules/features/hardware/graphics/nvidia.nix`](../modules/features/hardware/graphics/nvidia.nix) checks `dendrix.hasNvidia`.
 
 ## Host construction
 
@@ -33,7 +33,7 @@ Both host files set their platform, hostname, and NixOS state version from `dend
 ## Feature selection examples
 
 - Common user and Nix settings are exported in [`modules/features/core/users.nix`](../modules/features/core/users.nix) and [`modules/features/core/nix-settings.nix`](../modules/features/core/nix-settings.nix).
-- Desktop, bootloader, and physical-device features commonly skip WSL using `dendrix.isWSL`; see [`modules/features/desktop/plasma6.nix`](../modules/features/desktop/plasma6.nix) and [`modules/features/core/boot.nix`](../modules/features/core/boot.nix).
+- Desktop, bootloader, and physical-device features commonly skip WSL using `dendrix.isWSL`; see [`modules/features/desktop/sddm.nix`](../modules/features/desktop/sddm.nix) and [`modules/features/core/boot.nix`](../modules/features/core/boot.nix).
 - Intel and NVIDIA configuration is conditional on host flags; Umbreon sets both flags in `modules/hosts.nix`.
 - [`modules/features/core/impermanence.nix`](../modules/features/core/impermanence.nix) imports the Impermanence module for Home Manager options, but activates the root rollback and persistence configuration only when `dendrix.hasImpermanence` is true. That flag is currently true only for Umbreon.
 - [`modules/disko.nix`](../modules/disko.nix) currently exports `diskoConfigurations.umbreon` and `nixosModules.disko-umbreon`. Winpooter has no Disko layout in this repository.

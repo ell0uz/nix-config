@@ -97,9 +97,9 @@ Winpooter is the `nixosConfigurations.winpooter` output and includes the `nixos-
 There are two separate requirements:
 
 - **Repository read access:** evaluating this flake may need SSH read access to private `ell0uz/nix-secrets` because the `mysecrets` input is declared in `flake.nix` and its paths are referenced by [`modules/features/core/secrets.nix`](../modules/features/core/secrets.nix). Do not assume that access to the public `nix-config` repository alone is sufficient. The CI deploy key described in the existing secret guide is for CI's fetch, not a substitute for an operator's Git access.
-- **Secret decryption:** reading the private repository only provides the age-encrypted files. Runtime decryption additionally requires an authorized age identity at the path selected by `dendrix.hasImpermanence`: `/persist/home/ell/.ssh/id_ed25519` on Umbreon, `/home/ell/.ssh/id_ed25519` on Winpooter. Git access and age decryption are distinct capabilities; a key may serve both only if it is authorized for the private repository and is an age recipient.
+- **Secret decryption:** reading the private repository only provides the sops-encrypted `secrets.yaml`. Runtime decryption additionally requires an authorized age identity at the path selected by `dendrix.hasImpermanence`: `/persist/home/ell/.ssh/id_ed25519` on Umbreon, `/home/ell/.ssh/id_ed25519` on Winpooter. Git access and age decryption are distinct capabilities; a key may serve both only if it is authorized for the private repository and its age form is a recipient in the vault's `.sops.yaml`.
 
-The configured secret files are decrypted to `/run/agenix` at activation. Avoid printing secret contents or placing plaintext in the repository, shell history, logs, or Nix expressions. See [Secret handling](secrets.md) for recipient, edit, and recovery-key details.
+sops-nix decrypts the configured secrets at activation: `user-password` to `/run/secrets-for-users` (before users are created) and `nix-access-token` to `/run/secrets`. Avoid printing secret contents or placing plaintext in the repository, shell history, logs, or Nix expressions. See [Secret handling](secrets.md) for recipient, edit, and recovery-key details.
 
 ## Umbreon persistence and recovery
 
@@ -124,7 +124,7 @@ sudo nixos-rebuild switch --rollback
 ## Troubleshooting
 
 - **Evaluation says an input cannot be fetched:** verify SSH read access to `ell0uz/nix-secrets` and that the locked input can be fetched. This is distinct from an age decryption failure. Do not solve it by removing the input or embedding secret contents.
-- **Secret activation or login fails:** verify the expected private age identity exists at the host-specific path above and is authorized by the vault's agenix rules. Inspect unit failures and errors with `systemctl --failed` and `journalctl -b -p err`; do not print `/run/agenix` contents. On Umbreon, `/persist` must be available early in boot.
+- **Secret activation or login fails:** verify the expected private age identity exists at the host-specific path above and is a recipient in the vault's `.sops.yaml`. Inspect unit failures and errors with `systemctl --failed` and `journalctl -b -p err`; do not print `/run/secrets` or `/run/secrets-for-users` contents. On Umbreon, `/persist` must be available early in boot.
 - **Umbreon data seems missing after reboot:** confirm whether it was in a configured persistence path. A root rollback intentionally discards unpersisted state; the rollback archive is temporary and auto-pruned.
 - **Umbreon hibernation or Windows boot entry fails after storage changes:** compare the active swapfile offset and Windows EFI partition UUID with the values in `modules/_hosts/umbreon/default.nix`. Both are specific to the actual hardware and partitioning.
 - **WSL behavior differs from bare metal:** confirm the selected output is `winpooter` and the operation is being run in the intended WSL distribution. The Umbreon bootloader, Disko, and impermanence recovery steps do not apply.

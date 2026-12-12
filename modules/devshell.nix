@@ -13,6 +13,8 @@
           vulnix
           just
           cachix
+          sops
+          ssh-to-age
           inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.nix-toolkit
         ];
       };

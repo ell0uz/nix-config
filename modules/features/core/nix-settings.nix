@@ -40,7 +40,7 @@
       };
 
       extraOptions = ''
-        !include ${config.age.secrets.nix-access-token.path}
+        !include ${config.sops.secrets.nix-access-token.path}
       '';
 
       nixPath = [ "nixpkgs=${pkgs.path}" ];

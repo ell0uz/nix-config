@@ -1,21 +1,23 @@
-# Secret Management (`agenix` + `mysecrets`)
+# Secret Management (`sops-nix` + `mysecrets`)
 
-Encrypted secrets (`user-password.age`, `nix-access-token.age`) and `agenix-rules.nix` live in the private vault [`ell0uz/nix-secrets`](https://github.com/ell0uz/nix-secrets) and are consumed in `nix-config` via the `mysecrets` flake input (`git+ssh://git@github.com/ell0uz/nix-secrets.git?shallow=1`, `flake = false`).
+Encrypted secrets (`secrets.yaml`, holding the `user-password` and `nix-access-token` keys) and the recipient rules (`.sops.yaml`) live in the private vault [`ell0uz/nix-secrets`](https://github.com/ell0uz/nix-secrets) and are consumed in `nix-config` via the `mysecrets` flake input (`git+ssh://git@github.com/ell0uz/nix-secrets.git?shallow=1`, `flake = false`). [`modules/features/core/secrets.nix`](../modules/features/core/secrets.nix) sets `sops.defaultSopsFile` to `${mysecrets}/secrets.yaml`.
 
-> **Security note:** Making `nix-secrets` private only restricts Git access—it is **not** encryption. All secrets are `age`-encrypted at rest and decrypted to `/run/agenix` at activation time. **If a plaintext secret, private key, or token ever leaks into Git, CI logs, or `/nix/store`, rotate/revoke it immediately**—deleting files or rewriting Git history is not enough.
+> **Security note:** Making `nix-secrets` private only restricts Git access—it is **not** encryption. All secret values are `sops`/`age`-encrypted at rest and decrypted by sops-nix at activation time: `user-password` to `/run/secrets-for-users/user-password` (`neededForUsers`, before users are created) and `nix-access-token` to `/run/secrets/nix-access-token`. **If a plaintext secret, private key, or token ever leaks into Git, CI logs, or `/nix/store`, rotate/revoke it immediately**—deleting files or rewriting Git history is not enough.
 
 ---
 
-## Access & Recipients (`agenix-rules.nix`)
+## Access & Recipients (`.sops.yaml`)
 
 Never place private keys, tokens, or plaintext secrets inside `.nix` files or Nix store paths.
 
-* **`key` (primary user/host identity):** Used locally via `ssh-agent` (`~/.ssh/id_ed25519`) to encrypt/rekey secrets, push/pull `nix-secrets`, and decrypt at runtime on `winpooter` / `umbreon` (point `age.identityPaths` to this key path if not using `/etc/ssh/ssh_host_ed25519_key`).
-* **`recoveryKey` (offline recovery recipient):** Encrypted into every `.age` file so secrets can still be decrypted if the primary device/key is lost. Keep the private `recoveryKey` in an offline encrypted backup (password manager / offline USB)—never leave the only copy on the target machine.
-* **`ciKey` (`nix-secrets-ro`):** Read-only GitHub Deploy Key on `ell0uz/nix-secrets` paired with `SSH_PRIVATE_KEY` in `nix-config` Actions secrets (`webfactory/ssh-agent`). Used to fetch `mysecrets` for `flake.lock` updates/checks. *(Remove `ciKey` from `publicKeys` in `agenix-rules.nix` if CI only fetches `mysecrets` and never needs to decrypt secret payloads.)*
-* **Flake input access is separate from decryption:** this flake declares `mysecrets` in `flake.nix`, and `modules/features/core/secrets.nix` references paths inside that input. An evaluation or build may therefore need SSH read access to the private `ell0uz/nix-secrets` repository to fetch the input, even if it never decrypts a secret value. Do not assume that public access to `nix-config` is enough; confirm which inputs a particular check resolves.
-* **Live installer Git key:** during a bare-metal Umbreon install, place the read-only SSH deploy key for `ell0uz/nix-secrets` at `/root/.ssh/id_ed25519` (with GitHub's host key in `/root/.ssh/known_hosts`) so `sudo nixos-install` can fetch the private flake input as `root`; see [Bare-metal installation](install.md). This key grants Git access only and does not, by itself, decrypt age-encrypted secrets.
-* **Decryption is a separate capability:** fetching the vault returns only `.age` ciphertext. Runtime decryption requires an authorized private age identity at the configured path. On Umbreon this is `/persist/home/<user>/.ssh/id_ed25519`; on Winpooter it is `/home/<user>/.ssh/id_ed25519`. Git access and age decryption are separate checks; the same SSH key may be authorized for both, but repository access alone does not grant decryption.
+Recipients are age public keys derived from SSH ed25519 public keys with `ssh-to-age < key.pub`. The matching SSH private keys decrypt them: sops-nix converts the key listed in `sops.age.sshKeyPaths` at activation, and on configured hosts `SOPS_AGE_KEY_CMD` (`ssh-to-age -private-key -i <key path>`) lets the `sops` CLI do the same. Elsewhere, export `SOPS_AGE_KEY_CMD="ssh-to-age -private-key -i $HOME/.ssh/id_ed25519"` before running `sops`.
+
+* **`key` (primary user/host identity):** Used locally (`~/.ssh/id_ed25519`) to edit/re-encrypt secrets, push/pull `nix-secrets`, and decrypt at runtime on `winpooter` / `umbreon` via `sops.age.sshKeyPaths`.
+* **`recoveryKey` (offline recovery recipient):** Included in every sops file so secrets can still be decrypted if the primary device/key is lost. Keep the private `recoveryKey` in an offline encrypted backup (password manager / offline USB)—never leave the only copy on the target machine.
+* **`ciKey` (`nix-secrets-ro`):** Read-only GitHub Deploy Key on `ell0uz/nix-secrets` paired with `SSH_PRIVATE_KEY` in `nix-config` Actions secrets (`webfactory/ssh-agent`). Used to fetch `mysecrets` for `flake.lock` updates/checks. *(Remove `ciKey` from `.sops.yaml` and run `sops updatekeys secrets.yaml` if CI only fetches `mysecrets` and never needs to decrypt secret payloads.)*
+* **Flake input access is separate from decryption:** this flake declares `mysecrets` in `flake.nix`, and `modules/features/core/secrets.nix` references paths inside that input. sops-nix also validates `secrets.yaml` at evaluation/build time (`sops.validateSopsFiles`), so an evaluation or build needs SSH read access to the private `ell0uz/nix-secrets` repository to fetch the input, even if it never decrypts a secret value. Do not assume that public access to `nix-config` is enough; confirm which inputs a particular check resolves.
+* **Live installer Git key:** during a bare-metal Umbreon install, place the read-only SSH deploy key for `ell0uz/nix-secrets` at `/root/.ssh/id_ed25519` (with GitHub's host key in `/root/.ssh/known_hosts`) so `sudo nixos-install` can fetch the private flake input as `root`; see [Bare-metal installation](install.md). This key grants Git access only and does not, by itself, decrypt sops-encrypted secrets.
+* **Decryption is a separate capability:** fetching the vault returns only ciphertext. Runtime decryption requires an authorized SSH ed25519 private key at the configured `sops.age.sshKeyPaths` path. On Umbreon this is `/persist/home/<user>/.ssh/id_ed25519`; on Winpooter it is `/home/<user>/.ssh/id_ed25519`. Git access and decryption are separate checks; the same SSH key may be authorized for both, but repository access alone does not grant decryption.
 
 ## Automated Flake-Update Pull Requests
 
@@ -37,13 +39,19 @@ The repository setting that allows `GITHUB_TOKEN` to create pull requests does n
 
 ## Adding, Updating, or Rekeying Secrets
 
-1. **Edit in `nix-secrets`:** Update `agenix-rules.nix` if adding a new `.age` file or changing keys (`key`, `recoveryKey`, etc.), then edit/encrypt the secret:
+1. **Edit in `nix-secrets`:** Edit the secret file with `sops` (available in the devshell and on every host):
 
    ```bash
-   agenix -e user-password.age -r agenix-rules.nix
+   sops secrets.yaml
    ```
 
-   Run this from an authorized checkout of the private vault. The editor receives plaintext while editing; do not copy it into shell commands, logs, or the public configuration repository. Commit and push only the encrypted file and intended rules changes to the private vault.
+   To add a secret, add a new key in the editor and declare it in `modules/features/core/secrets.nix` as `sops.secrets.<name>`. To change recipients, update `.sops.yaml` (convert SSH keys with `ssh-to-age`) and re-encrypt:
+
+   ```bash
+   sops updatekeys secrets.yaml
+   ```
+
+   Run these from an authorized checkout of the private vault. The editor receives plaintext while editing; do not copy it into shell commands, logs, or the public configuration repository. Commit and push only the encrypted file and intended `.sops.yaml` changes to the private vault.
 
 2. **Update the locked input in `nix-config`:** after the vault change is available remotely, update the flake's locked `mysecrets` revision from the root of `nix-config`:
 
@@ -53,5 +61,6 @@ The repository setting that allows `GITHUB_TOKEN` to create pull requests does n
 
    Review the resulting `flake.lock` change and include it with the configuration change. This requires SSH read access to the private vault. An unchanged lock continues to select the previously locked vault revision.
 
-3. **Evaluate and activate cautiously:** evaluate the intended host and follow the common rebuild workflow in [Operations](operations.md). Runtime activation additionally requires the host's age identity at the configured path. If access or decryption fails, diagnose that distinction rather than copying plaintext secrets into the flake.
-When rotating recipients, ensure the affected ciphertext is re-encrypted for the intended recipients before removing an old recipient. Preserve the offline recovery identity and verify that the replacement identity can decrypt before relying on it. Do not store recovery private keys on the host as the sole backup.
+3. **Evaluate and activate cautiously:** evaluate the intended host and follow the common rebuild workflow in [Operations](operations.md). Runtime activation additionally requires the host's SSH ed25519 identity at the configured path. If access or decryption fails, diagnose that distinction rather than copying plaintext secrets into the flake.
+
+When rotating recipients, ensure the affected ciphertext is re-encrypted for the intended recipients (`sops updatekeys`) before removing an old recipient. `sops updatekeys` keeps the existing data key, so after removing a recipient also run `sops rotate --in-place secrets.yaml` and rotate the secret values themselves; the removed key can still decrypt older revisions in git history. Preserve the offline recovery identity and verify that the replacement identity can decrypt before relying on it. Do not store recovery private keys on the host as the sole backup.

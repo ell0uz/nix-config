@@ -1,9 +1,9 @@
 { inputs, ... }: {
   flake.modules.homeManager.ayugram =
-    { lib, config, ... }:
-    lib.mkIf (!config.dendrix.isWSL) {
+    { lib, osConfig, ... }:
+    lib.mkIf (!osConfig.dendrix.isWSL) {
       home.packages = [
-        inputs.ayugram-desktop.packages.${config.dendrix.system}.ayugram
+        inputs.ayugram-desktop.packages.${osConfig.dendrix.system}.ayugram-desktop
       ];
     };
 }

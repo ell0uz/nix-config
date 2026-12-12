@@ -1,7 +1,12 @@
 { inputs, ... }:
 {
   flake.modules.nixos.secrets =
-    { pkgs, config, ... }:
+    {
+      pkgs,
+      lib,
+      config,
+      ...
+    }:
     let
       inherit (inputs) mysecrets;
       sshKeyPath =
@@ -11,26 +16,28 @@
           "/home/${config.dendrix.userName}/.ssh/id_ed25519";
     in
     {
-      age = {
+      sops = {
+        defaultSopsFile = "${mysecrets}/secrets.yaml";
         # On impermanent hosts, read directly from /persist (mounted neededForBoot)
         # so user-password decryption works during Stage 2 before Home Manager mounts.
-        identityPaths = [ sshKeyPath ];
+        age.sshKeyPaths = [ sshKeyPath ];
         secrets.user-password = {
-          file = "${mysecrets}/user-password.age";
+          # Decrypted to /run/secrets-for-users before users are created (owner is always root)
+          neededForUsers = true;
           mode = "0400";
-          owner = "root";
-          group = "root";
         };
         secrets.nix-access-token = {
-          file = "${mysecrets}/nix-access-token.age";
           mode = "0440";
           owner = "root";
           group = "wheel";
         };
       };
-      # Add agenix CLI for convenience
-      environment.systemPackages = [
-        inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default
+      # Add sops and ssh-to-age CLIs for editing secrets and deriving age recipients
+      environment.systemPackages = with pkgs; [
+        sops
+        ssh-to-age
       ];
+      # Let the sops CLI decrypt with the same SSH identity sops-nix uses
+      environment.sessionVariables.SOPS_AGE_KEY_CMD = "${lib.getExe pkgs.ssh-to-age} -private-key -i ${sshKeyPath}";
     };
 }
