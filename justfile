@@ -14,7 +14,6 @@ default:
     @just --list
 
 # Run eval tests
-# Run eval tests
 [group('nix')]
 test:
     result="$(nix eval .#evalTests --json --show-trace --print-build-logs --verbose)"; if [ "$result" != "true" ]; then echo "eval tests failed: evalTests returned $result" >&2; exit 1; fi
