@@ -6,7 +6,7 @@ let
     determinate
     nur
     rust-overlay
-    agenix
+    sops-nix
     nix-index-database
     ;
 
@@ -26,7 +26,7 @@ let
     nixpkgs.nixosModules.notDetected
     home-manager.nixosModules.home-manager
     nur.modules.nixos.default
-    agenix.nixosModules.default
+    sops-nix.nixosModules.sops
     nix-index-database.nixosModules.default
   ];
 

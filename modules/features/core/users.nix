@@ -11,14 +11,14 @@
       users = {
         mutableUsers = false;
         # Set default root user
-        users.root.hashedPasswordFile = config.age.secrets.user-password.path or null;
+        users.root.hashedPasswordFile = config.sops.secrets.user-password.path or null;
         # User is mandatory - create with dendrix username option
         users.${config.dendrix.userName} = {
           isNormalUser = true;
           group = "users";
           extraGroups = [ "wheel" ];
           shell = lib.mkIf config.programs.fish.enable pkgs.fish;
-          hashedPasswordFile = config.age.secrets.user-password.path or null;
+          hashedPasswordFile = config.sops.secrets.user-password.path or null;
         };
       };
     };
