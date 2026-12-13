@@ -8,11 +8,11 @@
         "tg_owt": "tg_owt"
       },
       "locked": {
-        "lastModified": 1797068386,
-        "narHash": "sha256-OFcb62xHMe13UwIaIi/h7B5OmFcm4iax1Q650kQMZxw=",
+        "lastModified": 1797150235,
+        "narHash": "sha256-qt7e8ZIIU+mGtbkC3G3/kLhxVe/VLaSm2x1kGcGZge0=",
         "owner": "ndfined-crp",
         "repo": "ayugram-desktop",
-        "rev": "a990d6e335002eb9a401575a838dc7150d114d64",
+        "rev": "4881ad2a93328c9c70e220dd57b9585d0178022f",
         "type": "github"
       },
       "original": {
@@ -502,11 +502,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1797138756,
-        "narHash": "sha256-RBdFlwfm0Pf8Ki+aYBqJ6mfbQ+9FK7MUrAfpJdSqv8Y=",
+        "lastModified": 1797154960,
+        "narHash": "sha256-On5AH4R08swOCmwGTwiFBl8ncz6z0betm2sTQtt6aMM=",
         "owner": "nix-community",
         "repo": "nur",
-        "rev": "b1663c2d2783281922443638e29e7e99e3cb8181",
+        "rev": "4f84491ae2c14718724c635f6c5c1a69dec6200c",
         "type": "github"
       },
       "original": {
