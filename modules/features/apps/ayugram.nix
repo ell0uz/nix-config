@@ -5,5 +5,8 @@
       home.packages = [
         inputs.ayugram-desktop.packages.${osConfig.dendrix.system}.ayugram-desktop
       ];
+      home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
+        directories = [ ".local/share/AyuGramDesktop" ];
+      };
     };
 }
