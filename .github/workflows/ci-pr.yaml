@@ -1,3 +1,7 @@
+env:
+  NIX_EXTRA_CONF: |
+    substituters = https://cache.nixos.org?priority=40 https://cache.xinux.uz?priority=50 https://nix-community.cachix.org?priority=50 https://numtide.cachix.org?priority=50 https://devenv.cachix.org?priority=50 https://cache.nixos-cuda.org?priority=50 https://cache.flox.dev?priority=50 https://noctalia.cachix.org?priority=50 https://ell-nixos-config.cachix.org?priority=41 https://cache.nixos.org/
+    trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= numtide.cachix.org-1:2ps1kLBUWjxIneOy1Ik6cQjb41X0iXVXeHigGmycPPE= devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw= cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M= flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs= noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= ell-nixos-config.cachix.org-1:7MA/IeHeeLTUSLzYWkPCe37NHp/DOUmESe5bry+pit8=
 name: Validate Pull Request
 concurrency:
   group: ci-pr-${{ github.event.pull_request.number }}
@@ -20,6 +24,7 @@ jobs:
         uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
         with:
           diagnostic-endpoint: ""
+          extra-conf: ${{ env.NIX_EXTRA_CONF }}
       - name: Create dummy private input
         shell: bash
         run: |
