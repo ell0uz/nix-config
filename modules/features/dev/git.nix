@@ -1,12 +1,15 @@
 # Git configuration aspect
+{ config, ... }:
+let
+  inherit (config.identity) git;
+in
 {
   flake.modules.homeManager.git = {
     programs.git = {
       enable = true;
       settings = {
         user = {
-          name = "ell0uz";
-          email = "ell@ell0.uz";
+          inherit (git) name email;
         };
         init.defaultBranch = "main";
         pull.rebase = true;

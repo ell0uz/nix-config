@@ -65,6 +65,18 @@ For activation failures on any host, inspect `just history`, then use `sudo nixo
 
 The repository configuration and documentation have been checked against the current flake outputs and source paths. CI can check formatting and evaluation with placeholder private-input data, but that does not prove access to the real vault or successful secret decryption. Umbreon installation/provisioning, EFI and hibernation behavior, WSL lifecycle behavior, and host activation/recovery remain unverified unless independently tested on the target host.
 
+## Forking
+
+Personal values (primary user name, Git/Jujutsu author, personal Cachix cache) live in [`modules/identity.nix`](modules/identity.nix). Set `identity.cachix = null` to drop the personal cache. The `ell-nixos-config` entries in `nixConfig` in `flake.nix` must be edited by hand because `nixConfig` cannot reference modules. The hosts in [`modules/hosts.nix`](modules/hosts.nix) and [`modules/_hosts/`](modules/_hosts/) are hardware-specific; replace them with your own. Point the `mysecrets` input at your own vault (see [Secret handling](docs/secrets.md)).
+
+CI enables each feature only when its credentials are configured, so a fork with no configuration still passes flake checks and evaluation:
+
+| Configuration | Enables |
+| --- | --- |
+| `SSH_PRIVATE_KEY` secret | Fetching the real `mysecrets` vault and building host closures on `main`; without it CI uses a placeholder vault and skips host builds |
+| `CACHIX_CACHE` variable + `CACHIX_AUTH_TOKEN` secret | Pushing build results to Cachix |
+| `FLAKE_UPDATE_APP_ID` variable + `FLAKE_UPDATE_APP_PRIVATE_KEY` secret | Weekly `flake.lock` update pull requests (also needs `SSH_PRIVATE_KEY`) |
+
 ## Repository map
 
 - [`flake.nix`](flake.nix) declares inputs and loads the module tree.

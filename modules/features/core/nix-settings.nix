@@ -1,4 +1,8 @@
 # Shared Nix configuration aspect
+{ config, lib, ... }:
+let
+  inherit (config.identity) cachix;
+in
 {
   flake.modules.nixos.nix-settings = { config, pkgs, ... }: {
     nix = {
@@ -7,17 +11,16 @@
           "https://cache.nixos.org?priority=40"
           # Seems like local uzbekistan mirror is unreliable for speeds
           "https://cache.xinux.uz?priority=50"
-          "https://ell-nixos-config.cachix.org?priority=41"
           "https://nix-community.cachix.org?priority=50"
           "https://numtide.cachix.org?priority=50"
           "https://devenv.cachix.org?priority=50"
           "https://cache.nixos-cuda.org?priority=50"
           "https://cache.flox.dev?priority=50"
           "https://noctalia.cachix.org?priority=50"
-        ];
+        ]
+        ++ lib.optional (cachix != null) "https://${cachix.name}.cachix.org?priority=41";
         trusted-public-keys = [
           "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-          "ell-nixos-config.cachix.org-1:7MA/IeHeeLTUSLzYWkPCe37NHp/DOUmESe5bry+pit8="
           "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
           "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
           "numtide.cachix.org-1:2ps1kLBUWjxIneOy1Ik6cQjb41X0iXVXeHigGmycPPE="
@@ -25,7 +28,8 @@
           "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
           "flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs="
           "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
-        ];
+        ]
+        ++ lib.optional (cachix != null) cachix.publicKey;
         experimental-features = [
           "nix-command"
           "flakes"
