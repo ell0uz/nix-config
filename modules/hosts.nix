@@ -9,7 +9,7 @@ in
       hostModule = ./_hosts/winpooter;
       dendrixConfig = {
         hostname = "winpooter";
-        userName = "ell";
+        inherit (config.identity) userName;
         isWSL = true;
         system = "x86_64-linux";
         stateVersion = "26.05";
@@ -23,7 +23,7 @@ in
       hostModule = ./_hosts/umbreon;
       dendrixConfig = {
         hostname = "umbreon";
-        userName = "ell";
+        inherit (config.identity) userName;
         hasIntel = true;
         hasNvidia = true;
         hasImpermanence = true;

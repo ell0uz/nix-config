@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   check-and-format:
-    if: github.repository == 'ell0uz/nix-config' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
     name: Flake Check & Format
     runs-on: ubuntu-latest
     permissions:
@@ -29,33 +29,73 @@ jobs:
         uses: Mic92/hestia@dfed9ced335d28978ba74e513939a10db1f71025 # v3
         with:
           upstream-cache-filter: true
+      - name: "Detect Cachix"
+        id: cachix
+        shell: bash
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
+        run: |
+          if [ -n "$CACHIX_AUTH_TOKEN" ] && [ -n "$CACHIX_CACHE" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::CACHIX_CACHE variable or CACHIX_AUTH_TOKEN secret is not set; skipping Cachix push"
+          fi
       - name: "Setup Cachix"
+        if: steps.cachix.outputs.enabled == 'true'
         uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
         with:
-          name: ell-nixos-config
+          name: ${{ vars.CACHIX_CACHE }}
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: "Load private flake inputs"
+        id: inputs
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SSH_PRIVATE_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "flake-args=" >> "$GITHUB_OUTPUT"
+          else
+            mkdir -p "$RUNNER_TEMP/nix-secrets"
+            printf '# CI placeholder; not a secret\n' > "$RUNNER_TEMP/nix-secrets/secrets.yaml"
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "flake-args=--override-input mysecrets path:$RUNNER_TEMP/nix-secrets" >> "$GITHUB_OUTPUT"
+            echo "::notice::SSH_PRIVATE_KEY is not set; using placeholder secrets and skipping host builds"
+          fi
       - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
+        if: steps.inputs.outputs.available == 'true'
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
       - name: "Build & Push Formatter ❄️"
         shell: bash
+        env:
+          FLAKE_ARGS: ${{ steps.inputs.outputs.flake-args }}
+          CACHIX_ENABLED: ${{ steps.cachix.outputs.enabled }}
+          CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
         run: |
           set -euo pipefail
-          nix build \
+          # shellcheck disable=SC2086
+          nix build $FLAKE_ARGS \
             .#formatter.x86_64-linux \
             --show-trace \
-            --accept-flake-config
-          if [ -e result ]; then
-            cachix push ell-nixos-config $(readlink result)
+            --accept-flake-config \
+            --out-link "$RUNNER_TEMP/formatter"
+          if [ "$CACHIX_ENABLED" = "true" ]; then
+            cachix push "$CACHIX_CACHE" "$(readlink "$RUNNER_TEMP/formatter")"
           fi
       - name: "Verify Formatting & Run Flake Checks ❄️"
         shell: bash
+        env:
+          FLAKE_ARGS: ${{ steps.inputs.outputs.flake-args }}
         run: |
           set -euo pipefail
-          nix fmt -- --ci .
-          nix flake check --show-trace --accept-flake-config
+          "$RUNNER_TEMP/formatter/bin/treefmt" --ci .
+          # shellcheck disable=SC2086
+          nix flake check $FLAKE_ARGS --show-trace --accept-flake-config
   eval:
-    if: github.repository == 'ell0uz/nix-config' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
     name: Evaluate Hydra Jobs
     needs: check-and-format
     runs-on: ubuntu-latest
@@ -66,6 +106,7 @@ jobs:
       matrix: ${{ steps.matrix.outputs.matrix }}
       any-jobs: ${{ steps.matrix.outputs.any-jobs }}
       manifest-version: ${{ steps.matrix.outputs.manifest-version }}
+      private-inputs: ${{ steps.inputs.outputs.available }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
@@ -73,7 +114,25 @@ jobs:
         uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
         with:
           diagnostic-endpoint: ""
+      - name: "Load private flake inputs"
+        id: inputs
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SSH_PRIVATE_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "flake-args=" >> "$GITHUB_OUTPUT"
+          else
+            mkdir -p "$RUNNER_TEMP/nix-secrets"
+            printf '# CI placeholder; not a secret\n' > "$RUNNER_TEMP/nix-secrets/secrets.yaml"
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "flake-args=--override-input mysecrets path:$RUNNER_TEMP/nix-secrets" >> "$GITHUB_OUTPUT"
+            echo "::notice::SSH_PRIVATE_KEY is not set; using placeholder secrets and skipping host builds"
+          fi
       - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
+        if: steps.inputs.outputs.available == 'true'
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
       - name: "Setup Hestia"
@@ -85,10 +144,10 @@ jobs:
         uses: Mic92/hestia/matrix@dfed9ced335d28978ba74e513939a10db1f71025 # v3
         with:
           flake: ".#hydraJobs"
-          nix-eval-jobs: "nix run nixpkgs#nix-eval-jobs --"
+          nix-eval-jobs: "nix run nixpkgs#nix-eval-jobs -- ${{ steps.inputs.outputs.flake-args }}"
   build:
     needs: eval
-    if: needs.eval.outputs.any-jobs == 'true' && github.repository == 'ell0uz/nix-config' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    if: needs.eval.outputs.any-jobs == 'true' && needs.eval.outputs.private-inputs == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
     name: ${{ matrix.name }} (${{ matrix.system }})
     runs-on: ${{ matrix.os }}
     permissions:
@@ -108,19 +167,35 @@ jobs:
         with:
           wait-manifest-version: ${{ needs.eval.outputs.manifest-version }}
           upstream-cache-filter: true
+      - name: "Detect Cachix"
+        id: cachix
+        shell: bash
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
+        run: |
+          if [ -n "$CACHIX_AUTH_TOKEN" ] && [ -n "$CACHIX_CACHE" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::CACHIX_CACHE variable or CACHIX_AUTH_TOKEN secret is not set; skipping Cachix push"
+          fi
       - name: "Setup Cachix"
+        if: steps.cachix.outputs.enabled == 'true'
         uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
         with:
-          name: ell-nixos-config
+          name: ${{ vars.CACHIX_CACHE }}
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
       - name: "Prefetch drv closure"
         run: |
           "$HESTIA_BIN" prefetch ${{ matrix.installables }}
       - name: "Build & Push to Cachix ❄️"
         shell: bash
+        env:
+          CACHIX_ENABLED: ${{ steps.cachix.outputs.enabled }}
+          CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
         run: |
           set -euo pipefail
           nix build -L --show-trace --accept-flake-config ${{ matrix.installables }}
-          if [ -e result ]; then
-            cachix push ell-nixos-config $(readlink result)
+          if [ -e result ] && [ "$CACHIX_ENABLED" = "true" ]; then
+            cachix push "$CACHIX_CACHE" "$(readlink result)"
           fi
