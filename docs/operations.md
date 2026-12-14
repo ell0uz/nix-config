@@ -52,13 +52,12 @@ For CI, automation, or redirected output, list hosts and provide explicit choice
 2. From the repository root, run the repository's evaluation test and evaluate the intended host:
 
    ```sh
-   just test
    just eval-host umbreon
    # or:
    just eval-host winpooter
    ```
 
-   `just test` evaluates `evalTests`; it is not a full build or a hardware test. `just eval-host <host>` evaluates the selected `nixosConfigurations.<host>` to a toplevel derivation path.
+   `just eval-host <host>` evaluates the selected `nixosConfigurations.<host>` to a toplevel derivation path.
 
 3. Optionally build the system closure without activating it:
 
