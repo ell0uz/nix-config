@@ -5,6 +5,7 @@
     inputs.self.nixosModules.disko-umbreon
   ];
 
+  boot.supportedFilesystems = [ "ntfs" ];
   boot.loader.limine.extraEntries = ''
     /Windows
       protocol: efi
