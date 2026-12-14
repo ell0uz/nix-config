@@ -3,7 +3,7 @@
     { lib, osConfig, ... }:
     lib.mkIf (!osConfig.dendrix.isWSL) {
       programs.vesktop = {
-        # TOOD: SWITCH TO NIXCORD
+        # TODO: SWITCH TO NIXCORD
         enable = true;
         settings = {
           discordBranch = "stable";
