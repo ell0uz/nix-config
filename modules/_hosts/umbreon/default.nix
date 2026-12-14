@@ -33,6 +33,21 @@
     nvidiaBusId = "PCI:1@0:0:0";
   };
 
+  home-manager.users.${config.dendrix.userName}.dendrix.umbriel.outputs = {
+    eDP-1 = {
+      mode = "1920x1080@240";
+      position = [
+        0
+        0
+      ];
+      scale = 1;
+      bit_depth = 8;
+      hdr = "off";
+      color_profile = "${./D6500.icm}";
+      sdr_gamut = "native";
+    };
+  };
+
   nixpkgs.hostPlatform = config.dendrix.system;
   networking.hostName = config.dendrix.hostname;
   system.stateVersion = config.dendrix.stateVersion;
