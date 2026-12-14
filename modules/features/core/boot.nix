@@ -23,6 +23,7 @@
       };
 
       boot = {
+        initrd.luks.timeout = 60;
         plymouth = {
           enable = true;
         };
