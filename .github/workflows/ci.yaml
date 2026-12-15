@@ -107,19 +107,14 @@ jobs:
             flake_args=(--override-input mysecrets "path:$RUNNER_TEMP/nix-secrets")
           fi
           nix flake check "${flake_args[@]}" --show-trace --accept-flake-config
-  eval:
-    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch') && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
-    name: Evaluate Hydra Jobs
+  build:
     needs: check-and-format
-    runs-on: ubuntu-latest
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch') && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    name: Build Hydra Jobs
+    runs-on: ubuntu-24.04
     permissions:
       actions: read
       contents: read
-    outputs:
-      matrix: ${{ steps.matrix.outputs.matrix }}
-      any-jobs: ${{ steps.matrix.outputs.any-jobs }}
-      manifest-version: ${{ steps.matrix.outputs.manifest-version }}
-      private-inputs: ${{ steps.inputs.outputs.available }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
@@ -128,6 +123,10 @@ jobs:
         with:
           diagnostic-endpoint: ""
           extra-conf: ${{ env.NIX_EXTRA_CONF }}
+      - name: "Setup Hestia"
+        uses: Mic92/hestia@dfed9ced335d28978ba74e513939a10db1f71025 # v3
+        with:
+          upstream-cache-filter: true
       - name: "Load private flake inputs"
         id: inputs
         shell: bash
@@ -137,51 +136,14 @@ jobs:
           set -euo pipefail
           if [ -n "$SSH_PRIVATE_KEY" ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
-            echo "flake-args=" >> "$GITHUB_OUTPUT"
           else
-            mkdir -p "$RUNNER_TEMP/nix-secrets"
-            printf '# CI placeholder; not a secret\n' > "$RUNNER_TEMP/nix-secrets/secrets.yaml"
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "flake-args=--override-input mysecrets path:$RUNNER_TEMP/nix-secrets" >> "$GITHUB_OUTPUT"
-            echo "::notice::SSH_PRIVATE_KEY is not set; using placeholder secrets and skipping host builds"
+            echo "::notice::SSH_PRIVATE_KEY is not set; skipping host builds"
           fi
       - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
         if: steps.inputs.outputs.available == 'true'
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      - name: "Setup Hestia"
-        uses: Mic92/hestia@dfed9ced335d28978ba74e513939a10db1f71025 # v3
-        with:
-          upstream-cache-filter: true
-          filter-drv-closures: true
-      - id: matrix
-        uses: Mic92/hestia/matrix@dfed9ced335d28978ba74e513939a10db1f71025 # v3
-        with:
-          flake: ".#hydraJobs"
-          nix-eval-jobs: "nix run nixpkgs#nix-eval-jobs -- ${{ steps.inputs.outputs.flake-args }}"
-  build:
-    needs: eval
-    if: needs.eval.outputs.any-jobs == 'true' && needs.eval.outputs.private-inputs == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch') && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
-    name: "${{ matrix.name }} (${{ matrix.system }})"
-    runs-on: ${{ matrix.os }}
-    permissions:
-      actions: read
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.eval.outputs.matrix) }}
-    steps:
-      - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
-      - name: "Install Nix ❄️"
-        uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
-        with:
-          diagnostic-endpoint: ""
-          extra-conf: ${{ env.NIX_EXTRA_CONF }}
-      - name: "Setup Hestia"
-        uses: Mic92/hestia@dfed9ced335d28978ba74e513939a10db1f71025 # v3
-        with:
-          wait-manifest-version: ${{ needs.eval.outputs.manifest-version }}
-          upstream-cache-filter: true
       - name: "Detect Cachix"
         id: cachix
         shell: bash
@@ -201,22 +163,23 @@ jobs:
           name: ${{ vars.CACHIX_CACHE }}
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
           skipAddingSubstituter: true
-      - name: "Prefetch drv closure"
-        shell: bash
-        run: |
-          set -euo pipefail
-          set -f
-          "$HESTIA_BIN" prefetch ${{ matrix.installables }}
       - name: "Build & Stream to Cachix ❄️"
+        if: steps.inputs.outputs.available == 'true'
         shell: bash
         env:
           CACHIX_ENABLED: ${{ steps.cachix.outputs.enabled }}
           CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
         run: |
           set -euo pipefail
-          set -f
           if [ "$CACHIX_ENABLED" = "true" ]; then
-            cachix watch-exec "$CACHIX_CACHE" -- nix build -L --show-trace --accept-flake-config ${{ matrix.installables }}
+            cachix watch-exec "$CACHIX_CACHE" -- \
+              nix run --accept-flake-config nixpkgs#nix-fast-build -- \
+              --flake .#hydraJobs \
+              --no-nom \
+              --skip-cached
           else
-            nix build -L --show-trace --accept-flake-config ${{ matrix.installables }}
+            nix run --accept-flake-config nixpkgs#nix-fast-build -- \
+              --flake .#hydraJobs \
+              --no-nom \
+              --skip-cached
           fi
