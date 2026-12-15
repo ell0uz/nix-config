@@ -1,14 +1,9 @@
-{
+{ inputs, ... }: {
   flake.modules.homeManager.ayugram =
-    {
-      lib,
-      osConfig,
-      pkgs,
-      ...
-    }:
+    { lib, osConfig, ... }:
     lib.mkIf (!osConfig.dendrix.isWSL) {
       home.packages = [
-        pkgs.ayugram-desktop
+        inputs.ayugram-desktop.packages.${osConfig.dendrix.system}.ayugram-desktop
       ];
       home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
         directories = [ ".local/share/AyuGramDesktop" ];
