@@ -15,7 +15,7 @@
   fileSystems."/persist".neededForBoot = true;
   fileSystems."/var/log".neededForBoot = true;
   # Scrub the Btrfs pool once via "/" instead of every subvolume mount
-  btrfs.autoScrub = {
+  services.btrfs.autoScrub = {
     enable = true;
     interval = "monthly";
     fileSystems = [ "/" ];
