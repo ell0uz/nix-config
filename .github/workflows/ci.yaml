@@ -5,7 +5,7 @@ env:
 name: Check, Format & Build Flake
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 on:
   push:
     branches:
