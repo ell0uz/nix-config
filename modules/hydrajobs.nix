@@ -6,6 +6,7 @@
       noctalia
       kitty
       umbriel
+      xdg-desktop-portal-umbriel
       opengigabyte
       aorus-laptop
       aorus-mux
