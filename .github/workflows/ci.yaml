@@ -113,7 +113,7 @@ jobs:
       contents: read
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
-      has-jobs: ${{ steps.matrix.outputs.has-jobs }}
+      any-jobs: ${{ steps.matrix.outputs.any-jobs }}
       manifest-version: ${{ steps.matrix.outputs.manifest-version }}
       private-inputs: ${{ steps.inputs.outputs.available }}
     steps:
@@ -157,7 +157,7 @@ jobs:
           nix-eval-jobs: "nix run nixpkgs#nix-eval-jobs -- ${{ steps.inputs.outputs.flake-args }}"
   build:
     needs: eval
-    if: needs.eval.outputs.has-jobs == 'true' && needs.eval.outputs.private-inputs == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action') && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    if: needs.eval.outputs.any-jobs == 'true' && needs.eval.outputs.private-inputs == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action') && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
     name: "${{ matrix.name }} (${{ matrix.system }})"
     runs-on: ${{ matrix.os }}
     permissions:
