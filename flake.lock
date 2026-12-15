@@ -1,26 +1,5 @@
 {
   "nodes": {
-    "ayugram-desktop": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "tg_owt": "tg_owt"
-      },
-      "locked": {
-        "lastModified": 1797150235,
-        "narHash": "sha256-qt7e8ZIIU+mGtbkC3G3/kLhxVe/VLaSm2x1kGcGZge0=",
-        "owner": "ndfined-crp",
-        "repo": "ayugram-desktop",
-        "rev": "4881ad2a93328c9c70e220dd57b9585d0178022f",
-        "type": "github"
-      },
-      "original": {
-        "owner": "ndfined-crp",
-        "repo": "ayugram-desktop",
-        "type": "github"
-      }
-    },
     "bdwgc": {
       "flake": false,
       "locked": {
@@ -465,11 +444,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797266745,
-        "narHash": "sha256-NZYIlTZcO6xKtGzzVaUQIg4oS7UyZ+aA7Yf1aXy9p50=",
+        "lastModified": 1797357516,
+        "narHash": "sha256-+9cSAWUtV3pFKRan2hO9pFiACOuPdihXYFqUUzWiClI=",
         "owner": "noctalia-dev",
         "repo": "noctalia",
-        "rev": "ff89abd23aac80dfcfb2526b8741d066259fb17e",
+        "rev": "193d8644a0b03c85dca39f66d760c0a38422e0ee",
         "type": "github"
       },
       "original": {
@@ -487,11 +466,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1797340493,
-        "narHash": "sha256-LsD8Qf11IlVU3F3irSzfxmfyl6W2TxQPa6I4hSOHWAQ=",
+        "lastModified": 1797361521,
+        "narHash": "sha256-ZArKwcgMESTBlY6YScZNd/P6qbTAS5LeSPOTXHMzOjw=",
         "owner": "nix-community",
         "repo": "nur",
-        "rev": "7ed5c83a93bea0178c3450470519313995f3f5bd",
+        "rev": "d3caf058305b2745ebb2b41a84f2acf704ffb7ac",
         "type": "github"
       },
       "original": {
@@ -502,7 +481,6 @@
     },
     "root": {
       "inputs": {
-        "ayugram-desktop": "ayugram-desktop",
         "determinate": "determinate",
         "devshell": "devshell",
         "disko": "disko",
@@ -564,27 +542,6 @@
         "type": "github"
       }
     },
-    "tg_owt": {
-      "inputs": {
-        "nixpkgs": [
-          "ayugram-desktop",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796538773,
-        "narHash": "sha256-CXx7AdMUj5nxsfltC+kLH2zKSdaZY0rXumylUNxlUJY=",
-        "owner": "ndfined-crp",
-        "repo": "tg_owt",
-        "rev": "f5cddea8b5c996fb42343427e19b8214c7c8eb16",
-        "type": "github"
-      },
-      "original": {
-        "owner": "ndfined-crp",
-        "repo": "tg_owt",
-        "type": "github"
-      }
-    },
     "treefmt-nix": {
       "inputs": {
         "nixpkgs": [
@@ -613,11 +570,11 @@
         "xdg-desktop-portal-umbriel": "xdg-desktop-portal-umbriel"
       },
       "locked": {
-        "lastModified": 1797338879,
-        "narHash": "sha256-09bK2myoUb606IWR8b6qug2KfzMcpSscTRzybcdFymI=",
+        "lastModified": 1797358280,
+        "narHash": "sha256-Tplkf+GWQCznJYs3NxV55uLwS8Mn++Cr/N+4Q5WN8r0=",
         "owner": "noctalia-dev",
         "repo": "umbriel",
-        "rev": "7cd6c0cbcd84112bf6b0d5fa9c2f7cd7183f3541",
+        "rev": "ddbaab46d6052f5b87ad02e1fba3dfede25f09cb",
         "type": "github"
       },
       "original": {
