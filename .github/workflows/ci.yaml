@@ -181,6 +181,7 @@ jobs:
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
           CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
+          skipAddingSubstituter: true
         run: |
           if [ -n "$CACHIX_AUTH_TOKEN" ] && [ -n "$CACHIX_CACHE" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
