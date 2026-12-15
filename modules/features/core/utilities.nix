@@ -11,6 +11,9 @@
   flake.modules.homeManager.utilities = { pkgs, ... }: {
     home.packages = with pkgs; [
       just
+      wl-clipboard-rs
+      p7zip
+      unzip
     ];
   };
 }
