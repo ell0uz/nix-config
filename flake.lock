@@ -1,5 +1,26 @@
 {
   "nodes": {
+    "ayugram-desktop": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "tg_owt": "tg_owt"
+      },
+      "locked": {
+        "lastModified": 1797150235,
+        "narHash": "sha256-qt7e8ZIIU+mGtbkC3G3/kLhxVe/VLaSm2x1kGcGZge0=",
+        "owner": "ndfined-crp",
+        "repo": "ayugram-desktop",
+        "rev": "4881ad2a93328c9c70e220dd57b9585d0178022f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ndfined-crp",
+        "repo": "ayugram-desktop",
+        "type": "github"
+      }
+    },
     "bdwgc": {
       "flake": false,
       "locked": {
@@ -466,11 +487,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1797361521,
-        "narHash": "sha256-ZArKwcgMESTBlY6YScZNd/P6qbTAS5LeSPOTXHMzOjw=",
+        "lastModified": 1797365329,
+        "narHash": "sha256-nX5sG26uCMaehCzA3rddmKJE/MVXsmH5yIOBaNLu2Mk=",
         "owner": "nix-community",
         "repo": "nur",
-        "rev": "d3caf058305b2745ebb2b41a84f2acf704ffb7ac",
+        "rev": "12035a26f05b17ffc3e932b3ae4ffa42f166aa8c",
         "type": "github"
       },
       "original": {
@@ -481,6 +502,7 @@
     },
     "root": {
       "inputs": {
+        "ayugram-desktop": "ayugram-desktop",
         "determinate": "determinate",
         "devshell": "devshell",
         "disko": "disko",
@@ -539,6 +561,27 @@
       "original": {
         "owner": "Mic92",
         "repo": "sops-nix",
+        "type": "github"
+      }
+    },
+    "tg_owt": {
+      "inputs": {
+        "nixpkgs": [
+          "ayugram-desktop",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796538773,
+        "narHash": "sha256-CXx7AdMUj5nxsfltC+kLH2zKSdaZY0rXumylUNxlUJY=",
+        "owner": "ndfined-crp",
+        "repo": "tg_owt",
+        "rev": "f5cddea8b5c996fb42343427e19b8214c7c8eb16",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ndfined-crp",
+        "repo": "tg_owt",
         "type": "github"
       }
     },
