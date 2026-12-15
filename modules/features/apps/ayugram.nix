@@ -1,6 +1,11 @@
 {
   flake.modules.homeManager.ayugram =
-    { lib, osConfig, pkgs, ... }:
+    {
+      lib,
+      osConfig,
+      pkgs,
+      ...
+    }:
     lib.mkIf (!osConfig.dendrix.isWSL) {
       home.packages = [
         pkgs.ayugram-desktop
