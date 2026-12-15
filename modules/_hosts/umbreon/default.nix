@@ -33,7 +33,7 @@
     nvidiaBusId = "PCI:1@0:0:0";
   };
 
-  home-manager.users.${config.dendrix.userName}.dendrix.umbriel.outputs = {
+  wrappers.umbriel.settings.output = {
     eDP-1 = {
       mode = "1920x1080@240";
       position = [

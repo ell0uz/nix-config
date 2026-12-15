@@ -93,3 +93,4 @@ Umbreon's storage, persistence, graphics, and boot settings are hardware-depende
 - [Bare-metal installation](docs/install.md) — Umbreon's machine-specific Disko layout, SSH/age key bootstrap, and destructive provisioning procedure.
 - [Secret handling](docs/secrets.md) — private input access, age encryption, and secret maintenance.
 - [Adding a feature](docs/module-example.md) — examples for extending shared modules.
+- [Writing wrapper modules](docs/wrappers.md) — configuring portable wrapped apps and per-host overrides with `nix-wrapper-modules`.

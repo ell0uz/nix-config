@@ -1,6 +1,6 @@
 {
-  flake.modules.homeManager.umbriel = {
-    programs.umbriel.settings = {
+  flake.wrappers.umbriel = {
+    settings = {
       # TODO: Separate configurations across
       # Note: [[x]] = { x = [{ x = y; }]; }
       window_rule = [

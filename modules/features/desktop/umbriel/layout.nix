@@ -1,6 +1,6 @@
 {
-  flake.modules.homeManager.umbriel = {
-    programs.umbriel.settings = {
+  flake.wrappers.umbriel = {
+    settings = {
       input.keyboard.numlock_toggle = true;
       # https://docs.noctalia.dev/umbriel/layout
       layout = {

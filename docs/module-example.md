@@ -121,30 +121,32 @@ The VSCodium feature is skipped on WSL and saves its configuration on impermanen
 
 See `modules/features/dev/vscodium.nix` for the current module. In Home Manager, use `osConfig` to read host options from the surrounding NixOS configuration. Only add a condition when there is a real host requirement.
 
-## Desktop: use a module from a flake input
+## Desktop & wrappers: wrap a flake package
 
-Some applications provide their NixOS or Home Manager module through a separate flake input. Noctalia is one example in this repository:
+Desktop and CLI applications can also be configured as standalone wrapped derivations using `nix-wrapper-modules` (`flake.wrappers.<name>`). Noctalia is one example in this repository:
 
 ```nix
-{ inputs, ... }:
+{ inputs, self, ... }:
 {
-  flake.modules.homeManager.noctalia =
-    { osConfig, lib, ... }:
+  flake.wrappers.noctalia =
+    { pkgs, wlib, ... }:
     {
-      imports = [ inputs.noctalia.homeModules.default ];
+      imports = [ wlib.wrapperModules.noctalia ];
+      package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      settings.theme.mode = "dark";
+    };
 
-      config = lib.mkIf (!osConfig.dendrix.isWSL) {
-        programs.noctalia = {
-          enable = true;
-          systemd.enable = false;
-          settings.theme.mode = "dark";
-        };
-      };
+  flake.modules.homeManager.noctalia =
+    { osConfig, lib, pkgs, ... }:
+    lib.mkIf (!osConfig.dendrix.isWSL) {
+      home.packages = [
+        self.packages.${pkgs.stdenv.hostPlatform.system}.noctalia
+      ];
     };
 }
 ```
 
-This requires the `noctalia` input and module path declared by this repository. For another application, confirm the flake input actually exports the module you're importing and that its options match the locked revision. The full existing configuration is in `modules/features/desktop/noctalia.nix`.
+This requires the `noctalia` input and `inputs.wrappers.flakeModules.wrappers` (imported in `modules/wrappers.nix`). The full configuration is in `modules/features/desktop/noctalia.nix`; see [Writing Wrapper Modules](wrappers.md) for pre-built, custom, and per-host wrapper patterns.
 
 ## NixOS: system package or service
 

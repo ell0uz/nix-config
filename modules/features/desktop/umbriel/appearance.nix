@@ -1,7 +1,7 @@
 {
-  flake.modules.homeManager.umbriel = {
+  flake.wrappers.umbriel = {
     # https://docs.noctalia.dev/umbriel/appearance
-    programs.umbriel.settings.appearance = {
+    settings.appearance = {
       border_width = 2;
       corner_radius = 0;
       prefer_no_csd = true;
