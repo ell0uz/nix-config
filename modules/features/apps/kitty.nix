@@ -7,8 +7,13 @@
     };
 
   flake.modules.homeManager.kitty =
-    { pkgs, ... }:
     {
+      pkgs,
+      osConfig,
+      lib,
+      ...
+    }:
+    lib.mkIf (!osConfig.dendrix.isWSL) {
       home.packages = [
         self.packages.${pkgs.stdenv.hostPlatform.system}.kitty
       ];
