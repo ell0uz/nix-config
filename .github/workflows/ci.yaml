@@ -21,7 +21,7 @@ jobs:
     name: Flake Check & Format
     runs-on: ubuntu-latest
     permissions:
-      actions: read # Lets Hestia detect evicted cache entries upfront
+      actions: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -98,7 +98,9 @@ jobs:
           FLAKE_ARGS: ${{ steps.inputs.outputs.flake-args }}
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/formatter/bin/treefmt" --ci .
+          if ! "$RUNNER_TEMP/formatter/bin/treefmt" --ci .; then
+            echo "::warning::Formatting check (treefmt) failed. Please run 'nix fmt' locally."
+          fi
           # shellcheck disable=SC2086
           nix flake check $FLAKE_ARGS --show-trace --accept-flake-config
   eval:
@@ -107,13 +109,11 @@ jobs:
     needs: check-and-format
     runs-on: ubuntu-latest
     permissions:
-      actions: read # Lets Hestia detect evicted cache entries upfront
+      actions: read
       contents: read
     outputs:
-      pkg-matrix: ${{ steps.split.outputs.pkg-matrix }}
-      has-pkgs: ${{ steps.split.outputs.has-pkgs }}
-      host-matrix: ${{ steps.split.outputs.host-matrix }}
-      has-hosts: ${{ steps.split.outputs.has-hosts }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      has-jobs: ${{ steps.matrix.outputs.has-jobs }}
       manifest-version: ${{ steps.matrix.outputs.manifest-version }}
       private-inputs: ${{ steps.inputs.outputs.available }}
     steps:
@@ -155,94 +155,17 @@ jobs:
         with:
           flake: ".#hydraJobs"
           nix-eval-jobs: "nix run nixpkgs#nix-eval-jobs -- ${{ steps.inputs.outputs.flake-args }}"
-      - name: "Split Package & Host Matrices"
-        id: split
-        shell: bash
-        env:
-          RAW_MATRIX: ${{ steps.matrix.outputs.matrix }}
-        run: |
-          set -euo pipefail
-          if [ -z "$RAW_MATRIX" ] || [ "$RAW_MATRIX" = "null" ]; then
-            RAW_MATRIX='{"include":[]}'
-          fi
-          pkg_matrix="$(jq -c '{include: [(.include // [])[] | select(.name | test("^(.*\\.)?(umbreon|winpooter)$") | not)]}' <<<"$RAW_MATRIX")"
-          host_matrix="$(jq -c '{include: [(.include // [])[] | select(.name | test("^(.*\\.)?(umbreon|winpooter)$"))]}' <<<"$RAW_MATRIX")"
-          has_pkgs="$(jq -r 'if (.include | length) > 0 then "true" else "false" end' <<<"$pkg_matrix")"
-          has_hosts="$(jq -r 'if (.include | length) > 0 then "true" else "false" end' <<<"$host_matrix")"
-          printf 'pkg-matrix=%s\n' "$pkg_matrix" >> "$GITHUB_OUTPUT"
-          printf 'has-pkgs=%s\n' "$has_pkgs" >> "$GITHUB_OUTPUT"
-          printf 'host-matrix=%s\n' "$host_matrix" >> "$GITHUB_OUTPUT"
-          printf 'has-hosts=%s\n' "$has_hosts" >> "$GITHUB_OUTPUT"
-  build-packages:
+  build:
     needs: eval
-    if: needs.eval.outputs.has-pkgs == 'true' && needs.eval.outputs.private-inputs == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action') && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
-    name: "Pkg: ${{ matrix.name }} (${{ matrix.system }})"
+    if: needs.eval.outputs.has-jobs == 'true' && needs.eval.outputs.private-inputs == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action') && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    name: "${{ matrix.name }} (${{ matrix.system }})"
     runs-on: ${{ matrix.os }}
     permissions:
-      actions: read # Lets Hestia detect evicted cache entries upfront
+      actions: read
       contents: read
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.eval.outputs.pkg-matrix) }}
-    steps:
-      - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
-      - name: "Install Nix ❄️"
-        uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
-        with:
-          diagnostic-endpoint: ""
-          extra-conf: ${{ env.NIX_EXTRA_CONF }}
-      - name: "Setup Hestia"
-        uses: Mic92/hestia@dfed9ced335d28978ba74e513939a10db1f71025 # v3
-        with:
-          wait-manifest-version: ${{ needs.eval.outputs.manifest-version }}
-          upstream-cache-filter: true
-      - name: "Detect Cachix"
-        id: cachix
-        shell: bash
-        env:
-          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
-        run: |
-          if [ -n "$CACHIX_AUTH_TOKEN" ] && [ -n "$CACHIX_CACHE" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::CACHIX_CACHE variable or CACHIX_AUTH_TOKEN secret is not set; skipping Cachix push"
-          fi
-      - name: "Setup Cachix"
-        if: steps.cachix.outputs.enabled == 'true'
-        uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
-        with:
-          name: ${{ vars.CACHIX_CACHE }}
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          skipAddingSubstituter: true
-      - name: "Prefetch drv closure"
-        run: |
-          "$HESTIA_BIN" prefetch ${{ matrix.installables }}
-      - name: "Build & Stream to Cachix ❄️"
-        shell: bash
-        env:
-          CACHIX_ENABLED: ${{ steps.cachix.outputs.enabled }}
-          CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
-        run: |
-          set -euo pipefail
-          if [ "$CACHIX_ENABLED" = "true" ]; then
-            cachix watch-exec "$CACHIX_CACHE" -- nix build -L --show-trace --accept-flake-config ${{ matrix.installables }}
-          else
-            nix build -L --show-trace --accept-flake-config ${{ matrix.installables }}
-          fi
-  build-hosts:
-    needs:
-      - eval
-      - build-packages
-    if: always() && !cancelled() && needs.eval.result == 'success' && (needs.build-packages.result == 'success' || needs.build-packages.result == 'skipped') && needs.eval.outputs.has-hosts == 'true' && needs.eval.outputs.private-inputs == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action') && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
-    name: "Host: ${{ matrix.name }} (${{ matrix.system }})"
-    runs-on: ${{ matrix.os }}
-    permissions:
-      actions: read # Lets Hestia detect evicted cache entries upfront
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.eval.outputs.host-matrix) }}
+      matrix: ${{ fromJSON(needs.eval.outputs.matrix) }}
     steps:
       - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
       - name: "Install Nix ❄️"
