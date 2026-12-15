@@ -10,6 +10,7 @@
       wrappers.packages = {
         noctalia = true;
         umbriel = true;
+        wlr-which-key = true;
       };
     };
 }

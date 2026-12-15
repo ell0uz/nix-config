@@ -6,6 +6,7 @@
       inherit (pkgs.stdenv.hostPlatform) system;
       kittyExe = lib.getExe' self.packages.${system}.kitty "kitty";
       noctaliaExe = lib.getExe' self.packages.${system}.noctalia "noctalia";
+      wlrWhichKeyExe = lib.getExe' self.packages.${system}.wlr-which-key "wlr-which-key";
     in
     {
       settings.keybinds = {
@@ -15,6 +16,14 @@
           repeat = false;
         };
         "Mod" = "spawn ${noctaliaExe} msg panel-toggle launcher";
+        "Mod+Slash" = {
+          action = "spawn ${wlrWhichKeyExe}";
+          repeat = false;
+        };
+        "Mod+Shift+P" = {
+          action = "spawn ${wlrWhichKeyExe} --initial-keys p";
+          repeat = false;
+        };
         "Mod+Q" = {
           action = "window-close";
           repeat = false;
@@ -23,6 +32,10 @@
         "Mod+Shift+Escape" = {
           action = "shortcuts-inhibit-toggle";
           allow_when_inhibited = true;
+          repeat = false;
+        };
+        "Print" = {
+          action = "spawn ${noctaliaExe} msg screenshot-region";
           repeat = false;
         };
 
