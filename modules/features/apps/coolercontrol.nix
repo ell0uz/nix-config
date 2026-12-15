@@ -12,7 +12,10 @@
       };
 
       environment.persistence."/persist" = lib.mkIf config.dendrix.hasImpermanence {
-        directories = [ "/var/lib/coolercontrol" ];
+        directories = [
+          "/var/lib/coolercontrol"
+          "/etc/coolercontrol"
+        ];
       };
     };
 }
