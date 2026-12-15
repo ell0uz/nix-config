@@ -158,13 +158,6 @@
       flake = false;
     };
 
-    ##############
-    # ayugram-desktop
-    ayugram-desktop = {
-      url = "github:ndfined-crp/ayugram-desktop";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     ###############
     # wrappers
     wrappers = {
