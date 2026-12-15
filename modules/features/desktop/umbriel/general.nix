@@ -17,9 +17,11 @@
         autostart = [ noctaliaExe ];
         xwayland = true;
         xwayland_xsettings = true;
+        # I'm on 1080P so I am fine but made it default, just in case
         xwayland_primary_output = lib.mkDefault "eDP-1";
         nvidia_sync_workaround = true;
-        attach_model_dialogs = true;
+        # No dialog finding hassle
+        attach_modal_dialogs = true;
       };
     };
 }
