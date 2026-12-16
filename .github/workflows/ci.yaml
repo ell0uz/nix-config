@@ -1,10 +1,15 @@
 env:
   NIX_EXTRA_CONF: |
     accept-flake-config = true
+  # Space-separated list of NixOS hosts to build
+  HOSTS: "umbreon winpooter"
+
 name: Check, Format & Build Flake
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
 on:
   push:
     branches:
@@ -12,8 +17,10 @@ on:
       - update_flake_lock_action
   workflow_dispatch:
   workflow_call:
+
 permissions:
   contents: read
+
 jobs:
   check-and-format:
     if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch') && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
@@ -25,15 +32,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
+
       - name: "Install Nix ❄️"
         uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
         with:
           diagnostic-endpoint: ""
           extra-conf: ${{ env.NIX_EXTRA_CONF }}
-      - name: "Setup Hestia"
-        uses: Mic92/hestia@dfed9ced335d28978ba74e513939a10db1f71025 # v3
-        with:
-          upstream-cache-filter: true
+
       - name: "Detect Cachix"
         id: cachix
         shell: bash
@@ -44,15 +49,16 @@ jobs:
           if [ -n "$CACHIX_AUTH_TOKEN" ] && [ -n "$CACHIX_CACHE" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::CACHIX_CACHE variable or CACHIX_AUTH_TOKEN secret is not set; skipping Cachix push"
+            echo "::notice::CACHIX_CACHE variable or CACHIX_AUTH_TOKEN secret is not set; skipping Cachix"
           fi
+
       - name: "Setup Cachix"
         if: steps.cachix.outputs.enabled == 'true'
         uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
         with:
           name: ${{ vars.CACHIX_CACHE }}
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          skipAddingSubstituter: true
+
       - name: "Load private flake inputs"
         id: inputs
         shell: bash
@@ -66,12 +72,14 @@ jobs:
             mkdir -p "$RUNNER_TEMP/nix-secrets"
             printf '# CI placeholder; not a secret\n' > "$RUNNER_TEMP/nix-secrets/secrets.yaml"
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::SSH_PRIVATE_KEY is not set; using placeholder secrets and skipping host builds"
+            echo "::notice::SSH_PRIVATE_KEY is not set; using placeholder secrets"
           fi
+
       - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
         if: steps.inputs.outputs.available == 'true'
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
       - name: "Build & Push Formatter ❄️"
         shell: bash
         env:
@@ -92,6 +100,7 @@ jobs:
           if [ "$CACHIX_ENABLED" = "true" ]; then
             cachix push "$CACHIX_CACHE" "$(readlink "$RUNNER_TEMP/formatter")"
           fi
+
       - name: "Verify Formatting & Run Flake Checks ❄️"
         shell: bash
         env:
@@ -106,10 +115,11 @@ jobs:
             flake_args=(--override-input mysecrets "path:$RUNNER_TEMP/nix-secrets")
           fi
           nix flake check "${flake_args[@]}" --show-trace --accept-flake-config
+
   build:
     needs: check-and-format
     if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch') && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
-    name: Build Hydra Jobs
+    name: Build NixOS Hosts
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -117,32 +127,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
+
       - name: "Install Nix ❄️"
         uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
         with:
           diagnostic-endpoint: ""
           extra-conf: ${{ env.NIX_EXTRA_CONF }}
-      - name: "Setup Hestia"
-        uses: Mic92/hestia@dfed9ced335d28978ba74e513939a10db1f71025 # v3
-        with:
-          upstream-cache-filter: true
-      - name: "Load private flake inputs"
-        id: inputs
-        shell: bash
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-        run: |
-          set -euo pipefail
-          if [ -n "$SSH_PRIVATE_KEY" ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::SSH_PRIVATE_KEY is not set; skipping host builds"
-          fi
-      - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
-        if: steps.inputs.outputs.available == 'true'
-        with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
       - name: "Detect Cachix"
         id: cachix
         shell: bash
@@ -153,30 +144,62 @@ jobs:
           if [ -n "$CACHIX_AUTH_TOKEN" ] && [ -n "$CACHIX_CACHE" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::CACHIX_CACHE variable or CACHIX_AUTH_TOKEN secret is not set; skipping Cachix push"
+            echo "::notice::CACHIX_CACHE variable or CACHIX_AUTH_TOKEN secret is not set; skipping Cachix"
           fi
+
       - name: "Setup Cachix"
         if: steps.cachix.outputs.enabled == 'true'
         uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
         with:
           name: ${{ vars.CACHIX_CACHE }}
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          skipAddingSubstituter: true
-      - name: "Build & Stream to Cachix ❄️"
-        if: steps.inputs.outputs.available == 'true'
+
+      - name: "Load private flake inputs"
+        id: inputs
         shell: bash
         env:
-          CACHIX_ENABLED: ${{ steps.cachix.outputs.enabled }}
-          CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          if [ "$CACHIX_ENABLED" = "true" ]; then
-            cachix watch-exec "$CACHIX_CACHE" -- \
-              nix run --accept-flake-config nixpkgs#nix-fast-build -- \
-              --flake .#hydraJobs \
-              --no-nom
+          if [ -n "$SSH_PRIVATE_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
           else
-            nix run --accept-flake-config nixpkgs#nix-fast-build -- \
-              --flake .#hydraJobs \
-              --no-nom
+            mkdir -p "$RUNNER_TEMP/nix-secrets"
+            printf '# CI placeholder; not a secret\n' > "$RUNNER_TEMP/nix-secrets/secrets.yaml"
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::SSH_PRIVATE_KEY is not set; using placeholder secrets"
           fi
+
+      - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
+        if: steps.inputs.outputs.available == 'true'
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: "Build & Push Hosts to Cachix ❄️"
+        shell: bash
+        env:
+          INPUTS_AVAILABLE: ${{ steps.inputs.outputs.available }}
+          CACHIX_ENABLED: ${{ steps.cachix.outputs.enabled }}
+          CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          # Parse HOSTS env var into flake installables
+          targets=()
+          for host in $HOSTS; do
+            targets+=(".#nixosConfigurations.${host}.config.system.build.toplevel")
+          done
+
+          extra_args=()
+          if [ "$INPUTS_AVAILABLE" != "true" ]; then
+            extra_args+=(--override-input mysecrets "path:$RUNNER_TEMP/nix-secrets")
+          fi
+          if [ "$CACHIX_ENABLED" = "true" ]; then
+            extra_args+=(--skip-cached --cachix-cache "$CACHIX_CACHE")
+          fi
+
+          nix run --inputs-from . nixpkgs#nix-fast-build -- \
+            --no-nom \
+            "${extra_args[@]}" \
+            "${targets[@]}"
