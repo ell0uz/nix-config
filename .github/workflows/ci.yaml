@@ -185,12 +185,6 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Parse HOSTS env var into flake installables
-          targets=()
-          for host in $HOSTS; do
-            targets+=(".#nixosConfigurations.${host}.config.system.build.toplevel")
-          done
-
           extra_args=()
           if [ "$INPUTS_AVAILABLE" != "true" ]; then
             extra_args+=(--override-input mysecrets "path:$RUNNER_TEMP/nix-secrets")
@@ -199,7 +193,10 @@ jobs:
             extra_args+=(--skip-cached --cachix-cache "$CACHIX_CACHE")
           fi
 
-          nix run --inputs-from . nixpkgs#nix-fast-build -- \
-            --no-nom \
-            "${extra_args[@]}" \
-            "${targets[@]}"
+          for host in $HOSTS; do
+            echo "=== Building host: $host ==="
+            nix run --inputs-from . nixpkgs#nix-fast-build -- \
+              --flake ".#nixosConfigurations.${host}.config.system.build.toplevel" \
+              --no-nom \
+              "${extra_args[@]}"
+          done
