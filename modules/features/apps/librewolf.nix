@@ -69,6 +69,9 @@
               ];
             };
           };
+          settings = {
+            "browser.toolbars.bookmarks.visibility" = "never";
+          };
         };
       };
 
