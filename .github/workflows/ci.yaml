@@ -116,6 +116,6 @@ jobs:
           fi
 
           nix run --inputs-from . nixpkgs#nix-fast-build -- \
-            --flake . \
+            --flake .#hydraJobs \
             --no-nom \
             "${extra_args[@]}"
