@@ -68,8 +68,7 @@
                 "ublock-quick-fixes"
               ];
             };
-          }
-          ;
+          };
         };
       };
 
