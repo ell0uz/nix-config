@@ -11,7 +11,7 @@
         inputs.nixcord.homeModules.nixcord
       ];
 
-      config = lib.mkIf (!osConfig.dendrix.isWSL)  {
+      config = lib.mkIf (!osConfig.dendrix.isWSL) {
         programs.nixcord = {
           enable = true;
           discord.enable = false;
