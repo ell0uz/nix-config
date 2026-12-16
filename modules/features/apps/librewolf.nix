@@ -80,7 +80,7 @@
 
       home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
         directories = [
-          ".config/librewolf/librewolf"
+          ".librewolf"
           ".cache/librewolf"
         ];
       };
