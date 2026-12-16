@@ -11,6 +11,8 @@
             Login = {
               HandleLidSwitch = "suspend-then-hibernate";
               HandleLidSwitchDocked = "lock";
+              HandlePowerKey = "suspend";
+              HandleSuspendKey = "suspend-then-hibernate";
             };
           };
         };
