@@ -10,8 +10,10 @@
       programs.librewolf = {
         enable = true;
         profiles.default = {
+          name = "default";
           id = 0;
           isDefault = true;
+          path = "default";
           search = {
             force = true;
             default = "ddg";
@@ -78,6 +80,7 @@
 
       home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
         directories = [
+          ".config/librewolf/librewolf"
           ".librewolf"
           ".cache/librewolf"
         ];
