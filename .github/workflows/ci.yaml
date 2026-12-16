@@ -174,11 +174,9 @@ jobs:
             cachix watch-exec "$CACHIX_CACHE" -- \
               nix run --accept-flake-config nixpkgs#nix-fast-build -- \
               --flake .#hydraJobs \
-              --no-nom \
-              --skip-cached
+              --no-nom
           else
             nix run --accept-flake-config nixpkgs#nix-fast-build -- \
               --flake .#hydraJobs \
-              --no-nom \
-              --skip-cached
+              --no-nom
           fi
