@@ -9,13 +9,6 @@
     lib.mkIf (!osConfig.dendrix.isWSL) {
       programs.librewolf = {
         enable = true;
-        settings = {
-          "webgl.disabled" = false;
-          "middlemouse.paste" = false;
-          "general.autoScroll" = true;
-          "privacy.resistFingerprinting" = false;
-          "security.OCSP.require" = false;
-        };
         profiles.default = {
           id = 0;
           isDefault = true;
@@ -71,6 +64,11 @@
           };
           settings = {
             "browser.toolbars.bookmarks.visibility" = "never";
+            "webgl.disabled" = false;
+            "middlemouse.paste" = false;
+            "general.autoScroll" = true;
+            "privacy.resistFingerprinting" = false;
+            "security.OCSP.require" = false;
           };
         };
       };
