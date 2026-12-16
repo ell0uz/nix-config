@@ -28,11 +28,32 @@ jobs:
       actions: read
       contents: write # Required to push formatting commits back to the branch
     steps:
+      - name: "Generate GitHub App Token"
+        id: app-token
+        if: vars.CFG_HELPER_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.CFG_HELPER_CLIENT_ID }}
+          private-key: ${{ secrets.CFG_HELPER_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+
+      - name: "Resolve Bot Identity"
+        id: bot-user
+        if: steps.app-token.outputs.token != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          bot_name="${APP_SLUG}[bot]"
+          bot_id="$(gh api "users/${bot_name}" --jq '.id')"
+          echo "name=${bot_name}" >> "$GITHUB_OUTPUT"
+          echo "email=${bot_id}+${bot_name}@https://github.com" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # Prevent infinite loops if GITHUB_TOKEN triggers a push event,
-          # or allow a single follow-up CI run to verify the formatted commit.
-          persist-credentials: true
+          token: ${{ steps.app-token.outputs.token || github.token }}
 
       - name: "Setup Nix & Cachix"
         id: setup
@@ -61,11 +82,13 @@ jobs:
           nix flake check "${flake_args[@]}" --show-trace --accept-flake-config
 
       - name: "Commit Formatted Files"
-        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7
+        if: steps.bot-user.outputs.email != ''
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6
         with:
           commit_message: "style: auto-format files with nix fmt"
-          commit_user_name: "github-actions[bot]"
-          commit_user_email: "41898282+github-actions[bot]@https://github.com"
+          commit_user_name: ${{ steps.bot-user.outputs.name }}
+          commit_user_email: ${{ steps.bot-user.outputs.email }}
+          commit_author: "${{ steps.bot-user.outputs.name }} <${{ steps.bot-user.outputs.email }}>"
 
 
   build:

@@ -1,57 +1,66 @@
 name: "Flake.lock: update Nix dependencies"
+
 on:
   workflow_dispatch:
   workflow_call:
   push:
-    branches:
-      - main
-    paths:
-      - "flake.nix"
+    branches: [main]
+    paths: ["flake.nix"]
   schedule:
     - cron: "0 0 * * 0"
+
 permissions:
   contents: read
+
 jobs:
   update-lock:
-    if: >-
-      vars.FLAKE_UPDATE_CLIENT_ID != '' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' && github.event.pull_request == null
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
+    if: vars.CFG_HELPER_CLIENT_ID != ''
+    name: Update flake.lock
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event_name == 'workflow_call' && 'update_flake_lock_action' || github.head_ref }}
-      - name: Install Determinate Nix
-        uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
-        with:
-          diagnostic-endpoint: ""
-      - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
-        with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      - name: Create update pull request token
+      - name: "Generate GitHub App Token"
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.FLAKE_UPDATE_CLIENT_ID }}
-          private-key: ${{ secrets.FLAKE_UPDATE_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.CFG_HELPER_CLIENT_ID }}
+          private-key: ${{ secrets.CFG_HELPER_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-issues: write
           permission-pull-requests: write
+
+      - name: "Resolve Bot Identity"
+        id: bot-user
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          bot_name="${APP_SLUG}[bot]"
+          bot_id="$(gh api "users/${bot_name}" --jq '.id')"
+          echo "name=${bot_name}" >> "$GITHUB_OUTPUT"
+          echo "email=${bot_id}+${bot_name}@https://github.com" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          ref: ${{ github.event_name == 'workflow_call' && 'update_flake_lock_action' || github.head_ref }}
+
+      - name: "Setup Nix & SSH"
+        uses: ./.github/actions/setup-nix-env
+        with:
+          free-disk-space: "false"
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
       - name: Update flake.lock
         uses: DeterminateSystems/update-flake-lock@da03c0f078bc4b2c37ee4f7e072d34bf8f188bb3 # v29
         with:
           token: ${{ steps.app-token.outputs.token }}
+          git-author-name: ${{ steps.bot-user.outputs.name }}
+          git-author-email: ${{ steps.bot-user.outputs.email }}
+          git-committer-name: ${{ steps.bot-user.outputs.name }}
+          git-committer-email: ${{ steps.bot-user.outputs.email }}
           pr-title: "Update Nix flake inputs"
-          pr-body: |
-            Automated changes by the [update-flake-lock](https://github.com/DeterminateSystems/update-flake-lock) GitHub Action.
-
-            ```
-            {{ env.GIT_COMMIT_MESSAGE }}
-            ```
-
-            GitHub Actions CI checks run automatically for this pull request.
           pr-labels: |
             dependencies
             automated
