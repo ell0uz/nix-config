@@ -13,6 +13,5 @@
           finegrained = true;
         };
       };
-      nixpkgs.config.cudaSupport = lib.mkDefault true;
     };
 }
