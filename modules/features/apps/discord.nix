@@ -41,7 +41,7 @@
               no-telemetry.enable = true;
               quick-delete.enable = true;
               platform-indicators.enable = true;
-              permission-viewer.enable = true;
+              permissions-viewer.enable = true;
               relationship-notifier.enable = true;
               scroll-speed-fix.enable = true;
               show-me-your-name.enable = true;
