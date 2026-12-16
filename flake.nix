@@ -5,7 +5,7 @@
     substituters = [
       "https://cache.nixos.org?priority=40"
       # Seems like local uzbekistan mirror is unreliable for speeds
-      "https://cache.xinux.uz?priority=100"
+      "https://cache.xinux.uz?priority=10"
       "https://ell-nixos-config.cachix.org?priority=41"
       "https://nix-community.cachix.org?priority=50"
       "https://numtide.cachix.org?priority=50"
@@ -170,6 +170,19 @@
     wrappers = {
       url = "github:nix-community/nix-wrapper-modules";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    ###############
+    # nixcord
+    nixcord = {
+      url = "github:4evy/nixcord";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        nixpkgs-packages.follows = "nixpkgs";
+        nixpkgs-ci.follows = "nixpkgs";
+        home-manager.follows = "home-manager";
+        treefmt-nix.follows = "treefmt-nix";
+      };
     };
   };
 
