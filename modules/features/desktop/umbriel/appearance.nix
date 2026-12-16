@@ -14,7 +14,7 @@
         passes = 2;
         radius = 5;
         # TODO: Try different noise values
-        noise = 0.4;
+        noise = 0.2;
         brightness = 0.9;
         saturation = 1.1;
       };
