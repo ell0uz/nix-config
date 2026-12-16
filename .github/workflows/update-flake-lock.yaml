@@ -1,5 +1,4 @@
 name: "Flake.lock: update Nix dependencies"
-
 on:
   workflow_dispatch:
   workflow_call:
@@ -8,10 +7,8 @@ on:
     paths: ["flake.nix"]
   schedule:
     - cron: "0 0 * * 0"
-
 permissions:
   contents: read
-
 jobs:
   update-lock:
     if: vars.CFG_HELPER_CLIENT_ID != ''
@@ -27,7 +24,6 @@ jobs:
           permission-contents: write
           permission-issues: write
           permission-pull-requests: write
-
       - name: "Resolve Bot Identity"
         id: bot-user
         shell: bash
@@ -39,19 +35,16 @@ jobs:
           bot_id="$(gh api "users/${bot_name}" --jq '.id')"
           echo "name=${bot_name}" >> "$GITHUB_OUTPUT"
           echo "email=${bot_id}+${bot_name}@https://github.com" >> "$GITHUB_OUTPUT"
-
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           token: ${{ steps.app-token.outputs.token }}
           ref: ${{ github.event_name == 'workflow_call' && 'update_flake_lock_action' || github.head_ref }}
-
       - name: "Setup Nix & SSH"
         uses: ./.github/actions/setup-nix-env
         with:
           free-disk-space: "false"
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-
       - name: Update flake.lock
         uses: DeterminateSystems/update-flake-lock@da03c0f078bc4b2c37ee4f7e072d34bf8f188bb3 # v29
         with:

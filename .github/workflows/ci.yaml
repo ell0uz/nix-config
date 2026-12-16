@@ -1,13 +1,10 @@
 name: Check, Format & Build Flake
-
 env:
   NIX_EXTRA_CONF: |
     accept-flake-config = true
-
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
-
 on:
   push:
     branches:
@@ -15,10 +12,8 @@ on:
       - update_flake_lock_action
   workflow_dispatch:
   workflow_call:
-
 permissions:
   contents: read
-
 jobs:
   check-and-format:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch'
@@ -37,7 +32,6 @@ jobs:
           private-key: ${{ secrets.CFG_HELPER_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-workflows: write
-
       - name: "Resolve Bot Identity"
         id: bot-user
         if: steps.app-token.outputs.token != ''
@@ -50,11 +44,9 @@ jobs:
           bot_id="$(gh api "users/${bot_name}" --jq '.id')"
           echo "name=${bot_name}" >> "$GITHUB_OUTPUT"
           echo "email=${bot_id}+${bot_name}@https://github.com" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           token: ${{ steps.app-token.outputs.token || github.token }}
-
       - name: "Setup Nix & Cachix"
         id: setup
         uses: ./.github/actions/setup-nix-env
@@ -63,7 +55,6 @@ jobs:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
           extra-conf: ${{ env.NIX_EXTRA_CONF }}
-
       - name: "Auto-Format & Run Flake Checks ❄️"
         shell: bash
         env:
@@ -80,7 +71,6 @@ jobs:
 
           # Runs flake checks (evaluations, devShells, packages, etc.)
           nix flake check "${flake_args[@]}" --show-trace --accept-flake-config
-
       - name: "Commit Formatted Files"
         if: steps.bot-user.outputs.email != ''
         uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6
@@ -89,8 +79,6 @@ jobs:
           commit_user_name: ${{ steps.bot-user.outputs.name }}
           commit_user_email: ${{ steps.bot-user.outputs.email }}
           commit_author: "${{ steps.bot-user.outputs.name }} <${{ steps.bot-user.outputs.email }}>"
-
-
   build:
     needs: check-and-format
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch'
@@ -101,7 +89,6 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
       - name: "Setup Nix & Cachix"
         id: setup
         uses: ./.github/actions/setup-nix-env
@@ -110,7 +97,6 @@ jobs:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
           extra-conf: ${{ env.NIX_EXTRA_CONF }}
-
       - name: "Build & Push HydraJobs to Cachix ❄️"
         shell: bash
         env:

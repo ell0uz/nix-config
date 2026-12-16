@@ -1,6 +1,5 @@
 name: Setup Nix Environment
 description: Installs Determinate Nix, configures Cachix, and loads private flake inputs
-
 inputs:
   cachix-cache:
     description: Cachix cache name
@@ -16,7 +15,6 @@ inputs:
     required: false
     default: |
       accept-flake-config = true
-
 outputs:
   cachix-enabled:
     description: Whether Cachix is configured
@@ -24,19 +22,16 @@ outputs:
   inputs-available:
     description: Whether private flake inputs are available
     value: ${{ steps.inputs.outputs.available }}
-
 runs:
   using: composite
   steps:
     - if: inputs.free-disk-space == 'true'
       uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
-
     - name: "Install Nix ❄️"
       uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
       with:
         diagnostic-endpoint: ""
         extra-conf: ${{ inputs.extra-conf }}
-
     - name: "Detect Cachix"
       id: cachix
       shell: bash
@@ -49,14 +44,12 @@ runs:
         else
           echo "::notice::CACHIX_CACHE variable or CACHIX_AUTH_TOKEN secret is not set; skipping Cachix"
         fi
-
     - name: "Setup Cachix"
       if: steps.cachix.outputs.enabled == 'true'
       uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
       with:
         name: ${{ inputs.cachix-cache }}
         authToken: ${{ inputs.cachix-auth-token }}
-
     - name: "Load private flake inputs"
       id: inputs
       shell: bash
@@ -72,7 +65,6 @@ runs:
           echo "available=false" >> "$GITHUB_OUTPUT"
           echo "::notice::SSH_PRIVATE_KEY is not set; using placeholder secrets"
         fi
-
     - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
       if: steps.inputs.outputs.available == 'true'
       with:
