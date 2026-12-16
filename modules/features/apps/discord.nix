@@ -26,7 +26,7 @@
               desktop-themes.enable = true;
               disable-call-idle.enable = true;
               fakenitro.enable = true;
-              favourite-anything.enable = true;
+              favorite-anything.enable = true;
               fix-embeds.enable = true;
               font-changer.enable = true;
               global-badges.enable = true;
