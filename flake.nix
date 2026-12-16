@@ -78,7 +78,10 @@
     # nur
     nur = {
       url = "github:nix-community/nur";
-      inputs.flake-parts.follows = "flake-parts";
+      inputs = {
+        flake-parts.follows = "flake-parts";
+        nixpkgs.follows = "nixpkgs";
+      };
     };
 
     ###############
