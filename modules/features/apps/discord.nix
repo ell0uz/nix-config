@@ -21,7 +21,6 @@
               enable = true;
               config.plugins = {
                 call-timer.enable = true;
-                ctrl-enter-send.enable = true;
                 anonymise-file-names.enable = true;
                 bigger-stream-preview.enable = true;
                 blur-nsfw.enable = true;
