@@ -63,12 +63,15 @@
             };
           };
           settings = {
-            "browser.toolbars.bookmarks.visibility" = "never";
-            "webgl.disabled" = false;
-            "middlemouse.paste" = false;
-            "general.autoScroll" = true;
-            "privacy.resistFingerprinting" = false;
-            "security.OCSP.require" = false;
+            browser = {
+              toolbars.bookmarks.visibility = "never";
+              uidensity = 1;
+            };
+            webgl.disabled = false;
+            middlemouse.paste = false;
+            general.autoScroll = true;
+            privacy.resistFingerprinting = false;
+            security.OCSP.require = false;
           };
         };
       };
