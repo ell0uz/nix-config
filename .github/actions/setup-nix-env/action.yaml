@@ -1,0 +1,78 @@
+name: Setup Nix Environment
+description: Installs Determinate Nix, configures Cachix, and loads private flake inputs
+
+inputs:
+  cachix-cache:
+    description: Cachix cache name
+    required: false
+  cachix-auth-token:
+    description: Cachix auth token
+    required: false
+  ssh-private-key:
+    description: SSH private key for private flake inputs
+    required: false
+  extra-conf:
+    description: Extra nix.conf settings
+    required: false
+    default: |
+      accept-flake-config = true
+
+outputs:
+  cachix-enabled:
+    description: Whether Cachix is configured
+    value: ${{ steps.cachix.outputs.enabled }}
+  inputs-available:
+    description: Whether private flake inputs are available
+    value: ${{ steps.inputs.outputs.available }}
+
+runs:
+  using: composite
+  steps:
+    - uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
+
+    - name: "Install Nix ❄️"
+      uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
+      with:
+        diagnostic-endpoint: ""
+        extra-conf: ${{ inputs.extra-conf }}
+
+    - name: "Detect Cachix"
+      id: cachix
+      shell: bash
+      env:
+        CACHIX_AUTH_TOKEN: ${{ inputs.cachix-auth-token }}
+        CACHIX_CACHE: ${{ inputs.cachix-cache }}
+      run: |
+        if [ -n "$CACHIX_AUTH_TOKEN" ] && [ -n "$CACHIX_CACHE" ]; then
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::notice::CACHIX_CACHE variable or CACHIX_AUTH_TOKEN secret is not set; skipping Cachix"
+        fi
+
+    - name: "Setup Cachix"
+      if: steps.cachix.outputs.enabled == 'true'
+      uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
+      with:
+        name: ${{ inputs.cachix-cache }}
+        authToken: ${{ inputs.cachix-auth-token }}
+
+    - name: "Load private flake inputs"
+      id: inputs
+      shell: bash
+      env:
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
+      run: |
+        set -euo pipefail
+        if [ -n "$SSH_PRIVATE_KEY" ]; then
+          echo "available=true" >> "$GITHUB_OUTPUT"
+        else
+          mkdir -p "$RUNNER_TEMP/nix-secrets"
+          printf '# CI placeholder; not a secret\n' > "$RUNNER_TEMP/nix-secrets/secrets.yaml"
+          echo "available=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::SSH_PRIVATE_KEY is not set; using placeholder secrets"
+        fi
+
+    - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
+      if: steps.inputs.outputs.available == 'true'
+      with:
+        ssh-private-key: ${{ inputs.ssh-private-key }}
