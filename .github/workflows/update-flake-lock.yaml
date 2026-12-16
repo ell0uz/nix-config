@@ -13,7 +13,7 @@ jobs:
   update-lock:
     if: vars.CFG_HELPER_CLIENT_ID != ''
     name: Update flake.lock
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: "Generate GitHub App Token"
         id: app-token
