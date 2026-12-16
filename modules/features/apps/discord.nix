@@ -12,6 +12,12 @@
       ];
 
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
+        home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
+          directories = [
+            ".local/share/discord-phoenix"
+          ];
+        };
+
         programs.nixcord = {
           enable = true;
           discord.enable = false;
