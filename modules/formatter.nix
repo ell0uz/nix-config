@@ -10,6 +10,8 @@
       # markdown
       rumdl-check.enable = true;
       rumdl-format.enable = true;
+      # github actions
+      actionlint.enable = true;
       # yaml
       yamlfmt.enable = true;
       # shell
