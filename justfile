@@ -23,6 +23,10 @@ test:
 eval-host host:
     nix eval ".#nixosConfigurations.{{ host }}.config.system.build.toplevel.drvPath" --raw --show-trace
 
+[group('nix")]
+eval what=".#hydraJobs":
+    nix eval "{{ what }}" --raw --show-trace
+
 # Interactive Gum helpers for this flake; available from `nix develop` or `nix run`.
 [group('interactive')]
 toolkit:
@@ -52,6 +56,29 @@ toolkit-status:
 [group('nix')]
 build-host host:
     nix build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" --no-link --print-build-logs
+
+[group('nix')]
+build what=".#hydraJobs *args"
+    NIX_CONFIG="accept-flake-config = true" \
+    nix run --inputs-from . nixpkgs#nix-fast-build -- \
+        --flake {{ what }} \
+        --no-nom \
+        --no-fold \
+        --fail-fast \
+        --skip-cached \
+        {{args}}
+
+build-push cache="ell-nixos-config" what=".hydraJobs":
+    NIX_CONFIG="accept-flake-config = true" \
+    nix run --inputs-from . nixpkgs#nix-fast-build -- \
+        --flake {{ what }} \
+        --no-nom \
+        --no-fold \
+        --fail-fast \
+        --skip-cached \
+        --push-build-closure \
+        --cachix-cache {{cache}} \
+        {{args}}
 
 # Update all the flake inputs
 [group('nix')]
