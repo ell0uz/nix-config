@@ -2,7 +2,6 @@
 set -euo pipefail
 
 SYSFS_DIR="/sys/devices/platform/aorus_laptop"
-DEFAULTS_FILE="/etc/aorus-fan/defaults.env"
 CONFIG_DIR="/etc/aorus-fan"
 CONFIG_FILE="${CONFIG_DIR}/config.env"
 STATE_DIR="/run/aorus-fan"
@@ -13,10 +12,6 @@ HOTKEY_CUSTOM_SPEED=229
 QUIET_THERMAL_TARGET=1
 
 load_config() {
-  if [[ -f "$DEFAULTS_FILE" ]]; then
-    # shellcheck source=/dev/null
-    source "$DEFAULTS_FILE"
-  fi
   if [[ -f "$CONFIG_FILE" ]]; then
     # shellcheck source=/dev/null
     source "$CONFIG_FILE"
