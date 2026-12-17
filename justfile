@@ -76,7 +76,6 @@ build-push cache="ell-nixos-config" what=".hydraJobs":
         --no-fold \
         --fail-fast \
         --skip-cached \
-        --push-build-closure \
         --cachix-cache {{cache}} \
         {{args}}
 

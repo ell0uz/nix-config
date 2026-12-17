@@ -120,5 +120,4 @@ jobs:
             --no-nom \
             --fail-fast \
             --no-fold \
-            --push-build-closure \
             "${extra_args[@]}"
