@@ -67,7 +67,7 @@ jobs:
           fi
 
           # Modifies files in-place without failing on unformatted code
-          nix fmt "${flake_args[@]}" --show-trace --accept-flake-config
+          nix fmt "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file
 
           # Runs flake checks (evaluations, devShells, packages, etc.)
           nix flake check "${flake_args[@]}" --show-trace --accept-flake-config
