@@ -314,8 +314,9 @@
             # PREF: disable passkeys
             "security.webauth.webauthn" = false;
 
-            # PREF: enforce DNS-over-HTTPS (DoH)
-            "network.trr.mode" = 2;
+            # PREF: use default DNS-over-HTTPS (DoH)
+            # TODO: Set up system-level DNS resolver and/or use DPI Bypasser if possible
+            "network.trr.mode" = 0;
             "network.trr.max-fails" = 5;
 
             # PREF: hide site shortcut thumbnails on New Tab page
@@ -342,6 +343,9 @@
             # restrict dynamic storage access
             "privacy.restrict3rdpartystorage.heuristic.navigation" = false;
             "privacy.restrict3rdpartystorage.heuristic.opened_window_after_interaction" = false;
+
+            # Disable buggy Encrypted Client Hello from firefox
+            # "network.dns.echconfig.enabled" = false;
 
             #***************************************************************************
             # END: BETTERFOX                                                           *
