@@ -264,21 +264,23 @@
             # visit https://github.com/yokoffing/Betterfox/blob/main/Smoothfox.js
             # Enter your scrolling overrides below this line:
 
-            /****************************************************************************************
-             * OPTION: ZEN SMOOTH SCROLLING                                                         *
-            ****************************************************************************************/
+            /**
+              **************************************************************************************
+               * OPTION: ZEN SMOOTH SCROLLING                                                         *
+              ***************************************************************************************
+            */
             # recommended for 120hz+ displays
-             "general.smoothScroll.msdPhysics.enabled" = true;
-             "general.smoothScroll.currentVelocityWeighting" = "0.15";
-             "general.smoothScroll.stopDecelerationWeighting" = "0.6";
-             "mousewheel.min_line_scroll_amount" = 10;
-             "general.smoothScroll.mouseWheel.durationMinMS" = 80;
-             "general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS" = 12;
-             "general.smoothScroll.msdPhysics.motionBeginSpringConstant" = 600;
-             "general.smoothScroll.msdPhysics.regularSpringConstant" = 650;
-             "general.smoothScroll.msdPhysics.slowdownMinDeltaMS" = 25;
-             "general.smoothScroll.msdPhysics.slowdownSpringConstant" = 250;
-             "mousewheel.default.delta_multiplier_y" = 200;
+            "general.smoothScroll.msdPhysics.enabled" = true;
+            "general.smoothScroll.currentVelocityWeighting" = "0.15";
+            "general.smoothScroll.stopDecelerationWeighting" = "0.6";
+            "mousewheel.min_line_scroll_amount" = 10;
+            "general.smoothScroll.mouseWheel.durationMinMS" = 80;
+            "general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS" = 12;
+            "general.smoothScroll.msdPhysics.motionBeginSpringConstant" = 600;
+            "general.smoothScroll.msdPhysics.regularSpringConstant" = 650;
+            "general.smoothScroll.msdPhysics.slowdownMinDeltaMS" = 25;
+            "general.smoothScroll.msdPhysics.slowdownSpringConstant" = 250;
+            "mousewheel.default.delta_multiplier_y" = 200;
 
             #***************************************************************************
             # START: MY OVERRIDES                                                      *
