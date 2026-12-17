@@ -132,17 +132,11 @@
 
     ###############
     # noctalia
-    noctalia = {
-      url = "github:noctalia-dev/noctalia/cachix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    noctalia.url = "github:noctalia-dev/noctalia/cachix";
 
     ###############
     # umbriel
-    umbriel = {
-      url = "github:noctalia-dev/umbriel/cachix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    umbriel.url = "github:noctalia-dev/umbriel/cachix";
 
     ###############
     # impermanence
@@ -164,10 +158,7 @@
 
     ##############
     # ayugram-desktop
-    ayugram-desktop = {
-      url = "github:ndfined-crp/ayugram-desktop";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    ayugram-desktop.url = "github:ndfined-crp/ayugram-desktop";
 
     ###############
     # wrappers
