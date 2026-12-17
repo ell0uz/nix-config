@@ -118,4 +118,6 @@ jobs:
           nix run --inputs-from . nixpkgs#nix-fast-build -- \
             --flake .#hydraJobs \
             --no-nom \
+            --fail-fast \
+            --no-fold \
             "${extra_args[@]}"
