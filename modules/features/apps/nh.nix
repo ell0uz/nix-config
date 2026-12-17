@@ -21,6 +21,7 @@ in
       ];
 
       wrappers.nh = {
+        enable = true;
         flake = "/home/${osConfig.dendrix.userName}/nix-config";
         ask = true;
         rom = true;
