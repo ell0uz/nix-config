@@ -1,4 +1,6 @@
 { config, ... }:
+let flakeConfig = config;
+in 
 {
   flake.wrappers.btop =
     {
@@ -16,7 +18,7 @@
 
   flake.modules.homeManager.btop = {
     imports = [
-      config.flake.wrappers.btop.install
+      flakeConfig.flake.wrappers.btop.install
     ];
 
     wrappers.btop.enable = true;

@@ -1,10 +1,29 @@
+{ config, ... }:
+let
+  flakeConfig = config;
+in
 {
+  flake.wrappers.nh =
+    {
+      wlib,
+      ...
+    }:
+    {
+      imports = [ wlib.wrapperModules.nh ];
+      # flake and ask can also be passed via wrappers.nh.* in the Home Manager module below
+    };
+
   flake.modules.homeManager.nh =
     { osConfig, lib, ... }:
     {
-      programs.nh = {
-        enable = true;
+      imports = [
+        flakeConfig.flake.wrappers.nh.install
+      ];
+
+      wrappers.nh = {
         flake = "/home/${osConfig.dendrix.userName}/nix-config";
+        ask = true;
+        rom = true;
       };
 
       home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {

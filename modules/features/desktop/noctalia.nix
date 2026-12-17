@@ -1,4 +1,7 @@
-{ inputs, self, ... }:
+{ config, inputs, ... }:
+let
+  flakeConfig = config;
+in
 {
   flake.wrappers.noctalia =
     { pkgs, wlib, ... }:
@@ -17,19 +20,22 @@
     {
       osConfig,
       lib,
-      pkgs,
       ...
     }:
-    lib.mkIf (!osConfig.dendrix.isWSL) {
-      home.packages = [
-        self.packages.${pkgs.stdenv.hostPlatform.system}.noctalia
+    {
+      imports = [
+        flakeConfig.flake.wrappers.noctalia.install
       ];
 
-      home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
-        directories = [
-          ".local/state/noctalia"
-          ".cache/noctalia"
-        ];
+      config = lib.mkIf (!osConfig.dendrix.isWSL) {
+        wrappers.noctalia.enable = true;
+
+        home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
+          directories = [
+            ".local/state/noctalia"
+            ".cache/noctalia"
+          ];
+        };
       };
     };
 }
