@@ -6,7 +6,7 @@ This repository imports `inputs.wrappers.flakeModules.wrappers` in [`modules/wra
 - `self.wrapperModules.<name>` — an importable wrapper module form
 - `config.flake.wrappers.<name>.install` — an install module for NixOS or Home Manager when a host needs per-machine overrides
 
-Use wrappers when you want a self-contained binary with its config baked in (so `nix run .#kitty`, SDDM sessions, or cross-tool calls via `lib.getExe'` work without relying on `$PATH` or Home Manager dotfiles). Keep standard Home Manager or NixOS modules when you need systemd services, OS integration, or host-wide daemons.
+Use wrappers when you want a self-contained binary with its config or runtime dependencies baked in (so `nix run .#kitty`, SDDM sessions, or cross-tool calls via `lib.getExe'` work without relying on `$PATH` or Home Manager dotfiles). Keep standard Home Manager or NixOS modules when you need systemd services, kernel modules, OS integration, host-wide daemons, or tools that manage mutable runtime state in `/etc` rather than store-baked wrapper flags.
 
 ---
 
@@ -59,7 +59,7 @@ in
 
 When an application does not have a pre-built `wlib.wrapperModules.<name>` module—or you want your own custom options—import `wlib.modules.default` and use `constructFiles`, `env`, and `flags`.
 
-For example, wrapping `jjui` with a custom `config.toml` generated in the Nix store and passed via `--config` (or an env var):
+For example, wrapping `jjui` with a custom `config.toml` generated in the Nix store and passed via an environment variable:
 
 ```nix
 # modules/features/dev/jjui.nix
