@@ -4,7 +4,7 @@
       input.keyboard.numlock_toggle = true;
       # https://docs.noctalia.dev/umbriel/layout
       layout = {
-        mode = "scrolling"; # "scrolling", "dwindle", "master", or "stacking".
+        mode = "dwindle"; # "scrolling", "dwindle", "master", or "stacking".
         extent_presets = [
           0.333
           0.5
