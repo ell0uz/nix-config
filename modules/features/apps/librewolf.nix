@@ -102,7 +102,7 @@
             # SECTION: SECUREFOX                                                       *
             #***************************************************************************
             # TRACKING PROTECTION
-            "browser.contentblocking.category" = "strict";
+            "browser.contentblocking.category" = "standard";
             "browser.download.start_downloads_in_tmp_dir" = true;
             "browser.uitour.enabled" = false;
             "privacy.globalprivacycontrol.enabled" = true;
@@ -138,7 +138,7 @@
             "browser.urlbar.trimHttps" = true;
             "browser.urlbar.untrimOnUserInteraction.featureGate" = true;
             "browser.search.separatePrivateDefault.ui.enabled" = true;
-            "browser.search.suggest.enabled" = false;
+            "browser.search.suggest.enabled" = true;
             "browser.urlbar.quicksuggest.enabled" = false;
             "browser.urlbar.groupLabels.enabled" = false;
             "browser.formfill.enable" = false;
@@ -167,8 +167,8 @@
             "browser.safebrowsing.downloads.remote.enabled" = false;
 
             # MOZILLA
-            "permissions.default.desktop-notification" = 2;
-            "permissions.default.geo" = 2;
+            "permissions.default.desktop-notification" = 0;
+            "permissions.default.geo" = 0;
             "geo.provider.network.url" = "https://beacondb.net/v1/geolocate";
             "browser.search.update" = false;
             "permissions.manager.defaultsUrl" = "";
@@ -264,12 +264,29 @@
             # visit https://github.com/yokoffing/Betterfox/blob/main/Smoothfox.js
             # Enter your scrolling overrides below this line:
 
+            /****************************************************************************************
+             * OPTION: ZEN SMOOTH SCROLLING                                                         *
+            ****************************************************************************************/
+            # recommended for 120hz+ displays
+             "general.smoothScroll.msdPhysics.enabled" = true;
+             "general.smoothScroll.currentVelocityWeighting" = "0.15";
+             "general.smoothScroll.stopDecelerationWeighting" = "0.6";
+             "mousewheel.min_line_scroll_amount" = 10;
+             "general.smoothScroll.mouseWheel.durationMinMS" = 80;
+             "general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS" = 12;
+             "general.smoothScroll.msdPhysics.motionBeginSpringConstant" = 600;
+             "general.smoothScroll.msdPhysics.regularSpringConstant" = 650;
+             "general.smoothScroll.msdPhysics.slowdownMinDeltaMS" = 25;
+             "general.smoothScroll.msdPhysics.slowdownSpringConstant" = 250;
+             "mousewheel.default.delta_multiplier_y" = 200;
+
             #***************************************************************************
             # START: MY OVERRIDES                                                      *
             #***************************************************************************
             # visit https://github.com/yokoffing/Betterfox/wiki/Common-Overrides
             # visit https://github.com/yokoffing/Betterfox/wiki/Optional-Hardening
             # Enter your personal overrides below this line:
+
             "browser.toolbars.bookmarks.visibility" = "never";
             "browser.uidensity" = 1;
             "webgl.disabled" = false;
@@ -277,6 +294,48 @@
             "general.autoScroll" = true;
             "privacy.resistFingerprinting" = false;
             "security.OCSP.require" = false;
+
+            # PREF: enable container tabs
+            "privacy.userContext.enabled" = true;
+
+            # PREF: disable Firefox Sync
+            "identity.fxaccounts.enable" = false;
+            # PREF: disable the Firefox View tour from popping up
+            "browser.firefox-view.feature-tour" = "{\"screen\":\"\",\"complete\":true}";
+            # PREF: disable login manager
+            "signon.rememberSignons" = false;
+
+            # PREF: disable address and credit card manager
+            "extensions.formautofill.addresses.enabled" = false;
+            "extensions.formautofill.creditCards.enabled" = false;
+
+            # PREF: disable passkeys
+            "security.webauth.webauthn" = false;
+
+            # PREF: enforce DNS-over-HTTPS (DoH)
+            "network.trr.mode" = 2;
+            "network.trr.max-fails" = 5;
+
+            # PREF: hide site shortcut thumbnails on New Tab page
+            "browser.newtabpage.activity-stream.feeds.topsites" = false;
+
+            # PREF: hide weather on New Tab page
+            "browser.newtabpage.activity-stream.showWeather" = false;
+
+            # PREF: hide dropdown suggestions when clicking on the address bar
+            "browser.urlbar.suggest.topsites" = false;
+
+            # PREF: display the installation prompt for all extensions
+            "extensions.postDownloadThirdPartyPrompt" = false;
+
+            # PREF: enforce certificate pinning
+            # [ERROR] MOZILLA_PKIX_ERROR_KEY_PINNING_FAILURE
+            # 1 = allow user MiTM (such as your antivirus) (default)
+            # 2 = strict
+            "security.cert_pinning.enforcement_level" = 2;
+
+            # PREF: disable service workers in Private Browsing windows
+            "dom.serviceWorkers.privateBrowsing.enabled" = false;
 
             #***************************************************************************
             # END: BETTERFOX                                                           *
