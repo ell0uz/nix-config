@@ -1,6 +1,7 @@
 { config, ... }:
-let flakeConfig = config;
-in 
+let
+  flakeConfig = config;
+in
 {
   flake.wrappers.btop =
     {
