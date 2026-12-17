@@ -25,8 +25,6 @@ in
 
       shellAliases = {
         clear = clearSeq;
-        ls = ''if test "$TERM" != "linux"; ${ezaBin} --icons=auto $argv; else; command ls $argv; end'';
-        ssh = ''if test "$TERM" = "xterm-kitty"; kitten ssh $argv; else; command ssh $argv; end'';
       };
 
       configFile.content =
@@ -57,6 +55,22 @@ in
               ${starshipBin} init fish | source
               if functions -q enable_transience
                 enable_transience
+              end
+            end
+
+            function ls --wraps=eza --description="List contents with eza or ls fallback"
+              if test "$TERM" != "linux"
+                ${ezaBin} --icons=auto $argv
+              else
+                command ls $argv
+              end
+            end
+
+            function ssh --wraps=ssh --description="Use kitten ssh in Kitty"
+              if test "$TERM" = "xterm-kitty"
+                kitten ssh $argv
+              else
+                command ssh $argv
               end
             end
           end
