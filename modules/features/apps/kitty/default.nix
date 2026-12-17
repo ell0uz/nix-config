@@ -13,6 +13,7 @@ in
     let
       wrappedFishPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish;
       wrappedFish = lib.getExe' wrappedFishPkg "fish";
+      kittenBin = lib.getExe' pkgs.kitty "kitten";
 
       fontsConf = pkgs.makeFontsConf {
         fontDirectories = [
@@ -53,12 +54,14 @@ in
         shell = wrappedFish;
       };
 
+      extraPackages = [ pkgs.kitty ];
+
       keybindings = {
         "ctrl+c" = "copy_or_interrupt";
         "ctrl+f" =
-          "launch --location=hsplit --allow-remote-control kitty +kitten ${kittySearch}/search.py @active-kitty-window-id";
+          "launch --location=hsplit --allow-remote-control ${kittenBin} ${kittySearch}/search.py @active-kitty-window-id";
         "kitty_mod+f" =
-          "launch --location=hsplit --allow-remote-control kitty +kitten ${kittySearch}/search.py @active-kitty-window-id";
+          "launch --location=hsplit --allow-remote-control ${kittenBin} ${kittySearch}/search.py @active-kitty-window-id";
         "page_up" = "scroll_page_up";
         "page_down" = "scroll_page_down";
         "ctrl+plus" = "change_font_size all +1";
