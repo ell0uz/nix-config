@@ -80,7 +80,6 @@ build-push cache="ell-nixos-config" what=".#hydraJobs" *args:
         --cachix-cache {{ cache }} \
         {{ args }}
 
-
 # Update all the flake inputs
 [group('nix')]
 up:
