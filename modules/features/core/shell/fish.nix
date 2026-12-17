@@ -14,41 +14,59 @@ in
     let
       starshipPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.starship;
       starshipBin = lib.getExe' starshipPkg "starship";
+      ezaBin = lib.getExe pkgs.eza;
+      nixYourShellBin = lib.getExe pkgs.nix-your-shell;
     in
     {
       imports = [ wlib.wrapperModules.fish ];
 
+      # Keep normal config/completion discovery active alongside --init-command
+      flags."--no-config" = false;
+
       shellAliases = {
         clear = clearSeq;
+        ls = ''if test "$TERM" != "linux"; ${ezaBin} --icons=auto $argv; else; command ls $argv; end'';
+        ssh = ''if test "$TERM" = "xterm-kitty"; kitten ssh $argv; else; command ssh $argv; end'';
       };
 
-      configFile.content = ''
-        if status is-interactive
-          set fish_greeting
+      configFile.content =
+        # fish
+        ''
+          if status is-interactive
+            set fish_greeting
 
-          function starship_transient_prompt_func
-            ${starshipBin} module character
-          end
-
-          if test "$TERM" != "linux"
-            ${starshipBin} init fish | source
-            if functions -q enable_transience
-              enable_transience
+            # Ensure NixOS system and user profile completions are discovered
+            for dir in /run/current-system/sw/share/fish/vendor_completions.d /etc/profiles/per-user/$USER/share/fish/vendor_completions.d
+              if test -d "$dir"; and not contains -- "$dir" $fish_complete_path
+                set -ga fish_complete_path "$dir"
+              end
             end
-            alias ls 'eza --icons=auto'
-          end
 
-          if test "$TERM" = "xterm-kitty"
-            alias ssh 'kitten ssh'
+            ${nixYourShellBin} fish | source
+
+            # TODO: Install zoxide and remove this todo if done
+            if type -q zoxide
+              zoxide init fish | source
+            end
+
+            function starship_transient_prompt_func
+              ${starshipBin} module character
+            end
+
+            if test "$TERM" != "linux"
+              ${starshipBin} init fish | source
+              if functions -q enable_transience
+                enable_transience
+              end
+            end
           end
-        end
-      '';
+        '';
     };
 
   flake.modules.nixos.fish =
     { pkgs, ... }:
     {
-      # Required so users.users.<name>.shell assertions and /etc/shells accept fish
+      # Registers fish in /etc/shells and generates system_fish-completions
       programs.fish.enable = true;
 
       environment.systemPackages = with pkgs; [
@@ -72,6 +90,7 @@ in
 
       home.packages = with pkgs; [
         eza
+        nix-your-shell
       ];
 
       home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {

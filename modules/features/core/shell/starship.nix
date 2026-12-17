@@ -1,6 +1,13 @@
 { config, ... }:
 let
   flakeConfig = config;
+  starship = {
+    imports = [
+      flakeConfig.flake.wrappers.starship.install
+    ];
+
+    wrappers.starship.enable = true;
+  };
 in
 {
   flake.wrappers.starship =
@@ -113,21 +120,11 @@ in
       };
     };
 
-  flake.modules.nixos.starship = {
-    imports = [
-      flakeConfig.flake.wrappers.starship.install
-    ];
+  flake.modules.nixos.starship = starship;
 
-    wrappers.starship.enable = true;
-  };
-
-  flake.modules.homeManager.starship =
-    { ... }:
-    {
-      imports = [
-        flakeConfig.flake.wrappers.starship.install
-      ];
-
-      wrappers.starship.enable = true;
+  flake.modules.homeManager.starship = starship // {
+    home.persistence."/persist" = {
+      directories = [ ".cache/starship" ];
     };
+  };
 }
