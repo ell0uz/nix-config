@@ -46,7 +46,7 @@ in
         window_margin_width = 21.75;
         confirm_os_window_close = 0;
         allow_remote_control = "yes";
-        shell = pkgs.fish;
+        shell = "${lib.getExe pkgs.fish}";
       };
 
       keybindings = {
