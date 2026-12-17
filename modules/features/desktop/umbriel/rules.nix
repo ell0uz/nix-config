@@ -9,6 +9,20 @@
         }
         {
           match = {
+            app_id = "^kitty$";
+          };
+          blur = true;
+          opacity = 0.7;
+        }
+        {
+          match = {
+            app_id = "^kitty$";
+            is_focused = true;
+          };
+          opacity = 0.9;
+        }
+        {
+          match = {
             app_id = "^dev.noctalia.Noctalia$";
           };
           default_floating = true;
