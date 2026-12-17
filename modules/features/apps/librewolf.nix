@@ -339,6 +339,10 @@
             # PREF: disable service workers in Private Browsing windows
             "dom.serviceWorkers.privateBrowsing.enabled" = false;
 
+            # restrict dynamic storage access
+            "privacy.restrict3rdpartystorage.heuristic.navigation" = false;
+            "privacy.restrict3rdpartystorage.heuristic.opened_window_after_interaction" = false;
+
             #***************************************************************************
             # END: BETTERFOX                                                           *
             #***************************************************************************
