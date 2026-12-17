@@ -18,7 +18,7 @@ jobs:
   check-and-format:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch'
     name: Flake Check & Format
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       actions: read
       contents: write # Required to push formatting commits back to the branch
@@ -83,7 +83,7 @@ jobs:
     needs: check-and-format
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch'
     name: Build & Cache HydraJobs
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       actions: read
       contents: read
