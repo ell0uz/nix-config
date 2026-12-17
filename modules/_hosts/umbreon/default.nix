@@ -28,8 +28,11 @@
   # After creating /.swapvol/swapfile, obtain the physical offset with:
   #   sudo btrfs inspect-internal map-swapfile -r /.swapvol/swapfile
   boot.resumeDevice = "/dev/mapper/nixos";
-  boot.kernelParams = [ "resume_offset=533760" ];
-
+  boot.kernelParams = [
+    "resume_offset=533760"
+    "i915.enable_guc=2"
+    "i915.enable_psr=1"
+  ];
   hardware.nvidia.prime = {
     offload = {
       enable = true;

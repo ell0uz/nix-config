@@ -28,10 +28,5 @@
 
       # May help if FFmpeg/VAAPI/QSV init fails (esp. on Arc with i915):
       hardware.enableRedistributableFirmware = true;
-      boot.kernelParams = [
-        "i915.enable_guc=3"
-        # Prevent atomic update hangs in Intel Wayland on battery
-        "i915.enable_psr=0"
-      ];
     };
 }
