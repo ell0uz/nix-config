@@ -11,8 +11,6 @@ in
       ...
     }:
     let
-      wrappedFish = lib.getExe' flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish "fish";
-
       fontsConf = pkgs.makeFontsConf {
         fontDirectories = [
           pkgs.nerd-fonts.jetbrains-mono
@@ -48,7 +46,7 @@ in
         window_margin_width = 21.75;
         confirm_os_window_close = 0;
         allow_remote_control = "yes";
-        shell = wrappedFish;
+        shell = pkgs.fish;
       };
 
       keybindings = {
