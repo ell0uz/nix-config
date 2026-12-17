@@ -10,7 +10,8 @@ in
         substituters = [
           "https://cache.nixos.org?priority=40"
           # Seems like local uzbekistan mirror is unreliable for speeds
-          "https://cache.xinux.uz?priority=50"
+          # Farovon bor yo'qol
+          # "https://cache.xinux.uz?priority=50"
           "https://nix-community.cachix.org?priority=50"
           "https://numtide.cachix.org?priority=50"
           "https://devenv.cachix.org?priority=50"
