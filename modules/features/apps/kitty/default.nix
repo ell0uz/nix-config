@@ -54,8 +54,6 @@ in
         shell = wrappedFish;
       };
 
-      extraPackages = [ pkgs.kitty ];
-
       keybindings = {
         "ctrl+c" = "copy_or_interrupt";
         "ctrl+f" =
