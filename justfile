@@ -23,7 +23,7 @@ test:
 eval-host host:
     nix eval ".#nixosConfigurations.{{ host }}.config.system.build.toplevel.drvPath" --raw --show-trace
 
-[group('nix")]
+[group('nix')]
 eval what=".#hydraJobs":
     nix eval "{{ what }}" --raw --show-trace
 
