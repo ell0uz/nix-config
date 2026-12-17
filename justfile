@@ -58,7 +58,7 @@ build-host host:
     nix build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" --no-link --print-build-logs
 
 [group('nix')]
-build what=".#hydraJobs *args"
+build what=".#hydraJobs" *args:
     NIX_CONFIG="accept-flake-config = true" \
     nix run --inputs-from . nixpkgs#nix-fast-build -- \
         --flake {{ what }} \
@@ -66,9 +66,10 @@ build what=".#hydraJobs *args"
         --no-fold \
         --fail-fast \
         --skip-cached \
-        {{args}}
+        {{ args }}
 
-build-push cache="ell-nixos-config" what=".hydraJobs":
+[group('nix')]
+build-push cache="ell-nixos-config" what=".#hydraJobs" *args:
     NIX_CONFIG="accept-flake-config = true" \
     nix run --inputs-from . nixpkgs#nix-fast-build -- \
         --flake {{ what }} \
@@ -76,8 +77,9 @@ build-push cache="ell-nixos-config" what=".hydraJobs":
         --no-fold \
         --fail-fast \
         --skip-cached \
-        --cachix-cache {{cache}} \
-        {{args}}
+        --cachix-cache {{ cache }} \
+        {{ args }}
+
 
 # Update all the flake inputs
 [group('nix')]
