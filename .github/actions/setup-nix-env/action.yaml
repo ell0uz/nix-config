@@ -10,6 +10,10 @@ inputs:
   ssh-private-key:
     description: SSH private key for private flake inputs
     required: false
+  free-disk-space:
+    description: Free up runner disk space before installing Nix
+    required: false
+    default: "false"
   extra-conf:
     description: Extra nix.conf settings
     required: false

@@ -2,6 +2,7 @@ name: Check, Format & Build Flake
 env:
   NIX_EXTRA_CONF: |
     accept-flake-config = true
+    trusted-users = root runner
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -16,12 +17,15 @@ permissions:
   contents: read
 jobs:
   check-and-format:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch'
+    if: >-
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch') && !startsWith(github.event.head_commit.message, 'style: auto-format files with nix fmt')
     name: Flake Check & Format
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     permissions:
       actions: read
-      contents: write # Required to push formatting commits back to the branch
+      contents: write
+    outputs:
+      head-sha: ${{ steps.commit-check.outputs.sha }}
     steps:
       - name: "Generate GitHub App Token"
         id: app-token
@@ -40,11 +44,13 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
+          set -euo pipefail
           bot_name="${APP_SLUG}[bot]"
           bot_id="$(gh api "users/${bot_name}" --jq '.id')"
           echo "name=${bot_name}" >> "$GITHUB_OUTPUT"
-          echo "email=${bot_id}+${bot_name}@https://github.com" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+          echo "email=${bot_id}+${bot_name}@users.noreply.github.com" >> "$GITHUB_OUTPUT"
+      - name: "Checkout Repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           token: ${{ steps.app-token.outputs.token || github.token }}
       - name: "Setup Nix & Cachix"
@@ -62,15 +68,12 @@ jobs:
         run: |
           set -euo pipefail
           flake_args=()
-          if [ "$INPUTS_AVAILABLE" != "true" ]; then
+          if [ "${INPUTS_AVAILABLE:-false}" != "true" ]; then
             flake_args=(--override-input mysecrets "path:$RUNNER_TEMP/nix-secrets")
           fi
 
-          # Modifies files in-place without failing on unformatted code
           nix fmt "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file
-
-          # Runs flake checks (evaluations, devShells, packages, etc.)
-          nix flake check "${flake_args[@]}" --show-trace --accept-flake-config
+          nix flake check "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file
       - name: "Commit Formatted Files"
         if: steps.bot-user.outputs.email != ''
         uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6
@@ -79,16 +82,24 @@ jobs:
           commit_user_name: ${{ steps.bot-user.outputs.name }}
           commit_user_email: ${{ steps.bot-user.outputs.email }}
           commit_author: "${{ steps.bot-user.outputs.name }} <${{ steps.bot-user.outputs.email }}>"
+      - name: "Record Current HEAD SHA"
+        id: commit-check
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   build:
     needs: check-and-format
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch'
     name: Build & Cache HydraJobs
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: "Checkout Repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.check-and-format.outputs.head-sha || github.sha }}
       - name: "Setup Nix & Cachix"
         id: setup
         uses: ./.github/actions/setup-nix-env
@@ -104,20 +115,56 @@ jobs:
           CACHIX_ENABLED: ${{ steps.setup.outputs.cachix-enabled }}
           CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-        run: |
+        run: |-
           set -euo pipefail
 
-          extra_args=()
-          if [ "$INPUTS_AVAILABLE" != "true" ]; then
+          extra_args=(--no-update-lock-file)
+          if [ "${INPUTS_AVAILABLE:-false}" != "true" ]; then
             extra_args+=(--override-input mysecrets "path:$RUNNER_TEMP/nix-secrets")
           fi
-          if [ "$CACHIX_ENABLED" = "true" ]; then
-            extra_args+=(--skip-cached --cachix-cache "$CACHIX_CACHE")
+
+          nix_file="$RUNNER_TEMP/collect-hydra-jobs.nix"
+          cat <<'EOF' > "$nix_file"
+          let
+            collect = prefix: set:
+              builtins.concatLists (
+                builtins.map (name:
+                  let
+                    val = set.${name};
+                    path = if prefix == "" then name else prefix + "." + name;
+                  in
+                  if (val.type or null) == "derivation" then
+                    [ (".#hydraJobs." + path) ]
+                  else if builtins.isAttrs val && !(val ? outPath) then
+                    collect path val
+                  else
+                    []
+                ) (builtins.attrNames set)
+              );
+          in
+          attrs: builtins.concatStringsSep "\n" (collect "" attrs)
+          EOF
+
+          mapfile -t targets < <(
+            nix eval --raw --accept-flake-config "${extra_args[@]}" .#hydraJobs --apply "$(cat "$nix_file")"
+          )
+
+          if [ "${#targets[@]}" -eq 0 ]; then
+            echo "No derivations found in .#hydraJobs"
+            exit 0
           fi
 
-          nix run --inputs-from . nixpkgs#nix-fast-build -- \
-            --flake .#hydraJobs \
-            --no-nom \
-            --fail-fast \
-            --no-fold \
+          echo "Building ${#targets[@]} targets: ${targets[*]}"
+
+          build_cmd=(
+            nix build -L --no-link --accept-flake-config
             "${extra_args[@]}"
+            "${targets[@]}"
+          )
+
+          if [ "${CACHIX_ENABLED:-false}" = "true" ]; then
+            : "${CACHIX_CACHE:?CACHIX_CACHE must be set when CACHIX_ENABLED is true}"
+            cachix watch-exec "$CACHIX_CACHE" -- "${build_cmd[@]}"
+          else
+            "${build_cmd[@]}"
+          fi

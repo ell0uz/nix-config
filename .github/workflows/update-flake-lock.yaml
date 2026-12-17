@@ -13,7 +13,7 @@ jobs:
   update-lock:
     if: vars.CFG_HELPER_CLIENT_ID != ''
     name: Update flake.lock
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     steps:
       - name: "Generate GitHub App Token"
         id: app-token
@@ -34,7 +34,7 @@ jobs:
           bot_name="${APP_SLUG}[bot]"
           bot_id="$(gh api "users/${bot_name}" --jq '.id')"
           echo "name=${bot_name}" >> "$GITHUB_OUTPUT"
-          echo "email=${bot_id}+${bot_name}@https://github.com" >> "$GITHUB_OUTPUT"
+          echo "email=${bot_id}+${bot_name}@users.noreply.github.com" >> "$GITHUB_OUTPUT"
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
