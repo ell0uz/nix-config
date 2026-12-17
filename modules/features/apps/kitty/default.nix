@@ -11,6 +11,9 @@ in
       ...
     }:
     let
+      wrappedFishPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish;
+      wrappedFish = lib.getExe' wrappedFishPkg "fish";
+
       fontsConf = pkgs.makeFontsConf {
         fontDirectories = [
           pkgs.nerd-fonts.jetbrains-mono
@@ -46,7 +49,7 @@ in
         window_margin_width = 21.75;
         confirm_os_window_close = 0;
         allow_remote_control = "yes";
-        shell = "${lib.getExe pkgs.fish}";
+        shell = wrappedFish;
       };
 
       keybindings = {
@@ -74,11 +77,13 @@ in
       lib,
       ...
     }:
-    lib.mkIf (!osConfig.dendrix.isWSL) {
+    {
       imports = [
         flakeConfig.flake.wrappers.kitty.install
       ];
 
-      wrappers.kitty.enable = true;
+      config = lib.mkIf (!osConfig.dendrix.isWSL) {
+        wrappers.kitty.enable = true;
+      };
     };
 }
