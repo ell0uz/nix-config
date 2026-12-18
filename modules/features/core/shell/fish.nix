@@ -82,7 +82,10 @@ in
     { pkgs, ... }:
     {
       # Registers fish in /etc/shells and generates system_fish-completions
-      programs.fish.enable = true;
+      programs.fish = {
+        enable = true;
+        package = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish;
+      };
 
       environment.systemPackages = with pkgs; [
         eza
