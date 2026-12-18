@@ -23,7 +23,7 @@ in
     {
       imports = [ wlib.wrapperModules.foot ];
 
-      environment = {
+      env = {
         FONTCONFIG_FILE = "${fontsConf}";
       };
 
