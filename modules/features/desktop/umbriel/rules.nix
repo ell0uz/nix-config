@@ -33,6 +33,7 @@
             app_id = "^foot$";
             is_focused = true;
           };
+          blur = true;
           opacity = 0.9;
         }
         {

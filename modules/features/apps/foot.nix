@@ -39,6 +39,17 @@ in
           bold-text-in-bright = "no";
         };
 
+        colors-dark = {
+          alpha = 0.9;
+          blur = true;
+        };
+
+        colors-light = {
+          alpha = 0.9;
+          blur = true;
+          # TODO: implemet stylix and stuff
+        };
+
         scrollback = {
           lines = 10000;
         };
