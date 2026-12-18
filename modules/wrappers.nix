@@ -11,6 +11,11 @@
         noctalia = true;
         umbriel = true;
         wlr-which-key = true;
+        kitty = true;
+        foot = true;
+        nh = true;
+        btop = true;
+        jujutsu = true;
       };
     };
 }
