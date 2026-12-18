@@ -48,7 +48,8 @@ in
             end
 
             function starship_transient_prompt_func
-              ${starshipBin} module character
+              set -l last_status $status
+              ${starshipBin} module character --status $last_status
             end
 
             if test "$TERM" != "linux"
