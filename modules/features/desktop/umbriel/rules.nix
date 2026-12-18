@@ -23,6 +23,20 @@
         }
         {
           match = {
+            app_id = "^foot$";
+          };
+          blur = true;
+          opacity = 0.7;
+        }
+        {
+          match = {
+            app_id = "^foot$";
+            is_focused = true;
+          };
+          opacity = 0.9;
+        }
+        {
+          match = {
             app_id = "^dev.noctalia.Noctalia$";
           };
           default_floating = true;

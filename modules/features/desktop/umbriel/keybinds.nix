@@ -4,7 +4,7 @@
     { pkgs, ... }:
     let
       inherit (pkgs.stdenv.hostPlatform) system;
-      kittyExe = lib.getExe' self.packages.${system}.kitty "kitty";
+      footExe = lib.getExe' self.packages.${system}.foot "foot";
       noctaliaExe = lib.getExe' self.packages.${system}.noctalia "noctalia";
       wlrWhichKeyExe = lib.getExe' self.packages.${system}.wlr-which-key "wlr-which-key";
     in
@@ -12,7 +12,7 @@
       settings.keybinds = {
         # Applications and session
         "Mod+Return" = {
-          action = "spawn ${kittyExe}";
+          action = "spawn ${footExe}";
           repeat = false;
         };
         "Mod" = "spawn ${noctaliaExe} msg panel-toggle launcher";
