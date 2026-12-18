@@ -50,7 +50,7 @@ in
         cursor_trail = 1;
         window_margin_width = 21.75;
         confirm_os_window_close = 0;
-        allow_remote_control = "yes";
+        allow_remote_control = "socket-only";
         shell = wrappedFish;
       };
 

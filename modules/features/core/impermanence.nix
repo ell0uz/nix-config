@@ -56,9 +56,17 @@
               fi
 
               if [[ -d /btrfs_tmp/@old_roots ]]; then
-                while IFS= read -r -d "" old_root; do
-                  btrfs subvolume delete --recursive "$old_root"
-                done < <(find /btrfs_tmp/@old_roots -mindepth 1 -maxdepth 1 -mtime +30 -print0)
+                keep_newest=5
+                mapfile -d "" -t all_roots < <(find /btrfs_tmp/@old_roots -mindepth 1 -maxdepth 1 -print0 | sort -rz)
+                total_roots=''${#all_roots[@]}
+                if ((total_roots > keep_newest)); then
+                  for ((i = keep_newest; i < total_roots; i++)); do
+                    old_root="''${all_roots[$i]}"
+                    if [[ -n "$(find "$old_root" -maxdepth 0 -mtime +30 -print)" ]]; then
+                      btrfs subvolume delete --recursive "$old_root"
+                    fi
+                  done
+                fi
               fi
 
               if [[ ! -e /btrfs_tmp/@root ]]; then

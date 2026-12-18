@@ -24,6 +24,14 @@
         environment.systemPackages = [
           (pkgs.callPackage ./_package.nix { })
         ];
+
+        security.polkit.extraConfig = ''
+          polkit.addRule(function(action, subject) {
+            if (action.id == "org.aorus.mux.exec" && subject.isInGroup("wheel")) {
+              return polkit.Result.AUTH_ADMIN_KEEP;
+            }
+          });
+        '';
       };
     };
 

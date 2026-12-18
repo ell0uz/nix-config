@@ -34,11 +34,15 @@ if [[ "${1:-}" == "--accept-flake-config" ]]; then
   shift
 fi
 if [[ "$1" == "eval" && "$*" == *"builtins.attrNames"* ]]; then
-  printf '["umbreon","winpooter"]\n'
+  printf '["umbreon","winpooter","fixture-impermanent","fixture-standard"]\n'
 elif [[ "$1" == "eval" && "$*" == *"umbreon.config.dendrix"* ]]; then
   printf '{"hostname":"umbreon","isWSL":false,"hasImpermanence":true}\n'
 elif [[ "$1" == "eval" && "$*" == *"winpooter.config.dendrix"* ]]; then
   printf '{"hostname":"winpooter","isWSL":true,"hasImpermanence":false}\n'
+elif [[ "$1" == "eval" && "$*" == *"fixture-impermanent.config.dendrix"* ]]; then
+  printf '{"hostname":"fixture-impermanent","isWSL":false,"hasImpermanence":true}\n'
+elif [[ "$1" == "eval" && "$*" == *"fixture-standard.config.dendrix"* ]]; then
+  printf '{"hostname":"fixture-standard","isWSL":false,"hasImpermanence":false}\n'
 else
   printf 'unexpected nix invocation: %s\n' "$*" >&2
   exit 91
@@ -129,14 +133,21 @@ sys.exit(exit_code)
 PY
 }
 
-bash "$toolkit" --help >"$output"
+python3 "$toolkit" --help >"$output"
 grep -q 'read-only maintenance task' "$output"
 
-bash "$toolkit" hosts >"$output"
+python3 "$toolkit" hosts >"$output"
 grep -q 'umbreon -- AORUS hardware laptop; Umbreon Disko provisioning is manual' "$output"
 grep -q 'winpooter -- WSL; assumes an already-provisioned distribution' "$output"
+grep -q 'fixture-impermanent -- non-WSL host with impermanence; installation is not automated' "$output"
+grep -q 'fixture-standard -- non-WSL host; no installation workflow is provided' "$output"
 
-if bash "$toolkit" guide operations >"$output"; then
+python3 "$toolkit" doctor >"$output"
+grep -q 'nix-toolkit doctor' "$output"
+grep -q 'flake.nix present' "$output"
+
+: >"$call_log"
+if python3 "$toolkit" guide operations >"$output"; then
   :
 else
   printf 'explicit guide did not work without a TTY\n' >&2
@@ -148,19 +159,19 @@ if grep -q '^leaf ' "$call_log"; then
   exit 1
 fi
 
-if bash "$toolkit" rebuild >"$output" 2>&1; then
+if python3 "$toolkit" rebuild >"$output" 2>&1; then
   printf 'rebuild without a host unexpectedly succeeded without a TTY\n' >&2
   exit 1
 fi
 grep -q 'host selection requires a terminal' "$output"
 
 : >"$call_log"
-bash "$toolkit" rebuild --host winpooter --action build >"$output"
+python3 "$toolkit" rebuild --host winpooter --action build >"$output"
 grep -q '^Command: just build-host winpooter$' "$output"
 grep -q '^just build-host winpooter$' "$call_log"
 
 : >"$call_log"
-if bash "$toolkit" rebuild --host unknown --action build >"$output" 2>&1; then
+if python3 "$toolkit" rebuild --host unknown --action build >"$output" 2>&1; then
   printf 'an unknown host unexpectedly succeeded\n' >&2
   exit 1
 fi
@@ -170,7 +181,7 @@ if grep -q '^just ' "$call_log"; then
 fi
 
 : >"$call_log"
-if bash "$toolkit" rebuild --host umbreon --action switch >"$output" 2>&1; then
+if python3 "$toolkit" rebuild --host umbreon --action switch >"$output" 2>&1; then
   printf 'switch unexpectedly succeeded without a TTY confirmation\n' >&2
   exit 1
 fi
@@ -183,17 +194,17 @@ fi
 
 : >"$call_log"
 export GUM_CHOICE=winpooter GUM_CONFIRM=yes
-run_pty bash "$toolkit" rebuild --action build >"$output"
+run_pty python3 "$toolkit" rebuild --action build >"$output"
 grep -q '^just build-host winpooter$' "$call_log"
 
 : >"$call_log"
-run_pty bash "$toolkit" guide operations >"$output"
+run_pty python3 "$toolkit" guide operations >"$output"
 grep -q '^leaf docs/operations.md$' "$call_log"
 grep -q 'Fixture operations guide' "$output"
 
 : >"$call_log"
 export GUM_CONFIRM=no
-run_pty bash "$toolkit" rebuild --host umbreon --action switch >"$output"
+run_pty python3 "$toolkit" rebuild --host umbreon --action switch >"$output"
 grep -q '^gum confirm confirm Run exactly:' "$call_log"
 if grep -q '^sudo ' "$call_log"; then
   printf 'declined switch confirmation still reached sudo\n' >&2
@@ -202,7 +213,7 @@ fi
 
 : >"$call_log"
 export RUNNING_HOST=umbreon GUM_CONFIRM=yes
-run_pty bash "$toolkit" rebuild --host winpooter --action switch >"$output"
+run_pty python3 "$toolkit" rebuild --host winpooter --action switch >"$output"
 grep -q 'differs from the running hostname umbreon' "$output"
 [[ "$(grep -c '^gum confirm ' "$call_log")" -eq 2 ]]
 grep -q '^sudo nixos-rebuild switch --flake .#winpooter$' "$call_log"

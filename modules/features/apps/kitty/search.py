@@ -5,7 +5,7 @@ import json
 import re
 from gettext import gettext as _
 from pathlib import Path
-from subprocess import PIPE, run
+from subprocess import run
 
 from kittens.tui.handler import Handler
 from kittens.tui.line_edit import LineEdit
@@ -313,26 +313,37 @@ def main(args: list[str]) -> None:
     )
 
     error = ""
+    window_ids: list[int] = []
     if len(args) < 2 or not args[1].isdigit():
         error = "Error: Window id must be provided as the first argument."
-
-    window_id = int(args[1])
-    window_ids = [window_id]
-    if len(args) > 2 and args[2] == "--all-windows":
-        ls_output = run(["kitty", "@", "ls"], check=False, stdout=PIPE)
-        ls_json = json.loads(ls_output.stdout.decode())
-        current_tab = None
-        for os_window in ls_json:
-            for tab in os_window["tabs"]:
-                for kitty_window in tab["windows"]:
-                    if kitty_window["id"] == window_id:
-                        current_tab = tab
-        if current_tab:
-            window_ids = [
-                w["id"] for w in current_tab["windows"] if not w["is_focused"]
-            ]
-        else:
-            error = "Error: Could not find the window id provided."
+    else:
+        window_id = int(args[1])
+        window_ids = [window_id]
+        if len(args) > 2 and args[2] == "--all-windows":
+            ls_output = run(["kitty", "@", "ls"], check=False, capture_output=True)
+            try:
+                if ls_output.returncode != 0:
+                    raise ValueError("kitty @ ls failed")
+                ls_json = json.loads(ls_output.stdout.decode("utf-8"))
+            except (UnicodeDecodeError, ValueError, json.JSONDecodeError):
+                error = "Error: Could not read window list from kitty."
+                window_ids = []
+            else:
+                current_tab = None
+                for os_window in ls_json:
+                    for tab in os_window.get("tabs", []):
+                        for kitty_window in tab.get("windows", []):
+                            if kitty_window.get("id") == window_id:
+                                current_tab = tab
+                if current_tab:
+                    window_ids = [
+                        w["id"]
+                        for w in current_tab.get("windows", [])
+                        if not w.get("is_focused")
+                    ]
+                else:
+                    error = "Error: Could not find the window id provided."
+                    window_ids = []
 
     loop = Loop()
     with cached_values_for("search") as cached_values:

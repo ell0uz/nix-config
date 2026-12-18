@@ -16,13 +16,16 @@
                 pkgs.bash
                 pkgs.coreutils
                 pkgs.gnugrep
-                pkgs.jq
                 pkgs.python3
               ];
             }
             ''
               nix-toolkit --help >/dev/null
-              bash ${./test.sh} ${./nix-toolkit.sh}
+              test_dir="$(mktemp -d)"
+              cp ${./nix-toolkit.py} "$test_dir/nix-toolkit.py"
+              cp ${./test_nix_toolkit.py} "$test_dir/test_nix_toolkit.py"
+              python3 -m unittest discover -s "$test_dir" -p 'test_nix_toolkit.py'
+              bash ${./test.sh} "$test_dir/nix-toolkit.py"
               touch "$out"
             '';
       };

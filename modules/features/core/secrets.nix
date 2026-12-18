@@ -28,6 +28,11 @@
           group = "wheel";
         };
       };
+      # Pin GitHub's official Ed25519 host key for strict SSH verification when fetching mysecrets
+      programs.ssh.knownHosts."github.com" = {
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+      };
+
       # The sops CLI decrypts with ~/.ssh/id_ed25519 by default
       environment.systemPackages = [ pkgs.sops ];
     };

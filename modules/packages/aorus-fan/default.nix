@@ -4,7 +4,7 @@
     aorus-fan = prev.callPackage ./_package.nix { };
   };
 
-  # 2. Optional NixOS Module: Installs `aorus-fan` and KEY_PROG2 hotkey listener
+  # 2. Optional NixOS Module: Installs `aorus-fan` and hardened KEY_PROG2 hotkey listener
   flake.nixosModules.aorus-fan =
     {
       config,
@@ -22,12 +22,20 @@
         hotkeyListener.enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Run a systemd evdev listener for KEY_PROG2 (XF86Launch2) to toggle fan profiles.";
+          description = "Run a hardened systemd evdev listener for KEY_PROG2 (XF86Launch2) to toggle fan profiles.";
         };
       };
 
       config = lib.mkIf cfg.enable {
         environment.systemPackages = [ pkgs.aorus-fan ];
+
+        security.polkit.extraConfig = ''
+          polkit.addRule(function(action, subject) {
+            if (action.id == "org.aorus.fan.exec" && subject.isInGroup("wheel")) {
+              return polkit.Result.AUTH_ADMIN_KEEP;
+            }
+          });
+        '';
 
         systemd.services.aorus-fan-hotkey = lib.mkIf cfg.hotkeyListener.enable {
           description = "AORUS KEY_PROG2 (XF86Launch2) fan profile toggle listener";
@@ -37,6 +45,39 @@
             ExecStart = "${lib.getExe' pkgs.aorus-fan "aorus-fan-hotkey"}";
             Restart = "on-failure";
             RestartSec = "3s";
+
+            RuntimeDirectory = "aorus-fan";
+            RuntimeDirectoryMode = "0755";
+            ConfigurationDirectory = "aorus-fan";
+            ConfigurationDirectoryMode = "0755";
+
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateNetwork = true;
+            PrivateTmp = true;
+            ProtectKernelTunables = false;
+            ProtectKernelModules = true;
+            ProtectKernelLogs = true;
+            ProtectControlGroups = true;
+            ProtectClock = true;
+            ProtectHostname = true;
+            NoNewPrivileges = true;
+            RestrictSUIDSGID = true;
+            RestrictNamespaces = true;
+            RestrictRealtime = true;
+            RestrictAddressFamilies = [ "AF_UNIX" ];
+            LockPersonality = true;
+            MemoryDenyWriteExecute = true;
+            CapabilityBoundingSet = [ ];
+            SystemCallArchitectures = "native";
+            ReadOnlyPaths = [
+              "/dev/input"
+              "/etc/aorus-fan"
+            ];
+            ReadWritePaths = [
+              "-/sys/devices/platform/aorus_laptop"
+              "/run/aorus-fan"
+            ];
           };
         };
       };

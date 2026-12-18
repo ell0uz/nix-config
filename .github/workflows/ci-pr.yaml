@@ -1,6 +1,3 @@
-env:
-  NIX_EXTRA_CONF: |
-    accept-flake-config = true
 name: Validate Pull Request
 concurrency:
   group: ci-pr-${{ github.event.pull_request.number }}
@@ -23,7 +20,6 @@ jobs:
         uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
         with:
           diagnostic-endpoint: ""
-          extra-conf: ${{ env.NIX_EXTRA_CONF }}
       - name: Create dummy private input
         shell: bash
         run: |
@@ -37,7 +33,6 @@ jobs:
           nix build \
             --override-input mysecrets "path:$RUNNER_TEMP/nix-secrets" \
             --show-trace \
-            --accept-flake-config \
             --out-link "$RUNNER_TEMP/formatter" \
             .#formatter.x86_64-linux
           "$RUNNER_TEMP/formatter/bin/treefmt" --ci .
@@ -45,8 +40,7 @@ jobs:
         run: |
           nix flake check \
             --override-input mysecrets "path:$RUNNER_TEMP/nix-secrets" \
-            --show-trace \
-            --accept-flake-config
+            --show-trace
       - name: Package formatter artifact
         shell: bash
         run: |
