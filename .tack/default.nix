@@ -1127,7 +1127,7 @@ let
           inherit side;
           follows = policy.global;
           location = "all_follow";
-          excluded = policy.excluded;
+          inherit (policy) excluded;
         })
         // resolve (projectFollows {
           inherit side;
@@ -1145,7 +1145,7 @@ let
         followLayersForSide {
           inherit side policy;
           resolve = resolveFollows;
-          inherited = policy.inherited;
+          inherit (policy) inherited;
         };
 
       followMetaForSide =
@@ -1618,7 +1618,7 @@ let
                 recurseForDerivations = true;
               };
             };
-            __functor = _: { ... }@args: call ({ inherit resolverDir; } // args);
+            __functor = _: args: call ({ inherit resolverDir; } // args);
           }
         )
     );
