@@ -33,152 +33,26 @@
     ];
   };
 
-  inputs = {
-    ###############
-    # nixpkgs
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-
-    ###############
-    # flake-parts
-    flake-parts = {
-      url = "github:hercules-ci/flake-parts";
-      inputs.nixpkgs-lib.follows = "nixpkgs";
-    };
-
-    ###############
-    # import-tree
-    import-tree.url = "github:denful/import-tree";
-
-    ###############
-    # treefmt-nix
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ###############
-    # home-manager
-    home-manager = {
-      url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ###############
-    # determinate
-    determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
-
-    ###############
-    # flake-compat
-    flake-compat = {
-      url = "github:edolstra/flake-compat";
-      flake = false;
-    };
-
-    ###############
-    # nur
-    nur = {
-      url = "github:nix-community/nur";
-      inputs = {
-        flake-parts.follows = "flake-parts";
-        nixpkgs.follows = "nixpkgs";
+  outputs =
+    { self, ... }@args:
+    let
+      inputs = ((import ./.tack) { overrides = args.tackOverrides or { }; }) // {
+        inherit self;
       };
+    in
+    inputs.flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [ (inputs.import-tree ./modules) ];
+      systems = [ "x86_64-linux" ];
+      perSystem =
+        { system, ... }:
+        {
+          _module.args.pkgs = import inputs.nixpkgs {
+            inherit system;
+            config = {
+              allowUnfree = true;
+              android_sdk.accept_license = true;
+            };
+          };
+        };
     };
-
-    ###############
-    # nixos-wsl
-    nixos-wsl = {
-      url = "github:nix-community/nixos-wsl";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        flake-compat.follows = "flake-compat";
-      };
-    };
-
-    ###############
-    # disko
-    disko = {
-      url = "github:nix-community/disko";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ###############
-    # devshell
-    devshell = {
-      url = "github:numtide/devshell";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ###############
-    # rust-overlay
-    rust-overlay = {
-      url = "github:oxalica/rust-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ###############
-    # sops-nix
-    sops-nix = {
-      url = "github:Mic92/sops-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ###############
-    # nix-index-database
-    nix-index-database = {
-      url = "github:nix-community/nix-index-database";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ###############
-    # noctalia
-    noctalia.url = "github:noctalia-dev/noctalia/cachix";
-
-    ###############
-    # umbriel
-    umbriel.url = "github:noctalia-dev/umbriel/cachix";
-
-    ###############
-    # impermanence
-    impermanence = {
-      url = "github:nix-community/impermanence";
-      inputs = {
-        # remove inputs as they are useless for usage
-        nixpkgs.follows = "";
-        home-manager.follows = "";
-      };
-    };
-
-    ###############
-    # mysecrets
-    mysecrets = {
-      url = "git+ssh://git@github.com/ell0uz/nix-secrets.git?shallow=1";
-      flake = false;
-    };
-
-    ##############
-    # ayugram-desktop
-    ayugram-desktop.url = "github:ndfined-crp/ayugram-desktop";
-
-    ###############
-    # wrappers
-    wrappers = {
-      url = "github:nix-community/nix-wrapper-modules";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ###############
-    # nixcord
-    nixcord = {
-      url = "github:4evy/nixcord";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        nixpkgs-packages.follows = "nixpkgs";
-        nixpkgs-ci.follows = "nixpkgs";
-        home-manager.follows = "home-manager";
-        treefmt-nix.follows = "treefmt-nix";
-      };
-    };
-  };
-
-  outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
 }

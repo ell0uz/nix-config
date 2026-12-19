@@ -99,7 +99,6 @@ def run_cmd(
 ) -> subprocess.CompletedProcess[str]:
     try:
         kwargs: dict[str, object] = {
-            "check": check,
             "text": True,
             "cwd": cwd,
         }
@@ -107,7 +106,7 @@ def run_cmd(
             kwargs["capture_output"] = True
         elif capture_stdout:
             kwargs["stdout"] = subprocess.PIPE
-        return subprocess.run(args, **kwargs)  # type: ignore[arg-type]
+        return subprocess.run(args, check=check, **kwargs)  # type: ignore[arg-type]
     except FileNotFoundError as exc:
         raise ToolkitError(f"required command not found: {args[0]}", code=127) from exc
 
@@ -128,7 +127,9 @@ def repository_root() -> Path:
         raise ToolkitError("run this command from inside a nix-config checkout")
     root = Path(proc.stdout.strip())
     if not (root / "flake.nix").is_file() or not (root / "justfile").is_file():
-        raise ToolkitError("the current Git checkout does not contain this flake and justfile")
+        raise ToolkitError(
+            "the current Git checkout does not contain this flake and justfile"
+        )
     return root
 
 
@@ -146,7 +147,8 @@ def read_hosts() -> list[str]:
     )
     if proc.returncode != 0:
         raise ToolkitError(
-            "could not read nixosConfigurations from this flake", code=proc.returncode or 1
+            "could not read nixosConfigurations from this flake",
+            code=proc.returncode or 1,
         )
     try:
         data = json.loads(proc.stdout)
@@ -169,17 +171,25 @@ def describe_host_payload(payload: dict[str, object]) -> str:
 
 def read_host_details(host: str) -> dict[str, object]:
     proc = run_nix(
-        ["eval", "--json", "--no-write-lock-file", f".#nixosConfigurations.{host}.config.dendrix"],
+        [
+            "eval",
+            "--json",
+            "--no-write-lock-file",
+            f".#nixosConfigurations.{host}.config.dendrix",
+        ],
         capture_stdout=True,
     )
     if proc.returncode != 0:
         raise ToolkitError(
-            f"could not read configuration details for host {host}", code=proc.returncode or 1
+            f"could not read configuration details for host {host}",
+            code=proc.returncode or 1,
         )
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError as exc:
-        raise ToolkitError(f"invalid configuration JSON for host {host}", code=1) from exc
+        raise ToolkitError(
+            f"invalid configuration JSON for host {host}", code=1
+        ) from exc
     if not isinstance(data, dict):
         raise ToolkitError(f"invalid configuration object for host {host}", code=1)
     return data
@@ -213,8 +223,16 @@ def list_hosts(console: Console | None) -> None:
     table.add_column("Impermanence")
     table.add_column("Notes", style=C_SUB)
     for host, details, description in rows:
-        host_type = Text("WSL", style=C_BORDER) if details.get("isWSL") else Text("Bare-metal", style=C_ACCENT)
-        imp = Text("Yes", style=C_OK) if details.get("hasImpermanence") else Text("No", style=C_MUTED)
+        host_type = (
+            Text("WSL", style=C_BORDER)
+            if details.get("isWSL")
+            else Text("Bare-metal", style=C_ACCENT)
+        )
+        imp = (
+            Text("Yes", style=C_OK)
+            if details.get("hasImpermanence")
+            else Text("No", style=C_MUTED)
+        )
         table.add_row(host, host_type, imp, description)
     console.print(table)
 
@@ -262,7 +280,10 @@ def confirm_or_cancel(prompt: str, console: Console | None) -> bool:
         if proc.returncode == 1:
             print("Cancelled; no command was run.")
             return False
-        raise ToolkitError(f"confirmation failed with exit code {proc.returncode}", code=proc.returncode)
+        raise ToolkitError(
+            f"confirmation failed with exit code {proc.returncode}",
+            code=proc.returncode,
+        )
 
     try:
         raw = input(f"{prompt} [y/N]: ").strip().lower()
@@ -337,7 +358,9 @@ def run_rebuild(host: str, action: str, console: Console | None) -> None:
     command_text = f"sudo nixos-rebuild switch --flake .#{host}"
     print(f"Command: {command_text}", file=sys.stderr)
     hostname_proc = run_cmd(["hostname", "-s"], capture=True)
-    current_host = hostname_proc.stdout.strip() if hostname_proc.returncode == 0 else "unknown"
+    current_host = (
+        hostname_proc.stdout.strip() if hostname_proc.returncode == 0 else "unknown"
+    )
 
     if current_host != host:
         print(
@@ -401,13 +424,17 @@ MAINTENANCE_HELP = """Maintenance tasks:
 
 
 def run_inputs_task(console: Console | None) -> None:
-    print("Command: nix flake metadata --json --no-write-lock-file (showing names and revisions only)")
+    print(
+        "Command: nix flake metadata --json --no-write-lock-file (showing names and revisions only)"
+    )
     proc = run_cmd(
         ["nix", "flake", "metadata", "--json", "--no-write-lock-file"],
         capture_stdout=True,
     )
     if proc.returncode != 0:
-        raise ToolkitError("could not inspect flake metadata", code=proc.returncode or 1)
+        raise ToolkitError(
+            "could not inspect flake metadata", code=proc.returncode or 1
+        )
     try:
         metadata = json.loads(proc.stdout)
         nodes = metadata.get("locks", {}).get("nodes", {})
@@ -483,29 +510,50 @@ def run_maintenance(task: str, console: Console | None) -> None:
             raise ToolkitError("just verify-store failed", code=proc.returncode)
         return
     if task == "gc":
-        print("This invokes: sudo nix-collect-garbage --delete-older-than 7d", file=sys.stderr)
-        print("              nix-collect-garbage --delete-older-than 7d", file=sys.stderr)
-        print("Command: just gc (removes old generations, then collects unreachable store paths)", file=sys.stderr)
+        print(
+            "This invokes: sudo nix-collect-garbage --delete-older-than 7d",
+            file=sys.stderr,
+        )
+        print(
+            "              nix-collect-garbage --delete-older-than 7d", file=sys.stderr
+        )
+        print(
+            "Command: just gc (removes old generations, then collects unreachable store paths)",
+            file=sys.stderr,
+        )
         require_tty("garbage-collection confirmation")
-        if not confirm_or_cancel("Run both garbage-collection commands above?", console):
+        if not confirm_or_cancel(
+            "Run both garbage-collection commands above?", console
+        ):
             return
         proc = run_cmd(["just", "gc"])
         if proc.returncode != 0:
             raise ToolkitError("just gc failed", code=proc.returncode)
         return
     if task == "clean-generations":
-        print("This invokes: sudo nix profile wipe-history --profile /nix/var/nix/profiles/system", file=sys.stderr)
-        print('              nix profile wipe-history --profile "${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles/home-manager"', file=sys.stderr)
-        print("Command: just clean (removes profile history and rollback options)", file=sys.stderr)
+        print(
+            "This invokes: sudo nix profile wipe-history --profile /nix/var/nix/profiles/system",
+            file=sys.stderr,
+        )
+        print(
+            '              nix profile wipe-history --profile "${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles/home-manager"',
+            file=sys.stderr,
+        )
+        print(
+            "Command: just clean (removes profile history and rollback options)",
+            file=sys.stderr,
+        )
         require_tty("generation-cleanup confirmation")
-        if not confirm_or_cancel("Wipe system and home-manager generation history?", console):
+        if not confirm_or_cancel(nix
+            "Wipe system and home-manager generation history?", console
+        ):
             return
         proc = run_cmd(["just", "clean"])
         if proc.returncode != 0:
             raise ToolkitError("just clean failed", code=proc.returncode)
         return
     if task == "update-inputs":
-        print("This invokes: nix flake update --commit-lock-file", file=sys.stderr)
+        print("This invokes: just up", file=sys.stderr)
         print("Command: just up (updates flake.lock and commits it)", file=sys.stderr)
         require_tty("input-update confirmation")
         if not confirm_or_cancel("Update all locked flake inputs?", console):
@@ -514,7 +562,9 @@ def run_maintenance(task: str, console: Console | None) -> None:
         if proc.returncode != 0:
             raise ToolkitError("just up failed", code=proc.returncode)
         return
-    raise ToolkitError(f"unknown maintenance task '{task}'; use 'nix-toolkit maintenance --help'")
+    raise ToolkitError(
+        f"unknown maintenance task '{task}'; use 'nix-toolkit maintenance --help'"
+    )
 
 
 def maintenance(args: list[str], console: Console | None) -> None:
@@ -538,7 +588,14 @@ def guide(args: list[str]) -> None:
         topic = (
             gum_choose(
                 "Choose a guide (documentation only)",
-                ["operations", "install", "recovery", "secrets", "architecture", "module-example"],
+                [
+                    "operations",
+                    "install",
+                    "recovery",
+                    "secrets",
+                    "architecture",
+                    "module-example",
+                ],
             )
             or ""
         )
@@ -567,7 +624,11 @@ def _tool_version(cmd: str) -> str:
 
 def status_view(root: Path, console: Console | None) -> None:
     hostname_proc = run_cmd(["hostname", "-s"], capture=True)
-    hostname = hostname_proc.stdout.strip() if hostname_proc.returncode == 0 else platform.node()
+    hostname = (
+        hostname_proc.stdout.strip()
+        if hostname_proc.returncode == 0
+        else platform.node()
+    )
     git_proc = run_cmd(["git", "status", "--short", "--branch"], capture=True)
     git_output = git_proc.stdout.strip()
     nix_ver = _tool_version("nix")
@@ -588,7 +649,11 @@ def status_view(root: Path, console: Console | None) -> None:
     lines = git_output.splitlines()
     branch = lines[0].removeprefix("## ").strip() if lines else "unknown"
     dirty_count = max(0, len(lines) - 1)
-    dirty_text = Text("clean", style=C_OK) if dirty_count == 0 else Text(f"{dirty_count} modified", style=C_WARN)
+    dirty_text = (
+        Text("clean", style=C_OK)
+        if dirty_count == 0
+        else Text(f"{dirty_count} modified", style=C_WARN)
+    )
 
     grid = Table.grid(padding=(0, 2))
     grid.add_column(style=f"bold {C_SUB}")
@@ -596,7 +661,10 @@ def status_view(root: Path, console: Console | None) -> None:
     grid.add_row("Repository", str(root))
     grid.add_row("Hostname", hostname)
     grid.add_row("Kernel", f"{platform.system()} {platform.release()}")
-    grid.add_row("Git Branch", f"{branch} ", )
+    grid.add_row(
+        "Git Branch",
+        f"{branch} ",
+    )
     grid.add_row("Worktree", dirty_text)
     grid.add_row("nix", nix_ver)
     grid.add_row("just", just_ver)
@@ -622,16 +690,30 @@ def doctor(root: Path, console: Console | None) -> None:
         ("nix available", shutil.which("nix") is not None, _tool_version("nix")),
         ("just available", shutil.which("just") is not None, _tool_version("just")),
         ("git available", shutil.which("git") is not None, _tool_version("git")),
-        ("gum available (optional)", shutil.which("gum") is not None, _tool_version("gum")),
+        (
+            "gum available (optional)",
+            shutil.which("gum") is not None,
+            _tool_version("gum"),
+        ),
         ("leaf available (optional)", leaf_path is not None, leaf_path or "missing"),
     ]
 
     secrets_file = root / "modules" / "features" / "core" / "secrets.nix"
-    ssh_pinned = secrets_file.is_file() and "knownHosts" in secrets_file.read_text(encoding="utf-8", errors="replace")
-    checks.append(("GitHub SSH host key pinned", ssh_pinned, "modules/features/core/secrets.nix"))
+    ssh_pinned = secrets_file.is_file() and "knownHosts" in secrets_file.read_text(
+        encoding="utf-8", errors="replace"
+    )
+    checks.append(
+        ("GitHub SSH host key pinned", ssh_pinned, "modules/features/core/secrets.nix")
+    )
 
     aorus_py = root / "modules" / "packages" / "aorus-fan" / "aorus-fan.py"
-    checks.append(("aorus-fan Python rewrite", aorus_py.is_file(), str(aorus_py.relative_to(root))))
+    checks.append(
+        (
+            "aorus-fan Python rewrite",
+            aorus_py.is_file(),
+            str(aorus_py.relative_to(root)),
+        )
+    )
 
     if console is None:
         print("nix-toolkit doctor (read-only):")
@@ -650,7 +732,11 @@ def doctor(root: Path, console: Console | None) -> None:
     table.add_column("Status")
     table.add_column("Detail", style=C_SUB)
     for label, ok, detail in checks:
-        badge = Text("PASS", style=f"bold {C_OK}") if ok else Text("WARN", style=f"bold {C_WARN}")
+        badge = (
+            Text("PASS", style=f"bold {C_OK}")
+            if ok
+            else Text("WARN", style=f"bold {C_WARN}")
+        )
         table.add_row(label, badge, detail)
     console.print(table)
 

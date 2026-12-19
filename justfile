@@ -83,13 +83,13 @@ build-push cache="ell-nixos-config" what=".#hydraJobs" *args:
 # Update all the flake inputs
 [group('nix')]
 up:
-    nix flake update --commit-lock-file
+    tack update
 
 # Update specific input
 # Usage: just upp nixpkgs
 [group('nix')]
 upp input:
-    nix flake update {{ input }} --commit-lock-file
+    tack update {{ input }}
 
 # List all generations of the system profile
 [group('nix')]

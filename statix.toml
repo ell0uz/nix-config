@@ -1,5 +1,5 @@
 disabled = []
 ignore = [
   ".direnv",
-  "modules/_hosts/umbreon",
+  "modules/_hosts/umbreon"
 ]

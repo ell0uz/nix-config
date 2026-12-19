@@ -1,0 +1,109 @@
+[inputs.ayugram-desktop]
+url = "github:ndfined-crp/ayugram-desktop"
+
+[inputs.determinate]
+url = "https://flakehub.com/f/DeterminateSystems/determinate/*"
+
+[inputs.devshell]
+url = "github:numtide/devshell"
+
+[inputs.devshell.follows]
+nixpkgs = "nixpkgs"
+
+[inputs.disko]
+url = "github:nix-community/disko"
+
+[inputs.disko.follows]
+nixpkgs = "nixpkgs"
+
+[inputs.flake-compat]
+url = "github:edolstra/flake-compat"
+flake = false
+
+[inputs.flake-parts]
+url = "github:hercules-ci/flake-parts"
+
+[inputs.flake-parts.follows]
+nixpkgs = "nixpkgs"
+
+[inputs.home-manager]
+url = "github:nix-community/home-manager"
+
+[inputs.home-manager.follows]
+nixpkgs = "nixpkgs"
+
+[inputs.impermanence]
+url = "github:nix-community/impermanence"
+
+[inputs.import-tree]
+url = "github:denful/import-tree"
+
+[inputs.mysecrets]
+url = "git+ssh://git@github.com/ell0uz/nix-secrets.git?shallow=1"
+flake = false
+
+[inputs.nix-index-database]
+url = "github:nix-community/nix-index-database"
+
+[inputs.nix-index-database.follows]
+nixpkgs = "nixpkgs"
+
+[inputs.nixcord]
+url = "github:4evy/nixcord"
+
+[inputs.nixcord.follows]
+nixpkgs = "nixpkgs"
+nixpkgs-packages = "nixpkgs"
+nixpkgs-ci = "nixpkgs"
+home-manager = "home-manager"
+treefmt-nix = "treefmt-nix"
+
+[inputs.nixos-wsl]
+url = "github:nix-community/nixos-wsl"
+
+[inputs.nixos-wsl.follows]
+nixpkgs = "nixpkgs"
+flake-compat = "flake-compat"
+
+[inputs.nixpkgs]
+url = "github:nixos/nixpkgs/nixos-unstable"
+
+[inputs.noctalia]
+url = "github:noctalia-dev/noctalia/cachix"
+
+[inputs.nur]
+url = "github:nix-community/nur"
+
+[inputs.nur.follows]
+flake-parts = "flake-parts"
+nixpkgs = "nixpkgs"
+
+[inputs.rust-overlay]
+url = "github:oxalica/rust-overlay"
+
+[inputs.rust-overlay.follows]
+nixpkgs = "nixpkgs"
+
+[inputs.sops-nix]
+url = "github:Mic92/sops-nix"
+
+[inputs.sops-nix.follows]
+nixpkgs = "nixpkgs"
+
+[inputs.treefmt-nix]
+url = "github:numtide/treefmt-nix"
+
+[inputs.treefmt-nix.follows]
+nixpkgs = "nixpkgs"
+
+[inputs.umbriel]
+url = "github:noctalia-dev/umbriel/cachix"
+
+[inputs.wrappers]
+url = "github:nix-community/nix-wrapper-modules"
+
+[inputs.wrappers.follows]
+nixpkgs = "nixpkgs"
+
+[tack]
+recomposable = true

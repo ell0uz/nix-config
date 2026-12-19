@@ -45,15 +45,42 @@ jobs:
         with:
           free-disk-space: "false"
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      - name: Update flake.lock
-        uses: DeterminateSystems/update-flake-lock@da03c0f078bc4b2c37ee4f7e072d34bf8f188bb3 # v29
-        with:
-          token: ${{ steps.app-token.outputs.token }}
-          git-author-name: ${{ steps.bot-user.outputs.name }}
-          git-author-email: ${{ steps.bot-user.outputs.email }}
-          git-committer-name: ${{ steps.bot-user.outputs.name }}
-          git-committer-email: ${{ steps.bot-user.outputs.email }}
-          pr-title: "Update Nix flake inputs"
-          pr-labels: |
-            dependencies
-            automated
+      - name: Update Tack pins and open PR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BOT_NAME: ${{ steps.bot-user.outputs.name }}
+          BOT_EMAIL: ${{ steps.bot-user.outputs.email }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "$BOT_NAME"
+          git config user.email "$BOT_EMAIL"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          branch="chore/tack-update"
+          git checkout -B "$branch"
+
+          # Replace with Tack's exact lock/refresh subcommand for your CLI version
+          nix run nixpkgs#tack -- tack update
+
+          if git diff --quiet; then
+            echo "No Tack pin changes detected."
+            exit 0
+          fi
+
+          git add -A
+          git commit -m "chore(tack): update Nix inputs"
+          git push --force-with-lease origin "$branch"
+
+          if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "PR #${branch} already open; updated branch in place."
+          else
+            gh pr create \
+              --base main \
+              --head "$branch" \
+              --title "Update Nix Tack inputs" \
+              --body "Automated Tack dependency update." \
+              --label "dependencies" \
+              --label "automated"
+          fi

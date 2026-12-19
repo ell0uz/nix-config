@@ -32,6 +32,8 @@
         enable = true;
         configFile = "typos.toml";
       };
+      # toml
+      toml-sort.enable = true;
     };
     settings.excludes = [ "flake.lock" ];
   };
