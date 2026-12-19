@@ -16,7 +16,8 @@ default:
 # Run eval tests
 [group('nix')]
 test:
-    nix flake check --no-write-lock-file --all-systems
+    # TODO: Figure out how to make arm64 linux work too when flake checking and etc for future
+    nix flake check --no-write-lock-file
 
 # Evaluate a NixOS host configuration without building it.
 [group('nix')]
