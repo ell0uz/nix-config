@@ -1,20 +1,41 @@
 # Git configuration aspect
 { config, ... }:
 let
+  flakeConfig = config;
   inherit (config.identity) git;
 in
 {
-  flake.modules.homeManager.git = {
-    programs.git = {
-      enable = true;
+  flake.wrappers.git =
+    {
+      pkgs,
+      wlib,
+      ...
+    }:
+    {
+      imports = [ wlib.wrapperModules.git ];
+
+      runtimePkgs = [ pkgs.git-lfs ];
+
       settings = {
         user = {
           inherit (git) name email;
         };
         init.defaultBranch = "main";
         pull.rebase = true;
+        filter.lfs = {
+          clean = "git-lfs clean -- %f";
+          smudge = "git-lfs smudge -- %f";
+          process = "git-lfs filter-process";
+          required = true;
+        };
       };
-      lfs.enable = true;
     };
+
+  flake.modules.homeManager.git = {
+    imports = [
+      flakeConfig.flake.wrappers.git.install
+    ];
+
+    wrappers.git.enable = true;
   };
 }

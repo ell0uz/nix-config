@@ -26,6 +26,13 @@ url = "github:hercules-ci/flake-parts"
 [inputs.flake-parts.follows]
 nixpkgs = "nixpkgs"
 
+[inputs.flea]
+url = "github:thisisgm/flea"
+
+[inputs.flea.follows]
+nixpkgs = "nixpkgs"
+rust-overlay = "rust-overlay"
+
 [inputs.home-manager]
 url = "github:nix-community/home-manager"
 

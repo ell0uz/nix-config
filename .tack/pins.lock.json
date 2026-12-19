@@ -6,6 +6,7 @@
     "disko": "github:nix-community/disko",
     "flake-compat": "github:edolstra/flake-compat",
     "flake-parts": "github:hercules-ci/flake-parts",
+    "flea": "github:thisisgm/flea",
     "home-manager": "github:nix-community/home-manager",
     "impermanence": "github:nix-community/impermanence",
     "import-tree": "github:denful/import-tree",
@@ -75,6 +76,15 @@
     "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
     "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
     "lastModified": 1796169493,
+    "public": true
+  },
+  "flea": {
+    "type": "github",
+    "owner": "thisisgm",
+    "repo": "flea",
+    "rev": "ff8813611a935c299794f1e99575a6ccbd21fb48",
+    "narHash": "sha256-iylaaLIf0Jo6YGACU35rcKpV6ZHMKTvMsnhg0e8dS7Q=",
+    "lastModified": 1797690631,
     "public": true
   },
   "home-manager": {
