@@ -544,7 +544,7 @@ def run_maintenance(task: str, console: Console | None) -> None:
             file=sys.stderr,
         )
         require_tty("generation-cleanup confirmation")
-        if not confirm_or_cancel(nix
+        if not confirm_or_cancel(
             "Wipe system and home-manager generation history?", console
         ):
             return
