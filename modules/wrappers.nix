@@ -16,6 +16,7 @@
         nh = true;
         btop = true;
         jujutsu = true;
+        flea = true;
       };
     };
 }

@@ -35,6 +35,5 @@
       # toml
       toml-sort.enable = true;
     };
-    settings.excludes = [ "flake.lock" ];
   };
 }

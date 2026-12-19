@@ -146,7 +146,7 @@ repair-store *paths:
 # override nixpkgs's commit hash
 [group('nix')]
 override-pkgs hash:
-    nix flake update --commit-lock-file nixpkgs --override-input nixpkgs github:NixOS/nixpkgs/{{ hash }}
+    tack update nixpkgs github:NixOS/nixpkgs/{{ hash }}
 
 # =================================================
 #
