@@ -3,7 +3,6 @@
     { config, lib, ... }:
     lib.mkIf (!config.dendrix.isWSL) {
       services.oo7.enable = true;
-      security.pam.services.login.oo7.enable = true;
       programs.seahorse.enable = true;
     };
   flake.modules.homeManager.keyring =
