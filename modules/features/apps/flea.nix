@@ -5,7 +5,6 @@ in
 {
   flake.wrappers.flea =
     {
-      config,
       wlib,
       lib,
       pkgs,
