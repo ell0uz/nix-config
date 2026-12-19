@@ -8,8 +8,8 @@
       programs.seahorse.enable = true;
     };
   flake.modules.homeManager.keyring =
-    { config, lib, ... }:
-    lib.mkIf (!config.dendrix.isWSL) {
+    { osConfig, lib, ... }:
+    lib.mkIf (!osConfig.dendrix.isWSL) {
       home.persistence."/persist" = {
         directories = [
           {

@@ -16,7 +16,7 @@ default:
 # Run eval tests
 [group('nix')]
 test:
-    @echo meow
+    nix flake check --no-write-lock-file --all-systems
 
 # Evaluate a NixOS host configuration without building it.
 [group('nix')]
