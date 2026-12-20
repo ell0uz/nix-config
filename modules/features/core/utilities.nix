@@ -14,7 +14,6 @@
       wl-clipboard-rs
       p7zip
       unzip
-      inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.nick
     ];
   };
 }
