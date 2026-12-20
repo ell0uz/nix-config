@@ -49,9 +49,6 @@ rustPlatform.buildRustPackage {
     mkdir -p $out/share/polkit-1/actions $out/share/doc/aorus-mux
     cp ${./config.example.toml} $out/share/doc/aorus-mux/config.example.toml
 
-    substituteInPlace $out/share/applications/aorus-mux.desktop \
-      --replace-fail "Exec=pkexec aorus-mux" "Exec=/run/wrappers/bin/pkexec $out/bin/aorus-mux"
-
     cat > $out/share/polkit-1/actions/org.aorus.mux.policy <<EOF
     <?xml version="1.0" encoding="UTF-8"?>
     <!DOCTYPE policyconfig PUBLIC
@@ -71,6 +68,11 @@ rustPlatform.buildRustPackage {
       </action>
     </policyconfig>
     EOF
+  '';
+
+  postFixup = ''
+    substituteInPlace $out/share/applications/aorus-mux.desktop \
+      --replace-fail "Exec=pkexec aorus-mux" "Exec=/run/wrappers/bin/pkexec $out/bin/aorus-mux"
   '';
 
   meta = {
