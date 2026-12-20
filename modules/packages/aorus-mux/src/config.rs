@@ -144,7 +144,10 @@ impl AppConfig {
             fs::create_dir_all(parent)?;
         }
         let raw = toml::to_string_pretty(self).context("serialize aorus-mux config")?;
-        let fname = path.file_name().and_then(|n| n.to_str()).unwrap_or("config.toml");
+        let fname = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("config.toml");
         let tmp = path.with_file_name(format!(".{fname}.{}.tmp", std::process::id()));
         {
             let mut file = OpenOptions::new()

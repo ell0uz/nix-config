@@ -221,7 +221,10 @@ impl AppConfig {
             to_write.commands = builtin_commands();
         }
         let raw = toml::to_string_pretty(&to_write).context("serialize nick config")?;
-        let fname = path.file_name().and_then(|n| n.to_str()).unwrap_or("config.toml");
+        let fname = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("config.toml");
         let tmp = path.with_file_name(format!(".{fname}.{}.tmp", std::process::id()));
         {
             let mut file = OpenOptions::new()

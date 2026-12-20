@@ -1,24 +1,5 @@
 # ~/.config/nick/config.toml (or ./nick.toml inside repo root)
 
-[theme]
-# "auto" inherits your terminal colors naturally (default, like jjui).
-# Other options: "grayscale", "catppuccin".
-preset = "auto"
-
-[defaults]
-host = "umbreon"
-flake_ref = "."
-require_confirm = true
-
-[guides]
-operations = "docs/operations.md"
-recovery = "docs/operations.md"
-install = "docs/install.md"
-secrets = "docs/secrets.md"
-architecture = "docs/architecture.md"
-module-example = "docs/module-example.md"
-wrappers = "docs/wrappers.md"
-
 # Override a built-in command by reusing its id, or append new custom commands:
 [[commands]]
 id = "eval-host"
@@ -51,3 +32,22 @@ label = "Sync Jujutsu stack"
 cmd = "jj git fetch && jj rebase -d 'trunk()'"
 mutating = false
 description = "Custom example command added via TOML"
+
+[defaults]
+host = "umbreon"
+flake_ref = "."
+require_confirm = true
+
+[guides]
+operations = "docs/operations.md"
+recovery = "docs/operations.md"
+install = "docs/install.md"
+secrets = "docs/secrets.md"
+architecture = "docs/architecture.md"
+module-example = "docs/module-example.md"
+wrappers = "docs/wrappers.md"
+
+[theme]
+# "auto" inherits your terminal colors naturally (default, like jjui).
+# Other options: "grayscale", "catppuccin".
+preset = "auto"

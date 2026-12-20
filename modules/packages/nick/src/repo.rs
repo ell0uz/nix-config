@@ -35,7 +35,11 @@ pub fn discover_hosts() -> Vec<HostSummary> {
         }
         if let Some((name, _)) = trimmed.split_once("= mkHost") {
             if let Some((n, s, f)) = current.take() {
-                hosts.push(HostSummary { name: n, system: s, flags: f });
+                hosts.push(HostSummary {
+                    name: n,
+                    system: s,
+                    flags: f,
+                });
             }
             current = Some((name.trim().to_string(), "x86_64-linux".into(), Vec::new()));
             continue;
@@ -61,7 +65,11 @@ pub fn discover_hosts() -> Vec<HostSummary> {
         }
     }
     if let Some((n, s, f)) = current {
-        hosts.push(HostSummary { name: n, system: s, flags: f });
+        hosts.push(HostSummary {
+            name: n,
+            system: s,
+            flags: f,
+        });
     }
     hosts
 }
@@ -79,7 +87,11 @@ pub fn run_doctor() -> Vec<DoctorCheck> {
             DoctorCheck {
                 name: format!("tool:{bin}"),
                 status: if found { "ok" } else { "miss" },
-                detail: if found { "available in PATH".into() } else { "not found".into() },
+                detail: if found {
+                    "available in PATH".into()
+                } else {
+                    "not found".into()
+                },
             }
         })
         .collect();
@@ -96,7 +108,11 @@ pub fn run_doctor() -> Vec<DoctorCheck> {
         checks.push(DoctorCheck {
             name: label.into(),
             status: if ok { "ok" } else { "warn" },
-            detail: if ok { rel.into() } else { format!("missing {rel}") },
+            detail: if ok {
+                rel.into()
+            } else {
+                format!("missing {rel}")
+            },
         });
     }
     checks

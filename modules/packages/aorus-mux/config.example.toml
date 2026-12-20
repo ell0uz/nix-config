@@ -1,9 +1,8 @@
 # /etc/aorus-mux/config.toml (or ~/.config/aorus-mux/config.toml)
 
-[theme]
-# "auto" inherits your terminal colors naturally (default, like jjui).
-# Other options: "grayscale", "catppuccin".
-preset = "auto"
+[labels]
+intel = "Intel Graphics (MSHybrid)"
+nvidia = "NVIDIA Graphics (dGPU-only)"
 
 [mux]
 # What to do after switching CMOS mode: "prompt", "auto", or "never".
@@ -13,6 +12,7 @@ acpi_call_path = "/proc/acpi/call"
 read_cmd = "\\_SB.PCI0.AMW0.WMBC 0x00 0xE6 0x00"
 write_prefix = "\\_SB.PCI0.AMW0.WMBD 0x00 0xE6"
 
-[labels]
-intel = "Intel Graphics (MSHybrid)"
-nvidia = "NVIDIA Graphics (dGPU-only)"
+[theme]
+# "auto" inherits your terminal colors naturally (default, like jjui).
+# Other options: "grayscale", "catppuccin".
+preset = "auto"

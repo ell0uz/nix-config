@@ -99,7 +99,14 @@ pub fn collect_state(cfg: &AppConfig) -> MuxState {
         "0x1" => (GpuMode::Nvidia, cfg.labels.nvidia.clone()),
         other => (
             GpuMode::Unknown,
-            format!("Unknown ({})", if other.is_empty() { "unavailable" } else { other }),
+            format!(
+                "Unknown ({})",
+                if other.is_empty() {
+                    "unavailable"
+                } else {
+                    other
+                }
+            ),
         ),
     };
     let reboot_required = booted_gpu != GpuMode::Unknown

@@ -16,7 +16,11 @@ use crate::sysfs::{
 use crate::tui::FanTui;
 
 #[derive(Parser)]
-#[command(name = "aorus-fan", version, about = "AORUS fan, thermal, and Intel PCH controller")]
+#[command(
+    name = "aorus-fan",
+    version,
+    about = "AORUS fan, thermal, and Intel PCH controller"
+)]
 struct Cli {
     /// Override path to TOML config file.
     #[arg(long, global = true)]

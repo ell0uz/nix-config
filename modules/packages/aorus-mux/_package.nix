@@ -40,7 +40,13 @@ rustPlatform.buildRustPackage {
 
   postInstall = ''
     wrapProgram $out/bin/aorus-mux \
-      --prefix PATH : "${lib.makeBinPath [ kmod pciutils systemd ]}"
+      --prefix PATH : "${
+        lib.makeBinPath [
+          kmod
+          pciutils
+          systemd
+        ]
+      }"
 
     mkdir -p $out/share/polkit-1/actions $out/share/doc/aorus-mux
     cp ${./config.example.toml} $out/share/doc/aorus-mux/config.example.toml

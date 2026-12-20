@@ -1,14 +1,83 @@
 # /etc/aorus-fan/config.toml (or ~/.config/aorus-fan/config.toml)
 
-[theme]
-# "auto" inherits your terminal colors naturally (default, like jjui).
-# Other options: "grayscale", "catppuccin".
-preset = "auto"
+[battery]
+charge_limit = 80
+custom_mode = true
+
+[[curves]]
+name = "silent"
+points = [
+  [35, 0],
+  [42, 20],
+  [48, 36],
+  [54, 52],
+  [58, 68],
+  [62, 84],
+  [66, 102],
+  [70, 120],
+  [74, 140],
+  [78, 162],
+  [82, 184],
+  [86, 206],
+  [90, 224],
+  [94, 240],
+  [98, 255]
+]
+
+[[curves]]
+name = "balanced"
+points = [
+  [30, 18],
+  [38, 34],
+  [44, 50],
+  [50, 68],
+  [55, 86],
+  [60, 108],
+  [64, 128],
+  [68, 148],
+  [72, 168],
+  [76, 188],
+  [80, 206],
+  [84, 222],
+  [88, 236],
+  [92, 248],
+  [96, 255]
+]
+
+[[curves]]
+name = "performance"
+points = [
+  [30, 48],
+  [36, 72],
+  [42, 96],
+  [48, 118],
+  [54, 142],
+  [60, 166],
+  [65, 188],
+  [70, 208],
+  [75, 224],
+  [80, 236],
+  [84, 244],
+  [88, 250],
+  [92, 255],
+  [95, 255],
+  [98, 255]
+]
+
+[hotkey]
+mode = 5 # 0=Normal 1=Silent 2=Gaming 3=Custom 4=Auto 5=Fixed
+custom_speed = 229 # 0..=229
+quiet_thermal_target = true
 
 [monitor]
 poll_ms = 1000
 history_points = 90
 default_view = "monitor"
+
+[theme]
+# "auto" inherits your terminal colors naturally (default, like jjui).
+# Other options: "grayscale", "catppuccin".
+preset = "auto"
 
 [thresholds]
 cpu_warn_c = 75.0
@@ -18,36 +87,3 @@ gpu_hot_c = 84.0
 # Intel PCH runs silently warm under load and can cause throttling/lag before CPU spikes.
 pch_warn_c = 68.0
 pch_hot_c = 78.0
-
-[hotkey]
-mode = 5            # 0=Normal 1=Silent 2=Gaming 3=Custom 4=Auto 5=Fixed
-custom_speed = 229  # 0..=229
-quiet_thermal_target = true
-
-[battery]
-charge_limit = 80
-custom_mode = true
-
-[[curves]]
-name = "silent"
-points = [
-  [35, 0], [42, 20], [48, 36], [54, 52], [58, 68],
-  [62, 84], [66, 102], [70, 120], [74, 140], [78, 162],
-  [82, 184], [86, 206], [90, 224], [94, 240], [98, 255],
-]
-
-[[curves]]
-name = "balanced"
-points = [
-  [30, 18], [38, 34], [44, 50], [50, 68], [55, 86],
-  [60, 108], [64, 128], [68, 148], [72, 168], [76, 188],
-  [80, 206], [84, 222], [88, 236], [92, 248], [96, 255],
-]
-
-[[curves]]
-name = "performance"
-points = [
-  [30, 48], [36, 72], [42, 96], [48, 118], [54, 142],
-  [60, 166], [65, 188], [70, 208], [75, 224], [80, 236],
-  [84, 244], [88, 250], [92, 255], [95, 255], [98, 255],
-]

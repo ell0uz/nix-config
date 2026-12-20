@@ -8,12 +8,15 @@ use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Modifier, Style},
     text::{Line, Span},
-    widgets::{Clear, Paragraph},
+    widgets::{Clear, Paragraph, Wrap},
 };
 
 use crate::config::AppConfig;
 use crate::mux::{GpuMode, MuxState, collect_state, reboot_now, write_mux_mode};
 use crate::theme::Theme;
+
+const MIN_COLS: u16 = 36;
+const MIN_ROWS: u16 = 8;
 
 pub struct MuxTui {
     cfg: AppConfig,
@@ -125,7 +128,10 @@ impl MuxTui {
                     "CMOS set to {} — perform a reboot (not shutdown) to apply",
                     target.as_str()
                 );
-                if matches!(self.cfg.mux.reboot_policy, crate::config::RebootPolicy::Auto) {
+                if matches!(
+                    self.cfg.mux.reboot_policy,
+                    crate::config::RebootPolicy::Auto
+                ) {
                     let _ = reboot_now();
                 }
             }
@@ -135,18 +141,26 @@ impl MuxTui {
 
     fn render(&self, frame: &mut Frame) {
         let theme = Theme::from_preset(self.cfg.theme.preset);
+        let area = frame.area();
+        if area.width < MIN_COLS || area.height < MIN_ROWS {
+            render_too_small(frame, area, &theme);
+            return;
+        }
         let [top, body, bottom] = Layout::vertical([
             Constraint::Length(1),
-            Constraint::Min(6),
+            Constraint::Min(0),
             Constraint::Length(1),
         ])
-        .areas(frame.area());
+        .areas(area);
 
         let header = Line::from(vec![
             Span::styled("mux: ", Style::default().fg(theme.dim)),
             Span::styled("AORUS 15P KC", Style::default().fg(theme.ok)),
             Span::styled(" · booted ", Style::default().fg(theme.dim)),
-            Span::styled(self.state.booted_gpu.as_str(), Style::default().fg(theme.info)),
+            Span::styled(
+                self.state.booted_gpu.as_str(),
+                Style::default().fg(theme.info),
+            ),
             Span::styled(" · cmos ", Style::default().fg(theme.dim)),
             Span::styled(
                 if self.state.cmos_hex.is_empty() {
@@ -157,13 +171,26 @@ impl MuxTui {
                 Style::default().fg(theme.accent),
             ),
             Span::styled(" · reboot ", Style::default().fg(theme.dim)),
-            Span::styled(self.cfg.mux.reboot_policy.label(), Style::default().fg(theme.fg)),
+            Span::styled(
+                self.cfg.mux.reboot_policy.label(),
+                Style::default().fg(theme.fg),
+            ),
         ]);
         frame.render_widget(Paragraph::new(header), top);
 
         let entries = [
-            (GpuMode::Intel, "0x00", &self.cfg.labels.intel, "MSHybrid · lower idle power"),
-            (GpuMode::Nvidia, "0x01", &self.cfg.labels.nvidia, "Direct dGPU · external display / max fps"),
+            (
+                GpuMode::Intel,
+                "0x00",
+                &self.cfg.labels.intel,
+                "MSHybrid · lower idle power",
+            ),
+            (
+                GpuMode::Nvidia,
+                "0x01",
+                &self.cfg.labels.nvidia,
+                "Direct dGPU · external display / max fps",
+            ),
         ];
 
         let mut lines = vec![Line::from("")];
@@ -171,7 +198,11 @@ impl MuxTui {
             let active = i == self.selected;
             let is_booted = self.state.booted_gpu == *mode;
             let is_pending = self.state.pending_gpu == *mode;
-            let st = if active { theme.selected_row() } else { Style::default() };
+            let st = if active {
+                theme.selected_row()
+            } else {
+                Style::default()
+            };
             let glyph = if is_booted {
                 "◆"
             } else if is_pending {
@@ -195,8 +226,18 @@ impl MuxTui {
             lines.push(Line::from(vec![
                 Span::styled(format!(" {glyph} "), st.fg(glyph_color)),
                 Span::styled(format!("{hex} "), st.fg(theme.accent)),
-                Span::styled((*label).clone(), st.fg(theme.fg).add_modifier(Modifier::BOLD)),
-                Span::styled(tag, st.fg(if is_pending && !is_booted { theme.warn } else { theme.ok })),
+                Span::styled(
+                    (*label).clone(),
+                    st.fg(theme.fg).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    tag,
+                    st.fg(if is_pending && !is_booted {
+                        theme.warn
+                    } else {
+                        theme.ok
+                    }),
+                ),
             ]));
             lines.push(Line::from(vec![
                 Span::styled(if i == 0 { " │   " } else { "     " }, st.fg(theme.dim)),
@@ -211,7 +252,7 @@ impl MuxTui {
                 Style::default().fg(theme.warn),
             )));
         }
-        frame.render_widget(Paragraph::new(lines), body);
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), body);
 
         let (chip_text, chip_bg) = if self.state.reboot_required {
             ("reboot req", theme.warn)
@@ -271,7 +312,9 @@ impl MuxTui {
             )),
         ];
         frame.render_widget(
-            Paragraph::new(lines).style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
+            Paragraph::new(lines)
+                .wrap(Wrap { trim: false })
+                .style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
             area,
         );
     }
@@ -282,7 +325,9 @@ impl MuxTui {
         let lines = vec![
             Line::from(Span::styled(
                 " aorus-mux keybindings",
-                Style::default().fg(theme.accent).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(theme.accent)
+                    .add_modifier(Modifier::BOLD),
             )),
             Line::from(""),
             Line::from("  ↑/↓ or j/k   select Intel / NVIDIA"),
@@ -292,15 +337,36 @@ impl MuxTui {
             Line::from("  r / q        refresh / quit"),
         ];
         frame.render_widget(
-            Paragraph::new(lines).style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
+            Paragraph::new(lines)
+                .wrap(Wrap { trim: false })
+                .style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
             area,
         );
     }
 }
 
+fn render_too_small(frame: &mut Frame, area: Rect, theme: &Theme) {
+    let msg = Paragraph::new(vec![
+        Line::from(Span::styled(
+            "terminal too small",
+            Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
+        )),
+        Line::from(Span::styled(
+            format!(
+                "{}x{} (min {}x{})",
+                area.width, area.height, MIN_COLS, MIN_ROWS
+            ),
+            Style::default().fg(theme.dim),
+        )),
+    ])
+    .wrap(Wrap { trim: false });
+    let box_area = centered_rect(28, 2, area);
+    frame.render_widget(msg, box_area);
+}
+
 fn centered_rect(width: u16, height: u16, area: Rect) -> Rect {
-    let w = width.min(area.width.saturating_sub(2));
-    let h = height.min(area.height.saturating_sub(2));
+    let w = width.min(area.width.saturating_sub(2)).max(1);
+    let h = height.min(area.height.saturating_sub(2)).max(1);
     Rect {
         x: area.x + area.width.saturating_sub(w) / 2,
         y: area.y + area.height.saturating_sub(h) / 2,

@@ -17,6 +17,9 @@ use crate::config::{AppConfig, CommandDef};
 use crate::repo::{DoctorCheck, HostSummary, discover_hosts, nix_available, run_doctor};
 use crate::theme::Theme;
 
+const MIN_COLS: u16 = 36;
+const MIN_ROWS: u16 = 8;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ActiveView {
     Ops,
@@ -51,7 +54,10 @@ impl NickTui {
         let active_host = if hosts.iter().any(|h| h.name == cfg.defaults.host) {
             cfg.defaults.host.clone()
         } else {
-            hosts.first().map(|h| h.name.clone()).unwrap_or_else(|| "umbreon".into())
+            hosts
+                .first()
+                .map(|h| h.name.clone())
+                .unwrap_or_else(|| "umbreon".into())
         };
         let commands = cfg.merged_commands();
         let checks = run_doctor();
@@ -198,8 +204,10 @@ impl NickTui {
                         self.selected_op = (self.selected_op + 1).min(len - 1);
                     }
                 }
-                ActiveView::Hosts if !self.hosts.is_empty() => {
-                    self.selected_host = (self.selected_host + 1).min(self.hosts.len() - 1);
+                ActiveView::Hosts => {
+                    if !self.hosts.is_empty() {
+                        self.selected_host = (self.selected_host + 1).min(self.hosts.len() - 1);
+                    }
                 }
                 ActiveView::Guides => {
                     self.guide_scroll = self.guide_scroll.saturating_add(1);
@@ -228,7 +236,12 @@ impl NickTui {
             }
             KeyCode::Enter => match self.view {
                 ActiveView::Ops => {
-                    if let Some(cmd) = self.filtered_commands().get(self.selected_op).copied().cloned() {
+                    if let Some(cmd) = self
+                        .filtered_commands()
+                        .get(self.selected_op)
+                        .copied()
+                        .cloned()
+                    {
                         if cmd.mutating && self.cfg.defaults.require_confirm {
                             self.confirm_cmd = Some(cmd);
                         } else {
@@ -250,7 +263,11 @@ impl NickTui {
         Ok(false)
     }
 
-    fn run_shell_command(&mut self, terminal: &mut DefaultTerminal, cmd: &CommandDef) -> Result<()> {
+    fn run_shell_command(
+        &mut self,
+        terminal: &mut DefaultTerminal,
+        cmd: &CommandDef,
+    ) -> Result<()> {
         let resolved = cmd.resolve(&self.cfg.defaults.flake_ref, &self.active_host);
         ratatui::restore();
         println!("$ {resolved}");
@@ -269,12 +286,17 @@ impl NickTui {
 
     fn render(&self, frame: &mut Frame) {
         let theme = Theme::from_preset(self.cfg.theme.preset);
+        let area = frame.area();
+        if area.width < MIN_COLS || area.height < MIN_ROWS {
+            render_too_small(frame, area, &theme);
+            return;
+        }
         let [top, body, bottom] = Layout::vertical([
             Constraint::Length(1),
-            Constraint::Min(6),
+            Constraint::Min(0),
             Constraint::Length(1),
         ])
-        .areas(frame.area());
+        .areas(area);
 
         let header = Line::from(vec![
             Span::styled("flake: ", Style::default().fg(theme.dim)),
@@ -313,7 +335,11 @@ impl NickTui {
         let mut lines = Vec::new();
         for (i, cmd) in filtered.iter().enumerate() {
             let active = i == self.selected_op;
-            let st = if active { theme.selected_row() } else { Style::default() };
+            let st = if active {
+                theme.selected_row()
+            } else {
+                Style::default()
+            };
             let glyph = if cmd.mutating { "×" } else { "○" };
             let glyph_col = if cmd.mutating { theme.warn } else { theme.ok };
             let resolved = cmd.resolve(&self.cfg.defaults.flake_ref, &self.active_host);
@@ -325,7 +351,11 @@ impl NickTui {
             ]));
             lines.push(Line::from(vec![
                 Span::styled(
-                    if i + 1 < filtered.len() { " │   " } else { "     " },
+                    if i + 1 < filtered.len() {
+                        " │   "
+                    } else {
+                        "     "
+                    },
                     st.fg(theme.dim),
                 ),
                 Span::styled(resolved, st.fg(theme.dim)),
@@ -337,7 +367,18 @@ impl NickTui {
                 Style::default().fg(theme.dim),
             )));
         }
-        frame.render_widget(Paragraph::new(lines), area);
+        let vh = area.height.max(1);
+        let total_lines = (filtered.len() * 2) as u16;
+        let selected_line = (self.selected_op * 2) as u16;
+        let scroll_y = if selected_line.saturating_add(2) > vh {
+            selected_line
+                .saturating_add(2)
+                .saturating_sub(vh)
+                .min(total_lines.saturating_sub(vh))
+        } else {
+            0
+        };
+        frame.render_widget(Paragraph::new(lines).scroll((scroll_y, 0)), area);
     }
 
     fn render_hosts(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
@@ -345,15 +386,36 @@ impl NickTui {
         for (i, host) in self.hosts.iter().enumerate() {
             let active = i == self.selected_host;
             let is_target = host.name == self.active_host;
-            let st = if active { theme.selected_row() } else { Style::default() };
+            let st = if active {
+                theme.selected_row()
+            } else {
+                Style::default()
+            };
             lines.push(Line::from(vec![
-                Span::styled(if is_target { " ◆ " } else { " ○ " }, st.fg(if is_target { theme.ok } else { theme.dim })),
-                Span::styled(format!("{:<14}", host.name), st.fg(theme.fg).add_modifier(Modifier::BOLD)),
+                Span::styled(
+                    if is_target { " ◆ " } else { " ○ " },
+                    st.fg(if is_target { theme.ok } else { theme.dim }),
+                ),
+                Span::styled(
+                    format!("{:<14}", host.name),
+                    st.fg(theme.fg).add_modifier(Modifier::BOLD),
+                ),
                 Span::styled(format!("{:<16}", host.system), st.fg(theme.info)),
                 Span::styled(host.flags.join(" · "), st.fg(theme.dim)),
             ]));
         }
-        frame.render_widget(Paragraph::new(lines), area);
+        let vh = area.height.max(1);
+        let selected_line = (self.selected_host + 1) as u16;
+        let total_lines = (self.hosts.len() + 1) as u16;
+        let scroll_y = if selected_line.saturating_add(1) > vh {
+            selected_line
+                .saturating_add(1)
+                .saturating_sub(vh)
+                .min(total_lines.saturating_sub(vh))
+        } else {
+            0
+        };
+        frame.render_widget(Paragraph::new(lines).scroll((scroll_y, 0)), area);
     }
 
     fn render_guides(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
@@ -361,11 +423,17 @@ impl NickTui {
         let Some((topic, rel_path)) = keys.get(self.selected_guide) else {
             return;
         };
-        let content = fs::read_to_string(rel_path)
-            .unwrap_or_else(|_| format!("Unable to read {rel_path} from current working directory."));
+        let content = fs::read_to_string(rel_path).unwrap_or_else(|_| {
+            format!("Unable to read {rel_path} from current working directory.")
+        });
         let title = Line::from(vec![
             Span::styled(" guide: ", Style::default().fg(theme.dim)),
-            Span::styled(topic.as_str(), Style::default().fg(theme.accent).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                topic.as_str(),
+                Style::default()
+                    .fg(theme.accent)
+                    .add_modifier(Modifier::BOLD),
+            ),
             Span::styled(format!("  ({rel_path})"), Style::default().fg(theme.dim)),
         ]);
         let [hdr, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(4)]).areas(area);
@@ -396,7 +464,7 @@ impl NickTui {
                 ])
             })
             .collect();
-        frame.render_widget(Paragraph::new(lines), area);
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
     }
 
     fn render_footer(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
@@ -471,7 +539,9 @@ impl NickTui {
         let lines = vec![
             Line::from(Span::styled(
                 " nick keybindings",
-                Style::default().fg(theme.accent).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(theme.accent)
+                    .add_modifier(Modifier::BOLD),
             )),
             Line::from(""),
             Line::from("  1/2/3/4 or Tab   ops / hosts / guides / doctor"),
@@ -482,15 +552,36 @@ impl NickTui {
             Line::from("  enter / r / q    run / reload / quit"),
         ];
         frame.render_widget(
-            Paragraph::new(lines).style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
+            Paragraph::new(lines)
+                .wrap(Wrap { trim: false })
+                .style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
             area,
         );
     }
 }
 
+fn render_too_small(frame: &mut Frame, area: Rect, theme: &Theme) {
+    let msg = Paragraph::new(vec![
+        Line::from(Span::styled(
+            "terminal too small",
+            Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
+        )),
+        Line::from(Span::styled(
+            format!(
+                "{}x{} (min {}x{})",
+                area.width, area.height, MIN_COLS, MIN_ROWS
+            ),
+            Style::default().fg(theme.dim),
+        )),
+    ])
+    .wrap(Wrap { trim: false });
+    let box_area = centered_rect(28, 2, area);
+    frame.render_widget(msg, box_area);
+}
+
 fn centered_rect(width: u16, height: u16, area: Rect) -> Rect {
-    let w = width.min(area.width.saturating_sub(2));
-    let h = height.min(area.height.saturating_sub(2));
+    let w = width.min(area.width.saturating_sub(2)).max(1);
+    let h = height.min(area.height.saturating_sub(2)).max(1);
     Rect {
         x: area.x + area.width.saturating_sub(w) / 2,
         y: area.y + area.height.saturating_sub(h) / 2,

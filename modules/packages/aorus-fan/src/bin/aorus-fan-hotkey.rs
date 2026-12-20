@@ -14,9 +14,7 @@ fn main() {
         let mut devices: Vec<Device> = evdev::enumerate()
             .filter_map(|(_, dev)| {
                 let supported = dev.supported_keys()?;
-                supported
-                    .contains(KeyCode::KEY_PROG2)
-                    .then_some(dev)
+                supported.contains(KeyCode::KEY_PROG2).then_some(dev)
             })
             .collect();
 

@@ -10,7 +10,7 @@ use ratatui::{
     style::{Modifier, Style},
     symbols,
     text::{Line, Span},
-    widgets::{Axis, Chart, Clear, Dataset, GraphType, Paragraph},
+    widgets::{Axis, Chart, Clear, Dataset, GraphType, Paragraph, Wrap},
 };
 
 use crate::config::AppConfig;
@@ -19,6 +19,9 @@ use crate::sysfs::{
     write_sysfs_u8,
 };
 use crate::theme::Theme;
+
+const MIN_COLS: u16 = 46;
+const MIN_ROWS: u16 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ActiveView {
@@ -251,7 +254,9 @@ impl FanTui {
             KeyCode::Up | KeyCode::Char('k') => {
                 self.selected_power_row = (self.selected_power_row + ROWS - 1) % ROWS;
             }
-            KeyCode::Right | KeyCode::Char('l') | KeyCode::Enter if self.selected_power_row == 1 => {
+            KeyCode::Right | KeyCode::Char('l') | KeyCode::Enter
+                if self.selected_power_row == 1 =>
+            {
                 let next = (self.snapshot.charge_limit + 5).min(100);
                 self.apply_power_write("charge_limit", next);
             }
@@ -260,9 +265,13 @@ impl FanTui {
                 self.apply_power_write("charge_limit", next);
             }
             KeyCode::Enter | KeyCode::Char(' ') => match self.selected_power_row {
-                0 => self.apply_power_write("nv_thermal_target", u8::from(!self.snapshot.thermal_target)),
+                0 => self.apply_power_write(
+                    "nv_thermal_target",
+                    u8::from(!self.snapshot.thermal_target),
+                ),
                 2 => self.apply_power_write("gpu_boost", u8::from(!self.snapshot.gpu_boost)),
-                3 => self.apply_power_write("charge_mode", u8::from(!self.snapshot.charge_custom_mode)),
+                3 => self
+                    .apply_power_write("charge_mode", u8::from(!self.snapshot.charge_custom_mode)),
                 _ => {}
             },
             _ => {}
@@ -345,12 +354,17 @@ impl FanTui {
 
     fn render(&self, frame: &mut Frame) {
         let theme = Theme::from_preset(self.cfg.theme.preset);
+        let area = frame.area();
+        if area.width < MIN_COLS || area.height < MIN_ROWS {
+            render_too_small(frame, area, &theme);
+            return;
+        }
         let [top, body, bottom] = Layout::vertical([
             Constraint::Length(1),
-            Constraint::Min(8),
+            Constraint::Min(0),
             Constraint::Length(1),
         ])
-        .areas(frame.area());
+        .areas(area);
 
         self.render_header(frame, top, &theme);
 
@@ -386,7 +400,10 @@ impl FanTui {
         let header = Line::from(vec![
             Span::styled("mode: ", Style::default().fg(theme.dim)),
             Span::styled(
-                format!("{} [{}]", self.snapshot.fan_mode_name, self.snapshot.fan_mode),
+                format!(
+                    "{} [{}]",
+                    self.snapshot.fan_mode_name, self.snapshot.fan_mode
+                ),
                 Style::default().fg(theme.ok),
             ),
             Span::styled(" · cpu ", Style::default().fg(theme.dim)),
@@ -408,12 +425,19 @@ impl FanTui {
     }
 
     fn render_monitor(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
-        let [chart_area, _, metrics_area] = Layout::vertical([
-            Constraint::Min(8),
-            Constraint::Length(1),
-            Constraint::Length(5),
-        ])
-        .areas(area);
+        let show_chart = area.height >= 12;
+        let (chart_area, metrics_area) = if show_chart {
+            let gap = u16::from(area.height >= 14);
+            let [c, _, m] = Layout::vertical([
+                Constraint::Min(5),
+                Constraint::Length(gap),
+                Constraint::Length(4),
+            ])
+            .areas(area);
+            (Some(c), m)
+        } else {
+            (None, area)
+        };
 
         let cpu_data = to_xy(&self.cpu_hist);
         let gpu_data = to_xy(&self.gpu_hist);
@@ -485,7 +509,9 @@ impl FanTui {
                     ]),
             );
 
-        frame.render_widget(chart, chart_area);
+        if let Some(c_area) = chart_area {
+            frame.render_widget(chart, c_area);
+        }
 
         let pch_src = self
             .snapshot
@@ -493,8 +519,11 @@ impl FanTui {
             .as_ref()
             .map(|p| p.source.as_str())
             .unwrap_or("not detected");
+        let bar_w = (metrics_area.width as usize)
+            .saturating_sub(42)
+            .clamp(6, 18);
 
-        let rows = vec![
+        let mut rows = vec![
             fan_bar_line(
                 "cpu fan",
                 self.snapshot.cpu_rpm,
@@ -502,6 +531,7 @@ impl FanTui {
                 &self.snapshot.cpu_pwm_mode,
                 theme,
                 theme.accent,
+                bar_w,
             ),
             fan_bar_line(
                 "gpu fan",
@@ -510,14 +540,12 @@ impl FanTui {
                 &self.snapshot.gpu_pwm_mode,
                 theme,
                 theme.info,
+                bar_w,
             ),
             Line::from(vec![
                 Span::styled("○ ", Style::default().fg(theme.pch)),
                 Span::styled("intel pch  ", Style::default().fg(theme.fg)),
-                Span::styled(
-                    format!("sensor: {pch_src}"),
-                    Style::default().fg(theme.dim),
-                ),
+                Span::styled(format!("sensor: {pch_src}"), Style::default().fg(theme.dim)),
                 Span::styled(
                     format!(
                         "  warn {:.0}°c / hot {:.0}°c",
@@ -532,7 +560,11 @@ impl FanTui {
                 Span::styled(
                     format!(
                         "thermal ~55°c {} · charge limit {}% · hotkey {} [{}]",
-                        if self.snapshot.thermal_target { "on" } else { "off" },
+                        if self.snapshot.thermal_target {
+                            "on"
+                        } else {
+                            "off"
+                        },
                         self.snapshot.charge_limit,
                         mode_name(self.cfg.hotkey.mode),
                         self.cfg.hotkey.mode
@@ -541,16 +573,31 @@ impl FanTui {
                 ),
             ]),
         ];
-        frame.render_widget(Paragraph::new(rows), metrics_area);
+        if !show_chart && metrics_area.height >= 6 {
+            rows.push(Line::from(""));
+            rows.push(Line::from(Span::styled(
+                "  (expand height ≥ 12 rows for live chart)",
+                Style::default().fg(theme.dim),
+            )));
+        }
+        frame.render_widget(
+            Paragraph::new(rows).wrap(Wrap { trim: false }),
+            metrics_area,
+        );
     }
 
     fn render_curves(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
-        let [chart_area, _, list_area] = Layout::vertical([
-            Constraint::Percentage(55),
-            Constraint::Length(1),
-            Constraint::Min(6),
-        ])
-        .areas(area);
+        let (chart_area, list_area) = if area.height >= 12 {
+            let [c, _, l] = Layout::vertical([
+                Constraint::Percentage(50),
+                Constraint::Length(1),
+                Constraint::Min(4),
+            ])
+            .areas(area);
+            (Some(c), l)
+        } else {
+            (None, area)
+        };
 
         let curve_xy: Vec<(f64, f64)> = self
             .curve_points
@@ -569,52 +616,59 @@ impl FanTui {
             .map(|c| c.name.as_str())
             .unwrap_or("live");
 
-        let chart = Chart::new(vec![
-            Dataset::default()
-                .name(preset_name)
-                .marker(symbols::Marker::Braille)
-                .graph_type(GraphType::Area)
-                .fill_to_y(0.0)
-                .style(Style::default().fg(theme.accent))
-                .data(&curve_xy),
-            Dataset::default()
-                .name("selected")
-                .marker(symbols::Marker::Dot)
-                .graph_type(GraphType::Scatter)
-                .style(Style::default().fg(theme.warn))
-                .data(&active_pt),
-        ])
-        .x_axis(
-            Axis::default()
-                .bounds([20.0, 105.0])
-                .style(Style::default().fg(theme.dim))
-                .labels(vec![
-                    Span::styled("20°c", Style::default().fg(theme.dim)),
-                    Span::styled("60°c", Style::default().fg(theme.dim)),
-                    Span::styled("105°c", Style::default().fg(theme.dim)),
-                ]),
-        )
-        .y_axis(
-            Axis::default()
-                .bounds([0.0, 255.0])
-                .style(Style::default().fg(theme.dim))
-                .labels(vec![
-                    Span::styled("0%", Style::default().fg(theme.dim)),
-                    Span::styled("50%", Style::default().fg(theme.dim)),
-                    Span::styled("100%", Style::default().fg(theme.dim)),
-                ]),
-        );
-        frame.render_widget(chart, chart_area);
+        if let Some(c_area) = chart_area {
+            let chart = Chart::new(vec![
+                Dataset::default()
+                    .name(preset_name)
+                    .marker(symbols::Marker::Braille)
+                    .graph_type(GraphType::Area)
+                    .fill_to_y(0.0)
+                    .style(Style::default().fg(theme.accent))
+                    .data(&curve_xy),
+                Dataset::default()
+                    .name("selected")
+                    .marker(symbols::Marker::Dot)
+                    .graph_type(GraphType::Scatter)
+                    .style(Style::default().fg(theme.warn))
+                    .data(&active_pt),
+            ])
+            .x_axis(
+                Axis::default()
+                    .bounds([20.0, 105.0])
+                    .style(Style::default().fg(theme.dim))
+                    .labels(vec![
+                        Span::styled("20°c", Style::default().fg(theme.dim)),
+                        Span::styled("60°c", Style::default().fg(theme.dim)),
+                        Span::styled("105°c", Style::default().fg(theme.dim)),
+                    ]),
+            )
+            .y_axis(
+                Axis::default()
+                    .bounds([0.0, 255.0])
+                    .style(Style::default().fg(theme.dim))
+                    .labels(vec![
+                        Span::styled("0%", Style::default().fg(theme.dim)),
+                        Span::styled("50%", Style::default().fg(theme.dim)),
+                        Span::styled("100%", Style::default().fg(theme.dim)),
+                    ]),
+            );
+            frame.render_widget(chart, c_area);
+        }
 
+        let bar_w = (list_area.width as usize).saturating_sub(26).clamp(6, 16);
         let lines: Vec<Line> = self
             .curve_points
             .iter()
             .enumerate()
             .map(|(i, &[temp, spd])| {
                 let pct = ((spd as u32 * 100) / 255) as usize;
-                let filled = (pct * 16) / 100;
-                let bar = format!("{}{}", "━".repeat(filled), "─".repeat(16 - filled));
-                let marker = if i == self.selected_curve_row { "▸" } else { " " };
+                let filled = (pct * bar_w) / 100;
+                let bar = format!("{}{}", "━".repeat(filled), "─".repeat(bar_w - filled));
+                let marker = if i == self.selected_curve_row {
+                    "▸"
+                } else {
+                    " "
+                };
                 let style = if i == self.selected_curve_row {
                     theme.selected_row()
                 } else {
@@ -628,14 +682,29 @@ impl FanTui {
                 ])
             })
             .collect();
-        frame.render_widget(Paragraph::new(lines), list_area);
+        let vh = list_area.height.max(1);
+        let total = self.curve_points.len() as u16;
+        let sel = self.selected_curve_row as u16;
+        let scroll_y = if sel.saturating_add(1) > vh {
+            sel.saturating_add(1)
+                .saturating_sub(vh)
+                .min(total.saturating_sub(vh))
+        } else {
+            0
+        };
+        frame.render_widget(Paragraph::new(lines).scroll((scroll_y, 0)), list_area);
     }
 
     fn render_power(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
         let items = [
             (
                 "nv_thermal_target",
-                if self.snapshot.thermal_target { "on (~55°c)" } else { "off" }.to_string(),
+                if self.snapshot.thermal_target {
+                    "on (~55°c)"
+                } else {
+                    "off"
+                }
+                .to_string(),
                 "caps GPU thermal target for quieter operation",
             ),
             (
@@ -650,7 +719,12 @@ impl FanTui {
             ),
             (
                 "charge_mode",
-                if self.snapshot.charge_custom_mode { "custom" } else { "normal" }.to_string(),
+                if self.snapshot.charge_custom_mode {
+                    "custom"
+                } else {
+                    "normal"
+                }
+                .to_string(),
                 "enable custom battery charge limit",
             ),
         ];
@@ -664,9 +738,15 @@ impl FanTui {
                 Style::default()
             };
             lines.push(Line::from(vec![
-                Span::styled(if active { " ◆ " } else { " ○ " }, row_style.fg(theme.accent)),
+                Span::styled(
+                    if active { " ◆ " } else { " ○ " },
+                    row_style.fg(theme.accent),
+                ),
                 Span::styled(format!("{key:<20}"), row_style.fg(theme.fg)),
-                Span::styled(format!("{val:<14}"), row_style.fg(theme.ok).add_modifier(Modifier::BOLD)),
+                Span::styled(
+                    format!("{val:<14}"),
+                    row_style.fg(theme.ok).add_modifier(Modifier::BOLD),
+                ),
                 Span::styled(*desc, row_style.fg(theme.dim)),
             ]));
         }
@@ -681,26 +761,49 @@ impl FanTui {
                 Style::default().fg(theme.fg),
             ),
             Span::styled(" · power on: ", Style::default().fg(theme.dim)),
-            Span::styled(self.snapshot.power_on_time.clone(), Style::default().fg(theme.fg)),
+            Span::styled(
+                self.snapshot.power_on_time.clone(),
+                Style::default().fg(theme.fg),
+            ),
             Span::styled(" · hotkey toggle: ", Style::default().fg(theme.dim)),
             Span::styled(
-                if self.snapshot.hotkey_toggle_active { "active" } else { "inactive" },
+                if self.snapshot.hotkey_toggle_active {
+                    "active"
+                } else {
+                    "inactive"
+                },
                 Style::default().fg(theme.info),
             ),
         ]));
-        frame.render_widget(Paragraph::new(lines), area);
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
     }
 
     fn render_config(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
         let rows = [
-            ("monitor.poll_ms", format!("{} ms", self.cfg.monitor.poll_ms)),
-            ("thresholds.pch_warn_c", format!("{:.0}°c", self.cfg.thresholds.pch_warn_c)),
-            ("thresholds.pch_hot_c", format!("{:.0}°c", self.cfg.thresholds.pch_hot_c)),
+            (
+                "monitor.poll_ms",
+                format!("{} ms", self.cfg.monitor.poll_ms),
+            ),
+            (
+                "thresholds.pch_warn_c",
+                format!("{:.0}°c", self.cfg.thresholds.pch_warn_c),
+            ),
+            (
+                "thresholds.pch_hot_c",
+                format!("{:.0}°c", self.cfg.thresholds.pch_hot_c),
+            ),
             (
                 "hotkey.mode",
-                format!("{} [{}]", mode_name(self.cfg.hotkey.mode), self.cfg.hotkey.mode),
+                format!(
+                    "{} [{}]",
+                    mode_name(self.cfg.hotkey.mode),
+                    self.cfg.hotkey.mode
+                ),
             ),
-            ("hotkey.custom_speed", format!("{} / 229", self.cfg.hotkey.custom_speed)),
+            (
+                "hotkey.custom_speed",
+                format!("{} / 229", self.cfg.hotkey.custom_speed),
+            ),
             ("theme.preset", self.cfg.theme.preset.label().to_string()),
         ];
 
@@ -713,14 +816,18 @@ impl FanTui {
         ];
         for (i, (key, val)) in rows.iter().enumerate() {
             let active = i == self.selected_config_row;
-            let st = if active { theme.selected_row() } else { Style::default() };
+            let st = if active {
+                theme.selected_row()
+            } else {
+                Style::default()
+            };
             lines.push(Line::from(vec![
                 Span::styled(if active { " ▸ " } else { "   " }, st.fg(theme.accent)),
                 Span::styled(format!("{key:<26}"), st.fg(theme.fg)),
                 Span::styled(val.clone(), st.fg(theme.info).add_modifier(Modifier::BOLD)),
             ]));
         }
-        frame.render_widget(Paragraph::new(lines), area);
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
     }
 
     fn render_footer(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
@@ -796,7 +903,9 @@ impl FanTui {
         let lines = vec![
             Line::from(Span::styled(
                 " aorus-fan keybindings",
-                Style::default().fg(theme.accent).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(theme.accent)
+                    .add_modifier(Modifier::BOLD),
             )),
             Line::from(""),
             Line::from("  1/2/3/4 or Tab   switch monitor / curves / power / config"),
@@ -809,7 +918,9 @@ impl FanTui {
             Line::from("  r / q            refresh sensors / quit"),
         ];
         frame.render_widget(
-            Paragraph::new(lines).style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
+            Paragraph::new(lines)
+                .wrap(Wrap { trim: false })
+                .style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
             area,
         );
     }
@@ -823,11 +934,15 @@ fn push_bounded(buf: &mut VecDeque<f64>, val: f64, cap: usize) {
 }
 
 fn to_xy(buf: &VecDeque<f64>) -> Vec<(f64, f64)> {
-    buf.iter().enumerate().map(|(i, &v)| (i as f64, v)).collect()
+    buf.iter()
+        .enumerate()
+        .map(|(i, &v)| (i as f64, v))
+        .collect()
 }
 
 fn fmt_opt_temp(v: Option<f64>) -> String {
-    v.map(|t| format!("{t:.1}°C")).unwrap_or_else(|| "N/A".into())
+    v.map(|t| format!("{t:.1}°C"))
+        .unwrap_or_else(|| "N/A".into())
 }
 
 fn fan_bar_line<'a>(
@@ -837,11 +952,14 @@ fn fan_bar_line<'a>(
     mode: &str,
     theme: &Theme,
     color: ratatui::style::Color,
+    bar_width: usize,
 ) -> Line<'a> {
     let pct = pwm.map(|p| ((p as u32 * 100) / 255) as usize).unwrap_or(0);
-    let filled = (pct * 18) / 100;
-    let bar = format!("{}{}", "━".repeat(filled), "─".repeat(18 - filled));
-    let rpm_s = rpm.map(|r| format!("{r:4} rpm")).unwrap_or_else(|| " N/A rpm".into());
+    let filled = (pct * bar_width) / 100;
+    let bar = format!("{}{}", "━".repeat(filled), "─".repeat(bar_width - filled));
+    let rpm_s = rpm
+        .map(|r| format!("{r:4} rpm"))
+        .unwrap_or_else(|| " N/A rpm".into());
     Line::from(vec![
         Span::styled("● ", Style::default().fg(color)),
         Span::styled(format!("{label:<10} "), Style::default().fg(theme.fg)),
@@ -852,9 +970,28 @@ fn fan_bar_line<'a>(
     ])
 }
 
+fn render_too_small(frame: &mut Frame, area: Rect, theme: &Theme) {
+    let msg = Paragraph::new(vec![
+        Line::from(Span::styled(
+            "terminal too small",
+            Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
+        )),
+        Line::from(Span::styled(
+            format!(
+                "{}x{} (min {}x{})",
+                area.width, area.height, MIN_COLS, MIN_ROWS
+            ),
+            Style::default().fg(theme.dim),
+        )),
+    ])
+    .wrap(Wrap { trim: false });
+    let box_area = centered_rect(28, 2, area);
+    frame.render_widget(msg, box_area);
+}
+
 fn centered_rect(width: u16, height: u16, area: Rect) -> Rect {
-    let w = width.min(area.width.saturating_sub(2));
-    let h = height.min(area.height.saturating_sub(2));
+    let w = width.min(area.width.saturating_sub(2)).max(1);
+    let h = height.min(area.height.saturating_sub(2)).max(1);
     Rect {
         x: area.x + area.width.saturating_sub(w) / 2,
         y: area.y + area.height.saturating_sub(h) / 2,

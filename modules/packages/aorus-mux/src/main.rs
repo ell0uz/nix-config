@@ -13,7 +13,11 @@ use crate::mux::{GpuMode, collect_state, reboot_now, write_mux_mode};
 use crate::tui::MuxTui;
 
 #[derive(Parser)]
-#[command(name = "aorus-mux", version, about = "AORUS 15P KC hardware GPU MUX switcher")]
+#[command(
+    name = "aorus-mux",
+    version,
+    about = "AORUS 15P KC hardware GPU MUX switcher"
+)]
 struct Cli {
     #[arg(long, global = true)]
     config: Option<PathBuf>,
@@ -98,7 +102,10 @@ fn main() -> Result<()> {
         }
         Commands::ConfigInit { force } => {
             if cfg_path.exists() && !force {
-                anyhow::bail!("{} already exists (pass --force to overwrite)", cfg_path.display());
+                anyhow::bail!(
+                    "{} already exists (pass --force to overwrite)",
+                    cfg_path.display()
+                );
             }
             cfg.save_atomic(&cfg_path)?;
             println!("wrote {}", cfg_path.display());

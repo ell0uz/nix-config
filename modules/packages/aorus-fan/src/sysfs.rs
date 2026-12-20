@@ -5,7 +5,9 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
 
-use crate::config::{AppConfig, SavedState, ThresholdsConfig, clear_prev_state, load_saved_state, save_prev_state};
+use crate::config::{
+    AppConfig, SavedState, ThresholdsConfig, clear_prev_state, load_saved_state, save_prev_state,
+};
 
 pub const SYSFS_DIR: &str = "/sys/devices/platform/aorus_laptop";
 pub const HWMON_ROOT: &str = "/sys/class/hwmon";
@@ -95,31 +97,53 @@ impl StatusSnapshot {
         let writable = can_write_sysfs();
 
         let fan_mode = read_u8(sysfs.join("fan_mode")).unwrap_or(0).min(5);
-        let custom_speed = read_u8(sysfs.join("fan_custom_speed")).unwrap_or(114).min(229);
+        let custom_speed = read_u8(sysfs.join("fan_custom_speed"))
+            .unwrap_or(114)
+            .min(229);
         let ec_cpu_pwm = read_u8(sysfs.join("fan_pwm"));
         let thermal_target = read_u8(sysfs.join("nv_thermal_target")).unwrap_or(0) == 1;
         let charge_custom_mode = read_u8(sysfs.join("charge_mode")).unwrap_or(0) == 1;
-        let charge_limit = read_u8(sysfs.join("charge_limit")).unwrap_or(80).clamp(50, 100);
+        let charge_limit = read_u8(sysfs.join("charge_limit"))
+            .unwrap_or(80)
+            .clamp(50, 100);
         let gpu_boost = read_u8(sysfs.join("gpu_boost")).unwrap_or(0) == 1;
         let battery_cycles = read_u32(sysfs.join("battery_cycle"));
         let usb_charge_s3 = read_u8(sysfs.join("usb_charge_s3_toggle")).unwrap_or(0) == 1;
         let usb_charge_s4 = read_u8(sysfs.join("usb_charge_s4_toggle")).unwrap_or(0) == 1;
-        let power_on_time = read_trimmed(sysfs.join("power_on_time")).unwrap_or_else(|| "N/A".into());
+        let power_on_time =
+            read_trimmed(sysfs.join("power_on_time")).unwrap_or_else(|| "N/A".into());
 
         let hwmon = find_hwmon_by_name("aorus_laptop");
-        let (cpu_rpm, gpu_rpm, cpu_pwm, gpu_pwm, cpu_pwm_mode, gpu_pwm_mode, mut cpu_temp_c, mut gpu_temp_c) =
-            if let Some(dir) = hwmon {
-                let c_rpm = read_u32(dir.join("fan1_input"));
-                let g_rpm = read_u32(dir.join("fan2_input"));
-                let c_pwm = read_u8(dir.join("pwm1"));
-                let g_pwm = read_u8(dir.join("pwm2"));
-                let c_mode = decode_hwmon_enable(read_u8(dir.join("pwm1_enable")));
-                let g_mode = decode_hwmon_enable(read_u8(dir.join("pwm2_enable")));
-                let (c_t, g_t) = read_aorus_temps(&dir);
-                (c_rpm, g_rpm, c_pwm, g_pwm, c_mode, g_mode, c_t, g_t)
-            } else {
-                (None, None, None, None, "N/A".into(), "N/A".into(), None, None)
-            };
+        let (
+            cpu_rpm,
+            gpu_rpm,
+            cpu_pwm,
+            gpu_pwm,
+            cpu_pwm_mode,
+            gpu_pwm_mode,
+            mut cpu_temp_c,
+            mut gpu_temp_c,
+        ) = if let Some(dir) = hwmon {
+            let c_rpm = read_u32(dir.join("fan1_input"));
+            let g_rpm = read_u32(dir.join("fan2_input"));
+            let c_pwm = read_u8(dir.join("pwm1"));
+            let g_pwm = read_u8(dir.join("pwm2"));
+            let c_mode = decode_hwmon_enable(read_u8(dir.join("pwm1_enable")));
+            let g_mode = decode_hwmon_enable(read_u8(dir.join("pwm2_enable")));
+            let (c_t, g_t) = read_aorus_temps(&dir);
+            (c_rpm, g_rpm, c_pwm, g_pwm, c_mode, g_mode, c_t, g_t)
+        } else {
+            (
+                None,
+                None,
+                None,
+                None,
+                "N/A".into(),
+                "N/A".into(),
+                None,
+                None,
+            )
+        };
 
         if cpu_temp_c.is_none() {
             cpu_temp_c = find_thermal_zone_temp(&["x86_pkg_temp", "coretemp"]);
@@ -151,7 +175,12 @@ impl StatusSnapshot {
             _ => None,
         };
 
-        let health = classify_health(cpu_temp_c, gpu_temp_c, pch.as_ref().map(|p| p.temp_c), thresholds);
+        let health = classify_health(
+            cpu_temp_c,
+            gpu_temp_c,
+            pch.as_ref().map(|p| p.temp_c),
+            thresholds,
+        );
 
         Self {
             driver_available,
@@ -215,7 +244,9 @@ pub fn find_pch_sensor() -> Option<PchSensorReading> {
         let mut dirs: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
         dirs.sort();
         for dir in &dirs {
-            let name = read_trimmed(dir.join("name")).unwrap_or_default().to_ascii_lowercase();
+            let name = read_trimmed(dir.join("name"))
+                .unwrap_or_default()
+                .to_ascii_lowercase();
             if name.starts_with("pch")
                 && let Some(mc) = read_i64(dir.join("temp1_input"))
             {
@@ -245,7 +276,9 @@ pub fn find_pch_sensor() -> Option<PchSensorReading> {
         let mut dirs: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
         dirs.sort();
         for dir in dirs {
-            let tz_type = read_trimmed(dir.join("type")).unwrap_or_default().to_ascii_lowercase();
+            let tz_type = read_trimmed(dir.join("type"))
+                .unwrap_or_default()
+                .to_ascii_lowercase();
             if tz_type.contains("pch")
                 && let Some(mc) = read_i64(dir.join("temp"))
             {
@@ -274,7 +307,9 @@ fn find_hwmon_temp_by_prefix(prefix: &str) -> Option<f64> {
     let entries = fs::read_dir(HWMON_ROOT).ok()?;
     for entry in entries.flatten() {
         let dir = entry.path();
-        let name = read_trimmed(dir.join("name")).unwrap_or_default().to_ascii_lowercase();
+        let name = read_trimmed(dir.join("name"))
+            .unwrap_or_default()
+            .to_ascii_lowercase();
         if name.starts_with(prefix)
             && let Some(mc) = read_i64(dir.join("temp1_input"))
         {
@@ -288,7 +323,9 @@ fn find_thermal_zone_temp(types: &[&str]) -> Option<f64> {
     let entries = fs::read_dir(THERMAL_ROOT).ok()?;
     for entry in entries.flatten() {
         let dir = entry.path();
-        let tz = read_trimmed(dir.join("type")).unwrap_or_default().to_ascii_lowercase();
+        let tz = read_trimmed(dir.join("type"))
+            .unwrap_or_default()
+            .to_ascii_lowercase();
         if types.iter().any(|t| tz.contains(t))
             && let Some(mc) = read_i64(dir.join("temp"))
         {

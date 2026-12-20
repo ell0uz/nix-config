@@ -15,7 +15,11 @@ use crate::repo::{discover_hosts, run_doctor};
 use crate::tui::NickTui;
 
 #[derive(Parser)]
-#[command(name = "nick", version, about = "Borderless Rust operator console for ell0uz/nix-config")]
+#[command(
+    name = "nick",
+    version,
+    about = "Borderless Rust operator console for ell0uz/nix-config"
+)]
 struct Cli {
     #[arg(long, global = true)]
     config: Option<PathBuf>,
@@ -60,7 +64,12 @@ fn main() -> Result<()> {
         }
         Commands::Hosts => {
             for host in discover_hosts() {
-                println!("{}  {}  [{}]", host.name, host.system, host.flags.join(", "));
+                println!(
+                    "{}  {}  [{}]",
+                    host.name,
+                    host.system,
+                    host.flags.join(", ")
+                );
             }
         }
         Commands::Run { id, host, yes } => {
@@ -91,7 +100,10 @@ fn main() -> Result<()> {
         }
         Commands::ConfigInit { force } => {
             if cfg_path.exists() && !force {
-                anyhow::bail!("{} already exists (pass --force to overwrite)", cfg_path.display());
+                anyhow::bail!(
+                    "{} already exists (pass --force to overwrite)",
+                    cfg_path.display()
+                );
             }
             cfg.save_atomic(&cfg_path)?;
             println!("wrote {}", cfg_path.display());
