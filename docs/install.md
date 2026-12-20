@@ -20,6 +20,8 @@ All target disks are registered in the `hostDisks` attribute set passed to `mkDi
    * Every `device` uses a deterministic `/dev/disk/by-id/` path.
    * No two hosts target the same physical device ID.
 
+* For hosts using SDDM autologin with `oo7-daemon` and persistence, ensure `~/.local/share/keyrings` and `~/.config/credstore.encrypted` are persisted under `/persist` (`mode = "0700"`) and `oo7.keyring-encryption-password` is encrypted into `~/.config/credstore.encrypted/oo7.keyring-encryption-password`; see [Secret Management](secrets.md) and [Operations](operations.md).
+
 ---
 
 ## Step 1: Mandatory Preflight Verification (Live ISO)
@@ -120,6 +122,6 @@ Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, ver
     * `/@persist` $\rightarrow$ `/persist` (`compress=zstd,noatime`, requires `neededForBoot = true`)
     * `/@log` $\rightarrow$ `/var/log` (`compress=zstd,noatime`, requires `neededForBoot = true`)
     * `/@swap` $\rightarrow$ `/.swapvol` (`noatime`, contains `swapfile` sized via `swapSize`, default `24G`)
-* **Impermanence Rollback (`@root-blank`):** During formatting, `postCreateHook` creates a read-only snapshot `@root-blank` of the empty `@root` subvolume. Any state that must survive root rollbacks must live under `/persist` (`/@persist`).
+* **Impermanence Rollback (`@root-blank`):** During formatting, `postCreateHook` creates a read-only snapshot `@root-blank` of the empty `@root` subvolume. On boot, previous roots are archived under `@old_roots`, keeping the 5 newest (`keep_newest=5`) and deleting older ones when they are more than 30 days old (`-mtime +30`). Any state that must survive root rollbacks must live under `/persist` (`/@persist`).
 * **Hibernation (`suspend-then-hibernate`):** Resuming from swap uses `boot.resumeDevice = "/dev/mapper/nixos"` paired with `resume_offset` pointing to `/.swapvol/swapfile`. Re-running Disko will reallocate the swapfile and can invalidate the recorded `resume_offset`.
 * **LUKS2 Passphrase Recovery:** Everything except `/boot` is encrypted inside `/dev/mapper/nixos`. There is no recovery backdoor—losing the LUKS2 passphrase renders `/@persist`, `/@nix`, and `/@log` permanently unrecoverable.

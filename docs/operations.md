@@ -103,7 +103,9 @@ sops-nix decrypts the configured secrets at activation: `user-password` to `/run
 
 ## Umbreon persistence and recovery
 
-Umbreon resets the root Btrfs `@root` subvolume to a snapshot of `@root-blank` on each boot. Its old root is archived below `@old_roots`; the initrd rollback service deletes archived roots older than 30 days. This is **not** a backup or a way to recover arbitrary user data. Anything that must survive this reset must be under a configured persistence path. The baseline user paths and feature-specific application/system paths are declared in `modules/features/core/impermanence.nix` and the individual feature modules. Unlisted files in the ephemeral root or home may be lost at reboot.
+On Umbreon with SDDM autologin and **umbriel WM**, `modules/features/desktop/keyring.nix` persists both `~/.local/share/keyrings` and `~/.config/credstore.encrypted` (`mode = "0700"`) under `/persist` so `oo7-daemon` can auto-unlock the keyring collection via `oo7.keyring-encryption-password` without interactive PAM password capture.
+
+Umbreon resets the root Btrfs `@root` subvolume to a snapshot of `@root-blank` on each boot. Its old root is archived below `@old_roots`; the initrd rollback service keeps the 5 newest archived roots and deletes older ones when they are more than 30 days old (`-mtime +30`).
 
 The LUKS2 volume encrypts the Btrfs data; losing its passphrase can make `/persist`, `/nix`, and `/var/log` unrecoverable. Keep independent backups of important persistent files and a secure recovery age key. The root rollback's 30-day archive cleanup is automatic, so do not treat archived roots as durable backups.
 
@@ -123,6 +125,7 @@ sudo nixos-rebuild switch --rollback
 
 ## Troubleshooting
 
+- **Secret Service keyring (`oo7`) stays locked after autologin:** verify `~/.local/share/keyrings` and `~/.config/credstore.encrypted` are persisted under `/persist`, confirm `~/.config/credstore.encrypted/oo7.keyring-encryption-password` decrypts with `systemd-creds decrypt --user --name=oo7.keyring-encryption-password`, and inspect `oo7-cli list-collections` and `journalctl --user -u oo7-daemon`. Because **umbriel WM** runs without a graphical prompter by default, avoid interactive/prompted unlock flows that may hang waiting on a GUI prompt.
 - **Evaluation says an input cannot be fetched:** verify SSH read access to `ell0uz/nix-secrets` and that the locked input can be fetched. This is distinct from an age decryption failure. Do not solve it by removing the input or embedding secret contents.
 - **Secret activation or login fails:** verify the expected private age identity exists at the host-specific path above and is a recipient in the vault's `.sops.yaml`. Inspect unit failures and errors with `systemctl --failed` and `journalctl -b -p err`; do not print `/run/secrets` or `/run/secrets-for-users` contents. On Umbreon, `/persist` must be available early in boot.
 - **Umbreon data seems missing after reboot:** confirm whether it was in a configured persistence path. A root rollback intentionally discards unpersisted state; the rollback archive is temporary and auto-pruned.

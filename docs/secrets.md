@@ -64,3 +64,30 @@ The repository setting that allows `GITHUB_TOKEN` to create pull requests does n
 3. **Evaluate and activate cautiously:** evaluate the intended host and follow the common rebuild workflow in [Operations](operations.md). Runtime activation additionally requires the host's SSH ed25519 identity at the configured path. If access or decryption fails, diagnose that distinction rather than copying plaintext secrets into the flake.
 
 When rotating recipients, ensure the affected ciphertext is re-encrypted for the intended recipients (`sops updatekeys`) before removing an old recipient. `sops updatekeys` keeps the existing data key, so after removing a recipient also run `sops rotate --in-place secrets.yaml` and rotate the secret values themselves; the removed key can still decrypt older revisions in git history. Preserve the offline recovery identity and verify that the replacement identity can decrypt before relying on it. Do not store recovery private keys on the host as the sole backup.
+
+---
+
+## Secret Service Keyring (`oo7`) & Autologin
+
+`oo7-daemon` provides the D-Bus `org.freedesktop.secrets` service consumed by `libsecret` (`secret-tool`) and desktop/CLI clients. Unlike `sops-nix` (which decrypts declarative system secrets at activation), `oo7` manages user keyring collections at runtime.
+
+### Why PAM Alone Does Not Unlock on Autologin
+
+* `security.pam.services.login.oo7.enable` and `security.pam.services.sddm.oo7.enable` unlock the keyring via `pam_oo7.so` when a user logs in interactively with a password.
+* SDDM autologin skips interactive password entry, so PAM cannot pass a login password to `oo7-daemon`.
+
+### Persistence & Credential Auto-Unlock (`oo7.keyring-encryption-password`)
+
+In `modules/features/desktop/keyring.nix`, persist both keyring state and the encrypted credential directory under `/persist` (`mode = "0700"`):
+
+* `~/.local/share/keyrings`
+* `~/.config/credstore.encrypted`
+
+Encrypt the keyring password into the user credential store (`oo7.keyring-encryption-password`):
+
+```bash
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/credstore.encrypted"
+chmod 700 "${XDG_CONFIG_HOME:-$HOME/.config}/credstore.encrypted"
+systemd-ask-password -n | systemd-creds encrypt --user --name=oo7.keyring-encryption-password - \
+  "${XDG_CONFIG_HOME:-$HOME/.config}/credstore.encrypted/oo7.keyring-encryption-password"
+```
