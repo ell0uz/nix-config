@@ -36,6 +36,12 @@ description = "Custom example command added via TOML"
 [defaults]
 host = "umbreon"
 flake_ref = "."
+# Set repo_root so `nick` finds your config repo from any directory (supports ~/):
+# repo_root = "~/nix-config"
+# Optional editor override (defaults to $VISUAL, $EDITOR, hx, nvim, vim, nano, vi):
+# editor = "nvim"
+# Optional markdown guide reader (defaults to leaf, glow, bat when installed):
+# pager = "leaf"
 require_confirm = true
 
 [guides]

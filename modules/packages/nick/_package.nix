@@ -5,6 +5,7 @@
   coreutils,
   git,
   just,
+  leaf-markdown-viewer,
   nix,
   util-linux,
 }:
@@ -13,6 +14,7 @@ let
     coreutils
     git
     just
+    leaf-markdown-viewer
     nix
     util-linux
   ];

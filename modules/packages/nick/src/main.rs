@@ -4,6 +4,7 @@ mod theme;
 mod tui;
 
 use std::fs;
+use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -42,8 +43,10 @@ enum Commands {
         #[arg(long)]
         yes: bool,
     },
-    /// Read a configured Markdown guide.
+    /// Read a configured Markdown guide (uses leaf/glow/bat on TTY when available).
     Guide { topic: String },
+    /// Open the configured editor at the repository root.
+    Edit,
     /// Run read-only repository and environment health checks.
     Doctor,
     /// Write the starter TOML config file.
@@ -56,14 +59,15 @@ enum Commands {
 fn main() -> Result<()> {
     let cli = Cli::parse();
     let (cfg, cfg_path) = AppConfig::load(cli.config.as_deref());
+    let repo_root = cfg.resolve_repo_root();
 
     match cli.command.unwrap_or(Commands::Menu) {
         Commands::Menu => {
-            let mut app = NickTui::new(cfg, cfg_path);
+            let mut app = NickTui::new(cfg, cfg_path, repo_root);
             ratatui::run(|terminal| app.run(terminal))?;
         }
         Commands::Hosts => {
-            for host in discover_hosts() {
+            for host in discover_hosts(&repo_root) {
                 println!(
                     "{}  {}  [{}]",
                     host.name,
@@ -82,7 +86,10 @@ fn main() -> Result<()> {
             if cmd.mutating && cfg.defaults.require_confirm && !yes {
                 anyhow::bail!("mutating command requires --yes: {resolved}");
             }
-            let status = Command::new("bash").args(["-c", &resolved]).status()?;
+            let status = Command::new("bash")
+                .args(["-c", &resolved])
+                .current_dir(&repo_root)
+                .status()?;
             if !status.success() {
                 anyhow::bail!("command exited with {status}");
             }
@@ -91,10 +98,40 @@ fn main() -> Result<()> {
             let Some(rel_path) = cfg.guides.get(&topic) else {
                 anyhow::bail!("unknown guide topic '{topic}'");
             };
-            print!("{}", fs::read_to_string(rel_path)?);
+            let guide_path = repo_root.join(rel_path);
+            if std::io::stdout().is_terminal()
+                && let Some(reader) = cfg.resolve_guide_reader()
+            {
+                let mut parts = reader.split_whitespace();
+                if let Some(bin) = parts.next() {
+                    let status = Command::new(bin)
+                        .args(parts)
+                        .arg(&guide_path)
+                        .current_dir(&repo_root)
+                        .status()?;
+                    if !status.success() {
+                        anyhow::bail!("{bin} exited with {status}");
+                    }
+                    return Ok(());
+                }
+            }
+            print!("{}", fs::read_to_string(&guide_path)?);
+        }
+        Commands::Edit => {
+            let editor = cfg.resolve_editor();
+            let mut parts = editor.split_whitespace();
+            let bin = parts.next().unwrap_or("vi");
+            let status = Command::new(bin)
+                .args(parts)
+                .arg(&repo_root)
+                .current_dir(&repo_root)
+                .status()?;
+            if !status.success() {
+                anyhow::bail!("{bin} exited with {status}");
+            }
         }
         Commands::Doctor => {
-            for check in run_doctor() {
+            for check in run_doctor(&repo_root) {
                 println!("[{}] {} — {}", check.status, check.name, check.detail);
             }
         }

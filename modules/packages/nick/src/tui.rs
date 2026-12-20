@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
@@ -31,6 +31,7 @@ enum ActiveView {
 pub struct NickTui {
     cfg: AppConfig,
     cfg_path: PathBuf,
+    repo_root: PathBuf,
     view: ActiveView,
     commands: Vec<CommandDef>,
     hosts: Vec<HostSummary>,
@@ -49,8 +50,8 @@ pub struct NickTui {
 }
 
 impl NickTui {
-    pub fn new(cfg: AppConfig, cfg_path: PathBuf) -> Self {
-        let hosts = discover_hosts();
+    pub fn new(cfg: AppConfig, cfg_path: PathBuf, repo_root: PathBuf) -> Self {
+        let hosts = discover_hosts(&repo_root);
         let active_host = if hosts.iter().any(|h| h.name == cfg.defaults.host) {
             cfg.defaults.host.clone()
         } else {
@@ -60,11 +61,12 @@ impl NickTui {
                 .unwrap_or_else(|| "umbreon".into())
         };
         let commands = cfg.merged_commands();
-        let checks = run_doctor();
+        let checks = run_doctor(&repo_root);
         let has_nix = nix_available();
         Self {
             cfg,
             cfg_path,
+            repo_root,
             view: ActiveView::Ops,
             commands,
             hosts,
@@ -190,11 +192,14 @@ impl NickTui {
                 Ok(()) => self.status_msg = format!("saved {}", self.cfg_path.display()),
                 Err(e) => self.status_msg = format!("save failed: {e}"),
             },
+            KeyCode::Char('e') => {
+                self.open_editor(terminal)?;
+            }
+            KeyCode::Char('o') if self.view == ActiveView::Guides => {
+                self.open_guide_reader(terminal)?;
+            }
             KeyCode::Char('r') => {
-                self.commands = self.cfg.merged_commands();
-                self.hosts = discover_hosts();
-                self.checks = run_doctor();
-                self.has_nix = nix_available();
+                self.reload_state();
                 self.status_msg = "reloaded repo state".into();
             }
             KeyCode::Down | KeyCode::Char('j') => match self.view {
@@ -256,11 +261,80 @@ impl NickTui {
                         self.status_msg = format!("selected host: {}", self.active_host);
                     }
                 }
+                ActiveView::Guides => {
+                    self.open_guide_reader(terminal)?;
+                }
                 _ => {}
             },
             _ => {}
         }
         Ok(false)
+    }
+
+    fn reload_state(&mut self) {
+        self.commands = self.cfg.merged_commands();
+        self.hosts = discover_hosts(&self.repo_root);
+        self.checks = run_doctor(&self.repo_root);
+        self.has_nix = nix_available();
+    }
+
+    fn current_guide_path(&self) -> Option<PathBuf> {
+        self.cfg
+            .guides
+            .values()
+            .nth(self.selected_guide)
+            .map(|rel| self.repo_root.join(rel))
+    }
+
+    fn open_external(
+        &mut self,
+        terminal: &mut DefaultTerminal,
+        program: &str,
+        target: &Path,
+    ) -> Result<()> {
+        let mut parts = program.split_whitespace();
+        let Some(bin) = parts.next() else {
+            self.status_msg = "empty command".into();
+            return Ok(());
+        };
+        ratatui::restore();
+        let status = Command::new(bin)
+            .args(parts)
+            .arg(target)
+            .current_dir(&self.repo_root)
+            .status();
+        *terminal = ratatui::init();
+        self.status_msg = match status {
+            Ok(s) if s.success() => format!("closed {bin}"),
+            Ok(s) => format!("{bin} exited {s}"),
+            Err(e) => format!("failed to launch {bin}: {e}"),
+        };
+        Ok(())
+    }
+
+    fn open_editor(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
+        let editor = self.cfg.resolve_editor();
+        let target = if self.view == ActiveView::Guides {
+            self.current_guide_path()
+                .unwrap_or_else(|| self.repo_root.clone())
+        } else {
+            self.repo_root.clone()
+        };
+        self.open_external(terminal, &editor, &target)?;
+        self.reload_state();
+        Ok(())
+    }
+
+    fn open_guide_reader(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
+        let Some(path) = self.current_guide_path() else {
+            return Ok(());
+        };
+        let Some(reader) = self.cfg.resolve_guide_reader() else {
+            self.status_msg =
+                "no markdown reader found (install leaf or set defaults.pager)".into();
+            return Ok(());
+        };
+        self.open_external(terminal, &reader, &path)
     }
 
     fn run_shell_command(
@@ -271,7 +345,10 @@ impl NickTui {
         let resolved = cmd.resolve(&self.cfg.defaults.flake_ref, &self.active_host);
         ratatui::restore();
         println!("$ {resolved}");
-        let status = Command::new("bash").args(["-c", &resolved]).status();
+        let status = Command::new("bash")
+            .args(["-c", &resolved])
+            .current_dir(&self.repo_root)
+            .status();
         println!("\nPress Enter to return to nick...");
         let mut _line = String::new();
         let _ = std::io::stdin().read_line(&mut _line);
@@ -298,9 +375,14 @@ impl NickTui {
         ])
         .areas(area);
 
+        let root_label = self
+            .repo_root
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(".");
         let header = Line::from(vec![
-            Span::styled("flake: ", Style::default().fg(theme.dim)),
-            Span::styled(&self.cfg.defaults.flake_ref, Style::default().fg(theme.ok)),
+            Span::styled("root: ", Style::default().fg(theme.dim)),
+            Span::styled(root_label, Style::default().fg(theme.ok)),
             Span::styled(" · host ", Style::default().fg(theme.dim)),
             Span::styled(&self.active_host, Style::default().fg(theme.accent)),
             Span::styled(" · config ", Style::default().fg(theme.dim)),
@@ -423,8 +505,12 @@ impl NickTui {
         let Some((topic, rel_path)) = keys.get(self.selected_guide) else {
             return;
         };
-        let content = fs::read_to_string(rel_path).unwrap_or_else(|_| {
-            format!("Unable to read {rel_path} from current working directory.")
+        let full_path = self.repo_root.join(rel_path);
+        let content = fs::read_to_string(&full_path).unwrap_or_else(|_| {
+            format!(
+                "Unable to read {} (set defaults.repo_root in config.toml).",
+                full_path.display()
+            )
         });
         let title = Line::from(vec![
             Span::styled(" guide: ", Style::default().fg(theme.dim)),
@@ -436,11 +522,11 @@ impl NickTui {
             ),
             Span::styled(format!("  ({rel_path})"), Style::default().fg(theme.dim)),
         ]);
-        let [hdr, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(4)]).areas(area);
+        let [hdr, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(area);
         frame.render_widget(Paragraph::new(title), hdr);
+        let md_lines = render_markdown_lines(&content, theme);
         frame.render_widget(
-            Paragraph::new(content)
-                .style(Style::default().fg(theme.fg))
+            Paragraph::new(md_lines)
                 .wrap(Wrap { trim: false })
                 .scroll((self.guide_scroll, 0)),
             body,
@@ -492,18 +578,26 @@ impl NickTui {
                 Span::styled(&self.status_msg, Style::default().fg(theme.fg)),
             ])
         } else {
-            theme.key_hint_bar(
-                chip_text,
-                chip_bg,
+            let hints: &[(&str, &str)] = if self.view == ActiveView::Guides {
+                &[
+                    ("←→", "topic"),
+                    ("↑↓", "scroll"),
+                    ("o", "reader"),
+                    ("e", "edit"),
+                    ("tab", "view"),
+                    ("?", "help"),
+                ]
+            } else {
                 &[
                     ("↑↓", "move"),
                     ("enter", "run"),
                     ("/", "filter"),
                     ("h", "host"),
-                    ("tab", "view"),
+                    ("e", "edit"),
                     ("?", "help"),
-                ],
-            )
+                ]
+            };
+            theme.key_hint_bar(chip_text, chip_bg, hints)
         };
         frame.render_widget(Paragraph::new(line), area);
     }
@@ -534,7 +628,7 @@ impl NickTui {
     }
 
     fn render_help(&self, frame: &mut Frame, theme: &Theme) {
-        let area = centered_rect(54, 10, frame.area());
+        let area = centered_rect(58, 12, frame.area());
         frame.render_widget(Clear, area);
         let lines = vec![
             Line::from(Span::styled(
@@ -546,8 +640,10 @@ impl NickTui {
             Line::from(""),
             Line::from("  1/2/3/4 or Tab   ops / hosts / guides / doctor"),
             Line::from("  ↑/↓ or j/k       move selection / scroll guide"),
-            Line::from("  /                filter commands"),
-            Line::from("  h                cycle target host"),
+            Line::from("  ←/→ or h/l       switch guide topic"),
+            Line::from("  o / enter        open guide in leaf/glow/bat"),
+            Line::from("  e                open editor on repo (or guide)"),
+            Line::from("  / / h            filter commands / cycle host"),
             Line::from("  s / t            save TOML config / cycle theme"),
             Line::from("  enter / r / q    run / reload / quit"),
         ];
@@ -558,6 +654,128 @@ impl NickTui {
             area,
         );
     }
+}
+
+fn render_markdown_lines(content: &str, theme: &Theme) -> Vec<Line<'static>> {
+    let mut out = Vec::new();
+    let mut in_code = false;
+
+    for raw in content.lines() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with("```") {
+            in_code = !in_code;
+            out.push(Line::from(Span::styled(
+                "  ────────────────────────",
+                Style::default().fg(theme.dim),
+            )));
+            continue;
+        }
+        if in_code {
+            out.push(Line::from(vec![
+                Span::styled("  │ ", Style::default().fg(theme.dim)),
+                Span::styled(raw.to_string(), Style::default().fg(theme.info)),
+            ]));
+            continue;
+        }
+        if trimmed == "---" || trimmed == "***" {
+            out.push(Line::from(Span::styled(
+                "────────────────────────────────",
+                Style::default().fg(theme.dim),
+            )));
+            continue;
+        }
+        if let Some(h) = trimmed.strip_prefix("# ") {
+            out.push(Line::from(Span::styled(
+                h.to_string(),
+                Style::default()
+                    .fg(theme.accent)
+                    .add_modifier(Modifier::BOLD),
+            )));
+            continue;
+        }
+        if let Some(h) = trimmed.strip_prefix("## ") {
+            out.push(Line::from(Span::styled(
+                h.to_string(),
+                Style::default().fg(theme.info).add_modifier(Modifier::BOLD),
+            )));
+            continue;
+        }
+        if let Some(h) = trimmed.strip_prefix("### ") {
+            out.push(Line::from(Span::styled(
+                h.to_string(),
+                Style::default().fg(theme.ok).add_modifier(Modifier::BOLD),
+            )));
+            continue;
+        }
+        if let Some(q) = trimmed.strip_prefix("> ") {
+            let mut spans = vec![Span::styled("│ ", Style::default().fg(theme.dim))];
+            spans.extend(parse_inline_md(q, theme, Style::default().fg(theme.dim)));
+            out.push(Line::from(spans));
+            continue;
+        }
+        if let Some(item) = trimmed
+            .strip_prefix("- ")
+            .or_else(|| trimmed.strip_prefix("* "))
+        {
+            let indent = raw.len().saturating_sub(trimmed.len());
+            let mut spans = vec![
+                Span::raw(" ".repeat(indent)),
+                Span::styled("• ", Style::default().fg(theme.accent)),
+            ];
+            spans.extend(parse_inline_md(item, theme, Style::default().fg(theme.fg)));
+            out.push(Line::from(spans));
+            continue;
+        }
+        out.push(Line::from(parse_inline_md(
+            raw,
+            theme,
+            Style::default().fg(theme.fg),
+        )));
+    }
+    out
+}
+
+fn parse_inline_md(input: &str, theme: &Theme, base: Style) -> Vec<Span<'static>> {
+    let mut spans = Vec::new();
+    let mut buf = String::new();
+    let mut rest = input;
+
+    while !rest.is_empty() {
+        if let Some(after_tick) = rest.strip_prefix('`')
+            && let Some(end) = after_tick.find('`')
+        {
+            if !buf.is_empty() {
+                spans.push(Span::styled(std::mem::take(&mut buf), base));
+            }
+            spans.push(Span::styled(
+                after_tick[..end].to_string(),
+                Style::default().fg(theme.info),
+            ));
+            rest = &after_tick[end + 1..];
+            continue;
+        }
+        if let Some(after_bold) = rest.strip_prefix("**")
+            && let Some(end) = after_bold.find("**")
+        {
+            if !buf.is_empty() {
+                spans.push(Span::styled(std::mem::take(&mut buf), base));
+            }
+            spans.push(Span::styled(
+                after_bold[..end].to_string(),
+                base.add_modifier(Modifier::BOLD),
+            ));
+            rest = &after_bold[end + 2..];
+            continue;
+        }
+        if let Some(ch) = rest.chars().next() {
+            buf.push(ch);
+            rest = &rest[ch.len_utf8()..];
+        }
+    }
+    if !buf.is_empty() {
+        spans.push(Span::styled(buf, base));
+    }
+    spans
 }
 
 fn render_too_small(frame: &mut Frame, area: Rect, theme: &Theme) {

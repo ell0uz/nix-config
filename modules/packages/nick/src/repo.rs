@@ -16,8 +16,17 @@ pub struct DoctorCheck {
     pub detail: String,
 }
 
-pub fn discover_hosts() -> Vec<HostSummary> {
-    let path = Path::new("modules/hosts.nix");
+pub fn bin_available(bin: &str) -> bool {
+    let exe = bin.split_whitespace().next().unwrap_or(bin);
+    Command::new("which")
+        .arg(exe)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+pub fn discover_hosts(root: &Path) -> Vec<HostSummary> {
+    let path = root.join("modules/hosts.nix");
     let Ok(src) = fs::read_to_string(path) else {
         return vec![HostSummary {
             name: "umbreon".into(),
@@ -74,27 +83,39 @@ pub fn discover_hosts() -> Vec<HostSummary> {
     hosts
 }
 
-pub fn run_doctor() -> Vec<DoctorCheck> {
-    let tools = ["nix", "just", "git", "jj"];
-    let mut checks: Vec<DoctorCheck> = tools
-        .into_iter()
-        .map(|bin| {
-            let found = Command::new("which")
-                .arg(bin)
-                .output()
-                .map(|o| o.status.success())
-                .unwrap_or(false);
-            DoctorCheck {
-                name: format!("tool:{bin}"),
-                status: if found { "ok" } else { "miss" },
-                detail: if found {
-                    "available in PATH".into()
-                } else {
-                    "not found".into()
-                },
-            }
-        })
-        .collect();
+pub fn run_doctor(root: &Path) -> Vec<DoctorCheck> {
+    let mut checks = vec![DoctorCheck {
+        name: "repo_root".into(),
+        status: if root.is_dir() { "ok" } else { "miss" },
+        detail: root.display().to_string(),
+    }];
+
+    for (bin, optional) in [
+        ("nix", false),
+        ("just", false),
+        ("git", false),
+        ("jj", false),
+        ("leaf", true),
+    ] {
+        let found = bin_available(bin);
+        checks.push(DoctorCheck {
+            name: format!("tool:{bin}"),
+            status: if found {
+                "ok"
+            } else if optional {
+                "warn"
+            } else {
+                "miss"
+            },
+            detail: if found {
+                "available in PATH".into()
+            } else if optional {
+                "optional (markdown reader)".into()
+            } else {
+                "not found".into()
+            },
+        });
+    }
 
     for (label, rel) in [
         ("flake.nix", "flake.nix"),
@@ -104,7 +125,7 @@ pub fn run_doctor() -> Vec<DoctorCheck> {
         ("aorus-mux crate", "modules/packages/aorus-mux/Cargo.toml"),
         ("nick crate", "modules/packages/nick/Cargo.toml"),
     ] {
-        let ok = Path::new(rel).is_file();
+        let ok = root.join(rel).is_file();
         checks.push(DoctorCheck {
             name: label.into(),
             status: if ok { "ok" } else { "warn" },
@@ -119,9 +140,5 @@ pub fn run_doctor() -> Vec<DoctorCheck> {
 }
 
 pub fn nix_available() -> bool {
-    Command::new("which")
-        .arg("nix")
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+    bin_available("nix")
 }
