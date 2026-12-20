@@ -62,7 +62,7 @@ jobs:
           git checkout -B "$branch"
 
           # Replace with Tack's exact lock/refresh subcommand for your CLI version
-          nix run nixpkgs#tack -- tack update
+          nix run nixpkgs#tack -- update
 
           if git diff --quiet; then
             echo "No Tack pin changes detected."
