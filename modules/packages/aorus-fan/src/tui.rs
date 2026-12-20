@@ -1,5 +1,6 @@
+use std::collections::VecDeque;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -7,72 +8,134 @@ use ratatui::{
     DefaultTerminal, Frame,
     layout::{Constraint, Layout, Rect},
     style::{Modifier, Style},
+    symbols,
     text::{Line, Span},
-    widgets::{Clear, Paragraph, Wrap},
+    widgets::{Axis, Chart, Clear, Dataset, GraphType, Paragraph, Wrap},
 };
 
 use crate::config::AppConfig;
-use crate::mux::{GpuMode, MuxState, collect_state, reboot_now, write_mux_mode};
+use crate::sysfs::{
+    HealthLevel, StatusSnapshot, apply_fan_mode, mode_name, read_curve_points, write_curve_points,
+    write_sysfs_u8,
+};
 use crate::theme::Theme;
 
-const MIN_COLS: u16 = 36;
-const MIN_ROWS: u16 = 8;
+const MIN_COLS: u16 = 46;
+const MIN_ROWS: u16 = 10;
 
-pub struct MuxTui {
-    cfg: AppConfig,
-    cfg_path: PathBuf,
-    state: MuxState,
-    selected: usize,
-    confirm_target: Option<GpuMode>,
-    show_help: bool,
-    status_msg: String,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ActiveView {
+    Monitor,
+    Curves,
+    Power,
+    Config,
 }
 
-impl MuxTui {
+impl ActiveView {
+    fn from_name(name: &str) -> Self {
+        match name.to_ascii_lowercase().as_str() {
+            "curves" => Self::Curves,
+            "power" => Self::Power,
+            "config" => Self::Config,
+            _ => Self::Monitor,
+        }
+    }
+}
+
+pub struct FanTui {
+    cfg: AppConfig,
+    cfg_path: PathBuf,
+    view: ActiveView,
+    snapshot: StatusSnapshot,
+    cpu_hist: VecDeque<f64>,
+    gpu_hist: VecDeque<f64>,
+    pch_hist: VecDeque<f64>,
+    curve_points: Vec<[u8; 2]>,
+    preset_idx: usize,
+    selected_curve_row: usize,
+    selected_power_row: usize,
+    selected_config_row: usize,
+    show_help: bool,
+    status_msg: String,
+    last_tick: Instant,
+}
+
+impl FanTui {
     pub fn new(cfg: AppConfig, cfg_path: PathBuf) -> Self {
-        let state = collect_state(&cfg);
-        let selected = usize::from(state.pending_gpu == GpuMode::Nvidia);
-        Self {
+        let view = ActiveView::from_name(&cfg.monitor.default_view);
+        let snapshot = StatusSnapshot::collect(&cfg.thresholds);
+        let live_curve = read_curve_points();
+        let curve_points = if live_curve.len() == 15 {
+            live_curve
+        } else {
+            cfg.curves
+                .first()
+                .map(|c| c.points.clone())
+                .unwrap_or_default()
+        };
+
+        let mut app = Self {
             cfg,
             cfg_path,
-            state,
-            selected,
-            confirm_target: None,
+            view,
+            snapshot,
+            cpu_hist: VecDeque::new(),
+            gpu_hist: VecDeque::new(),
+            pch_hist: VecDeque::new(),
+            curve_points,
+            preset_idx: 0,
+            selected_curve_row: 0,
+            selected_power_row: 0,
+            selected_config_row: 0,
             show_help: false,
             status_msg: String::new(),
+            last_tick: Instant::now(),
+        };
+        app.push_sample();
+        app
+    }
+
+    fn push_sample(&mut self) {
+        let cap = self.cfg.monitor.history_points;
+        if let Some(v) = self.snapshot.cpu_temp_c {
+            push_bounded(&mut self.cpu_hist, v, cap);
         }
+        if let Some(v) = self.snapshot.gpu_temp_c {
+            push_bounded(&mut self.gpu_hist, v, cap);
+        }
+        if let Some(ref pch) = self.snapshot.pch {
+            push_bounded(&mut self.pch_hist, pch.temp_c, cap);
+        }
+    }
+
+    fn refresh(&mut self) {
+        self.snapshot = StatusSnapshot::collect(&self.cfg.thresholds);
+        self.push_sample();
+        self.last_tick = Instant::now();
     }
 
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
         loop {
             terminal.draw(|frame| self.render(frame))?;
-            if event::poll(Duration::from_millis(250))?
+
+            let poll_dur = Duration::from_millis(self.cfg.monitor.poll_ms);
+            let remaining = poll_dur.saturating_sub(self.last_tick.elapsed());
+            if event::poll(remaining)?
                 && let Event::Key(key) = event::read()?
                 && key.kind == KeyEventKind::Press
                 && self.handle_key(key.code, key.modifiers)
             {
                 break;
             }
+
+            if self.last_tick.elapsed() >= poll_dur {
+                self.refresh();
+            }
         }
         Ok(())
     }
 
     fn handle_key(&mut self, code: KeyCode, mods: KeyModifiers) -> bool {
-        if let Some(target) = self.confirm_target {
-            match code {
-                KeyCode::Char('y') | KeyCode::Enter => {
-                    self.confirm_target = None;
-                    self.apply(target);
-                }
-                KeyCode::Char('n') | KeyCode::Esc | KeyCode::Char('q') => {
-                    self.confirm_target = None;
-                    self.status_msg = "cancelled".into();
-                }
-                _ => {}
-            }
-            return false;
-        }
-
         if self.show_help {
             if matches!(code, KeyCode::Esc | KeyCode::Char('?') | KeyCode::Char('q')) {
                 self.show_help = false;
@@ -84,58 +147,225 @@ impl MuxTui {
             KeyCode::Char('q') => return true,
             KeyCode::Char('c') if mods.contains(KeyModifiers::CONTROL) => return true,
             KeyCode::Char('?') => self.show_help = true,
-            KeyCode::Down | KeyCode::Char('j') | KeyCode::Up | KeyCode::Char('k') => {
-                self.selected = 1 - self.selected;
-            }
             KeyCode::Char('r') => {
-                self.state = collect_state(&self.cfg);
-                self.status_msg = "refreshed MUX state".into();
+                self.refresh();
+                self.status_msg = "refreshed sensors".into();
             }
-            KeyCode::Char('p') => {
-                self.cfg.mux.reboot_policy = self.cfg.mux.reboot_policy.next();
-                self.status_msg = format!("reboot policy: {}", self.cfg.mux.reboot_policy.label());
-            }
-            KeyCode::Char('s') => match self.cfg.save_atomic(&self.cfg_path) {
-                Ok(()) => self.status_msg = format!("saved {}", self.cfg_path.display()),
-                Err(e) => self.status_msg = format!("save failed: {e}"),
-            },
             KeyCode::Char('t') => {
                 self.cfg.theme.preset = self.cfg.theme.preset.next();
                 self.status_msg = format!("theme: {}", self.cfg.theme.preset.label());
             }
-            KeyCode::Enter => {
-                let target = if self.selected == 0 {
-                    GpuMode::Intel
-                } else {
-                    GpuMode::Nvidia
-                };
-                if self.cfg.mux.confirm_switch {
-                    self.confirm_target = Some(target);
-                } else {
-                    self.apply(target);
-                }
+            KeyCode::Char('1') => self.view = ActiveView::Monitor,
+            KeyCode::Char('2') | KeyCode::Char('c') => self.view = ActiveView::Curves,
+            KeyCode::Char('3') | KeyCode::Char('p') if self.view != ActiveView::Curves => {
+                self.view = ActiveView::Power;
             }
-            _ => {}
+            KeyCode::Char('4') | KeyCode::Char('s') if self.view != ActiveView::Config => {
+                self.view = ActiveView::Config;
+            }
+            KeyCode::Tab => {
+                self.view = match self.view {
+                    ActiveView::Monitor => ActiveView::Curves,
+                    ActiveView::Curves => ActiveView::Power,
+                    ActiveView::Power => ActiveView::Config,
+                    ActiveView::Config => ActiveView::Monitor,
+                };
+            }
+            _ => match self.view {
+                ActiveView::Monitor => self.handle_monitor_key(code),
+                ActiveView::Curves => self.handle_curves_key(code, mods),
+                ActiveView::Power => self.handle_power_key(code),
+                ActiveView::Config => self.handle_config_key(code),
+            },
         }
         false
     }
 
-    fn apply(&mut self, target: GpuMode) {
-        match write_mux_mode(&self.cfg, target) {
-            Ok(()) => {
-                self.state = collect_state(&self.cfg);
-                self.status_msg = format!(
-                    "CMOS set to {} — perform a reboot (not shutdown) to apply",
-                    target.as_str()
-                );
-                if matches!(
-                    self.cfg.mux.reboot_policy,
-                    crate::config::RebootPolicy::Auto
-                ) {
-                    let _ = reboot_now();
+    fn handle_monitor_key(&mut self, code: KeyCode) {
+        if let KeyCode::Char('m') = code {
+            if !self.snapshot.driver_available {
+                self.status_msg =
+                    "no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)".into();
+                return;
+            }
+            let next = (self.snapshot.fan_mode + 1) % 6;
+            match apply_fan_mode(&self.cfg, next, None) {
+                Ok(()) => {
+                    self.status_msg = format!("fan mode -> {} [{next}]", mode_name(next));
+                    self.refresh();
+                }
+                Err(e) => self.status_msg = format!("error: {e}"),
+            }
+        }
+    }
+
+    fn handle_curves_key(&mut self, code: KeyCode, mods: KeyModifiers) {
+        if self.curve_points.is_empty() {
+            return;
+        }
+        let max_row = self.curve_points.len().saturating_sub(1);
+        match code {
+            KeyCode::Down | KeyCode::Char('j') => {
+                self.selected_curve_row = (self.selected_curve_row + 1).min(max_row);
+            }
+            KeyCode::Up | KeyCode::Char('k') => {
+                self.selected_curve_row = self.selected_curve_row.saturating_sub(1);
+            }
+            KeyCode::Right | KeyCode::Char('l') if mods.contains(KeyModifiers::SHIFT) => {
+                let pt = &mut self.curve_points[self.selected_curve_row];
+                pt[0] = (pt[0] + 1).min(105);
+            }
+            KeyCode::Left | KeyCode::Char('h') if mods.contains(KeyModifiers::SHIFT) => {
+                let pt = &mut self.curve_points[self.selected_curve_row];
+                pt[0] = pt[0].saturating_sub(1).max(20);
+            }
+            KeyCode::Right | KeyCode::Char('l') => {
+                let pt = &mut self.curve_points[self.selected_curve_row];
+                pt[1] = pt[1].saturating_add(5);
+            }
+            KeyCode::Left | KeyCode::Char('h') => {
+                let pt = &mut self.curve_points[self.selected_curve_row];
+                pt[1] = pt[1].saturating_sub(5);
+            }
+            KeyCode::Char('p') if !self.cfg.curves.is_empty() => {
+                self.preset_idx = (self.preset_idx + 1) % self.cfg.curves.len();
+                let preset = &self.cfg.curves[self.preset_idx];
+                self.curve_points = preset.points.clone();
+                self.status_msg = format!("loaded preset '{}'", preset.name);
+            }
+            KeyCode::Enter => {
+                if !self.snapshot.driver_available {
+                    self.status_msg =
+                        "no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)".into();
+                } else {
+                    match write_curve_points(&self.curve_points) {
+                        Ok(()) => self.status_msg = "applied 15-point curve to EC".into(),
+                        Err(e) => self.status_msg = format!("apply failed: {e}"),
+                    }
                 }
             }
+            KeyCode::Char('s') => {
+                if let Some(preset) = self.cfg.curves.get_mut(self.preset_idx) {
+                    preset.points = self.curve_points.clone();
+                }
+                match self.cfg.save_atomic(&self.cfg_path) {
+                    Ok(()) => self.status_msg = format!("saved {}", self.cfg_path.display()),
+                    Err(e) => self.status_msg = format!("save failed: {e}"),
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn handle_power_key(&mut self, code: KeyCode) {
+        const ROWS: usize = 4;
+        match code {
+            KeyCode::Down | KeyCode::Char('j') => {
+                self.selected_power_row = (self.selected_power_row + 1) % ROWS;
+            }
+            KeyCode::Up | KeyCode::Char('k') => {
+                self.selected_power_row = (self.selected_power_row + ROWS - 1) % ROWS;
+            }
+            KeyCode::Right | KeyCode::Char('l') | KeyCode::Enter
+                if self.selected_power_row == 1 =>
+            {
+                let next = (self.snapshot.charge_limit + 5).min(100);
+                self.apply_power_write("charge_limit", next);
+            }
+            KeyCode::Left | KeyCode::Char('h') if self.selected_power_row == 1 => {
+                let next = self.snapshot.charge_limit.saturating_sub(5).max(50);
+                self.apply_power_write("charge_limit", next);
+            }
+            KeyCode::Enter | KeyCode::Char(' ') => match self.selected_power_row {
+                0 => self.apply_power_write(
+                    "nv_thermal_target",
+                    u8::from(!self.snapshot.thermal_target),
+                ),
+                2 => self.apply_power_write("gpu_boost", u8::from(!self.snapshot.gpu_boost)),
+                3 => self
+                    .apply_power_write("charge_mode", u8::from(!self.snapshot.charge_custom_mode)),
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+
+    fn apply_power_write(&mut self, node: &str, val: u8) {
+        if !self.snapshot.driver_available {
+            self.status_msg =
+                "no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)".into();
+            return;
+        }
+        match write_sysfs_u8(node, val) {
+            Ok(()) => {
+                self.status_msg = format!("{node} -> {val}");
+                self.refresh();
+            }
             Err(e) => self.status_msg = format!("error: {e}"),
+        }
+    }
+
+    fn handle_config_key(&mut self, code: KeyCode) {
+        const ROWS: usize = 6;
+        match code {
+            KeyCode::Down | KeyCode::Char('j') => {
+                self.selected_config_row = (self.selected_config_row + 1) % ROWS;
+            }
+            KeyCode::Up | KeyCode::Char('k') => {
+                self.selected_config_row = (self.selected_config_row + ROWS - 1) % ROWS;
+            }
+            KeyCode::Right | KeyCode::Char('l') => self.adjust_config_row(true),
+            KeyCode::Left | KeyCode::Char('h') => self.adjust_config_row(false),
+            KeyCode::Char('s') | KeyCode::Enter => match self.cfg.save_atomic(&self.cfg_path) {
+                Ok(()) => self.status_msg = format!("saved {}", self.cfg_path.display()),
+                Err(e) => self.status_msg = format!("save failed: {e}"),
+            },
+            _ => {}
+        }
+    }
+
+    fn adjust_config_row(&mut self, inc: bool) {
+        match self.selected_config_row {
+            0 => {
+                let d = 250u64;
+                self.cfg.monitor.poll_ms = if inc {
+                    (self.cfg.monitor.poll_ms + d).min(5000)
+                } else {
+                    self.cfg.monitor.poll_ms.saturating_sub(d).max(250)
+                };
+            }
+            1 => {
+                self.cfg.thresholds.pch_warn_c = if inc {
+                    (self.cfg.thresholds.pch_warn_c + 1.0).min(90.0)
+                } else {
+                    (self.cfg.thresholds.pch_warn_c - 1.0).max(45.0)
+                };
+            }
+            2 => {
+                self.cfg.thresholds.pch_hot_c = if inc {
+                    (self.cfg.thresholds.pch_hot_c + 1.0).min(100.0)
+                } else {
+                    (self.cfg.thresholds.pch_hot_c - 1.0).max(self.cfg.thresholds.pch_warn_c + 2.0)
+                };
+            }
+            3 => {
+                self.cfg.hotkey.mode = if inc {
+                    (self.cfg.hotkey.mode + 1) % 6
+                } else {
+                    (self.cfg.hotkey.mode + 5) % 6
+                };
+            }
+            4 => {
+                self.cfg.hotkey.custom_speed = if inc {
+                    (self.cfg.hotkey.custom_speed + 5).min(229)
+                } else {
+                    self.cfg.hotkey.custom_speed.saturating_sub(5)
+                };
+            }
+            5 => {
+                self.cfg.theme.preset = self.cfg.theme.preset.next();
+            }
+            _ => {}
         }
     }
 
@@ -153,188 +383,566 @@ impl MuxTui {
         ])
         .areas(area);
 
-        let header = Line::from(vec![
-            Span::styled("mux: ", Style::default().fg(theme.dim)),
-            Span::styled("AORUS 15P KC", Style::default().fg(theme.ok)),
-            Span::styled(" · booted ", Style::default().fg(theme.dim)),
-            Span::styled(
-                self.state.booted_gpu.as_str(),
-                Style::default().fg(theme.info),
-            ),
-            Span::styled(" · cmos ", Style::default().fg(theme.dim)),
-            Span::styled(
-                if self.state.cmos_hex.is_empty() {
-                    "unavailable"
-                } else {
-                    &self.state.cmos_hex
-                },
-                Style::default().fg(theme.accent),
-            ),
-            Span::styled(" · reboot ", Style::default().fg(theme.dim)),
-            Span::styled(
-                self.cfg.mux.reboot_policy.label(),
-                Style::default().fg(theme.fg),
-            ),
-        ]);
-        frame.render_widget(Paragraph::new(header), top);
+        self.render_header(frame, top, &theme);
 
-        let entries = [
+        match self.view {
+            ActiveView::Monitor => self.render_monitor(frame, body, &theme),
+            ActiveView::Curves => self.render_curves(frame, body, &theme),
+            ActiveView::Power => self.render_power(frame, body, &theme),
+            ActiveView::Config => self.render_config(frame, body, &theme),
+        }
+
+        self.render_footer(frame, bottom, &theme);
+
+        if self.show_help {
+            self.render_help(frame, &theme);
+        }
+    }
+
+    fn render_header(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let cpu = fmt_opt_temp(self.snapshot.cpu_temp_c);
+        let gpu = fmt_opt_temp(self.snapshot.gpu_temp_c);
+        let pch = self
+            .snapshot
+            .pch
+            .as_ref()
+            .map(|p| format!("{:.1}°C", p.temp_c))
+            .unwrap_or_else(|| "N/A".into());
+        let ratio = self
+            .snapshot
+            .temp_fan_ratio
+            .map(|r| format!("{r:.2}°C/%"))
+            .unwrap_or_else(|| "—".into());
+
+        let (mode_text, mode_col) = if self.snapshot.driver_available {
             (
-                GpuMode::Intel,
-                "0x00",
-                &self.cfg.labels.intel,
-                "MSHybrid · lower idle power",
+                format!(
+                    "{} [{}]",
+                    self.snapshot.fan_mode_name, self.snapshot.fan_mode
+                ),
+                theme.ok,
+            )
+        } else {
+            ("no acpi".into(), theme.err)
+        };
+        let header = Line::from(vec![
+            Span::styled("mode: ", Style::default().fg(theme.dim)),
+            Span::styled(mode_text, Style::default().fg(mode_col)),
+            Span::styled(" · cpu ", Style::default().fg(theme.dim)),
+            Span::styled(cpu, Style::default().fg(theme.accent)),
+            Span::styled(" · gpu ", Style::default().fg(theme.dim)),
+            Span::styled(gpu, Style::default().fg(theme.info)),
+            Span::styled(" · pch ", Style::default().fg(theme.dim)),
+            Span::styled(
+                pch,
+                Style::default().fg(match self.snapshot.health {
+                    HealthLevel::PchHigh => theme.err,
+                    _ => theme.pch,
+                }),
+            ),
+            Span::styled(" · ", Style::default().fg(theme.dim)),
+            Span::styled(ratio, Style::default().fg(theme.fg)),
+        ]);
+        frame.render_widget(Paragraph::new(header), area);
+    }
+
+    fn render_monitor(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let show_chart = area.height >= 12;
+        let (chart_area, metrics_area) = if show_chart {
+            let gap = u16::from(area.height >= 14);
+            let [c, _, m] = Layout::vertical([
+                Constraint::Min(5),
+                Constraint::Length(gap),
+                Constraint::Length(4),
+            ])
+            .areas(area);
+            (Some(c), m)
+        } else {
+            (None, area)
+        };
+
+        let cpu_data = to_xy(&self.cpu_hist);
+        let gpu_data = to_xy(&self.gpu_hist);
+        let pch_data = to_xy(&self.pch_hist);
+        let warn_x = self.cfg.monitor.history_points.max(10) as f64;
+        let pch_warn_line = [
+            (0.0, self.cfg.thresholds.pch_warn_c),
+            (warn_x, self.cfg.thresholds.pch_warn_c),
+        ];
+
+        let mut datasets = vec![
+            Dataset::default()
+                .name("pch warn")
+                .marker(symbols::Marker::Dot)
+                .graph_type(GraphType::Line)
+                .style(Style::default().fg(theme.dim))
+                .data(&pch_warn_line),
+        ];
+        if !cpu_data.is_empty() {
+            datasets.push(
+                Dataset::default()
+                    .name("cpu")
+                    .marker(symbols::Marker::Braille)
+                    .graph_type(GraphType::Area)
+                    .fill_to_y(25.0)
+                    .style(Style::default().fg(theme.accent))
+                    .data(&cpu_data),
+            );
+        }
+        if !gpu_data.is_empty() {
+            datasets.push(
+                Dataset::default()
+                    .name("gpu")
+                    .marker(symbols::Marker::Braille)
+                    .graph_type(GraphType::Line)
+                    .style(Style::default().fg(theme.info))
+                    .data(&gpu_data),
+            );
+        }
+        if !pch_data.is_empty() {
+            datasets.push(
+                Dataset::default()
+                    .name("pch")
+                    .marker(symbols::Marker::Braille)
+                    .graph_type(GraphType::Line)
+                    .style(Style::default().fg(theme.pch))
+                    .data(&pch_data),
+            );
+        }
+
+        let chart = Chart::new(datasets)
+            .x_axis(
+                Axis::default()
+                    .bounds([0.0, warn_x])
+                    .style(Style::default().fg(theme.dim))
+                    .labels(vec![
+                        Span::styled("old", Style::default().fg(theme.dim)),
+                        Span::styled("now", Style::default().fg(theme.dim)),
+                    ]),
+            )
+            .y_axis(
+                Axis::default()
+                    .bounds([25.0, 100.0])
+                    .style(Style::default().fg(theme.dim))
+                    .labels(vec![
+                        Span::styled("25°", Style::default().fg(theme.dim)),
+                        Span::styled("60°", Style::default().fg(theme.dim)),
+                        Span::styled("100°", Style::default().fg(theme.dim)),
+                    ]),
+            );
+
+        if let Some(c_area) = chart_area {
+            frame.render_widget(chart, c_area);
+        }
+
+        let pch_src = self
+            .snapshot
+            .pch
+            .as_ref()
+            .map(|p| p.source.as_str())
+            .unwrap_or("not detected");
+        let bar_w = (metrics_area.width as usize)
+            .saturating_sub(42)
+            .clamp(6, 18);
+
+        let mut rows = vec![
+            fan_bar_line(
+                "cpu fan",
+                self.snapshot.cpu_rpm,
+                self.snapshot.cpu_pwm,
+                &self.snapshot.cpu_pwm_mode,
+                theme,
+                theme.accent,
+                bar_w,
+            ),
+            fan_bar_line(
+                "gpu fan",
+                self.snapshot.gpu_rpm,
+                self.snapshot.gpu_pwm,
+                &self.snapshot.gpu_pwm_mode,
+                theme,
+                theme.info,
+                bar_w,
+            ),
+            Line::from(vec![
+                Span::styled("○ ", Style::default().fg(theme.pch)),
+                Span::styled("intel pch  ", Style::default().fg(theme.fg)),
+                Span::styled(format!("sensor: {pch_src}"), Style::default().fg(theme.dim)),
+                Span::styled(
+                    format!(
+                        "  warn {:.0}°c / hot {:.0}°c",
+                        self.cfg.thresholds.pch_warn_c, self.cfg.thresholds.pch_hot_c
+                    ),
+                    Style::default().fg(theme.dim),
+                ),
+            ]),
+            Line::from(vec![
+                Span::styled("○ ", Style::default().fg(theme.ok)),
+                Span::styled("policy     ", Style::default().fg(theme.fg)),
+                Span::styled(
+                    format!(
+                        "thermal ~55°c {} · charge limit {}% · hotkey {} [{}]",
+                        if self.snapshot.thermal_target {
+                            "on"
+                        } else {
+                            "off"
+                        },
+                        self.snapshot.charge_limit,
+                        mode_name(self.cfg.hotkey.mode),
+                        self.cfg.hotkey.mode
+                    ),
+                    Style::default().fg(theme.dim),
+                ),
+            ]),
+        ];
+        if !show_chart && metrics_area.height >= 6 {
+            rows.push(Line::from(""));
+            rows.push(Line::from(Span::styled(
+                "  (expand height ≥ 12 rows for live chart)",
+                Style::default().fg(theme.dim),
+            )));
+        }
+        frame.render_widget(
+            Paragraph::new(rows).wrap(Wrap { trim: false }),
+            metrics_area,
+        );
+    }
+
+    fn render_curves(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let (chart_area, list_area) = if area.height >= 12 {
+            let [c, _, l] = Layout::vertical([
+                Constraint::Percentage(50),
+                Constraint::Length(1),
+                Constraint::Min(4),
+            ])
+            .areas(area);
+            (Some(c), l)
+        } else {
+            (None, area)
+        };
+
+        let curve_xy: Vec<(f64, f64)> = self
+            .curve_points
+            .iter()
+            .map(|&[t, s]| (t as f64, s as f64))
+            .collect();
+        let active_pt = self
+            .curve_points
+            .get(self.selected_curve_row)
+            .map(|&[t, s]| vec![(t as f64, s as f64)])
+            .unwrap_or_default();
+        let preset_name = self
+            .cfg
+            .curves
+            .get(self.preset_idx)
+            .map(|c| c.name.as_str())
+            .unwrap_or("live");
+
+        if let Some(c_area) = chart_area {
+            let chart = Chart::new(vec![
+                Dataset::default()
+                    .name(preset_name)
+                    .marker(symbols::Marker::Braille)
+                    .graph_type(GraphType::Area)
+                    .fill_to_y(0.0)
+                    .style(Style::default().fg(theme.accent))
+                    .data(&curve_xy),
+                Dataset::default()
+                    .name("selected")
+                    .marker(symbols::Marker::Dot)
+                    .graph_type(GraphType::Scatter)
+                    .style(Style::default().fg(theme.warn))
+                    .data(&active_pt),
+            ])
+            .x_axis(
+                Axis::default()
+                    .bounds([20.0, 105.0])
+                    .style(Style::default().fg(theme.dim))
+                    .labels(vec![
+                        Span::styled("20°c", Style::default().fg(theme.dim)),
+                        Span::styled("60°c", Style::default().fg(theme.dim)),
+                        Span::styled("105°c", Style::default().fg(theme.dim)),
+                    ]),
+            )
+            .y_axis(
+                Axis::default()
+                    .bounds([0.0, 255.0])
+                    .style(Style::default().fg(theme.dim))
+                    .labels(vec![
+                        Span::styled("0%", Style::default().fg(theme.dim)),
+                        Span::styled("50%", Style::default().fg(theme.dim)),
+                        Span::styled("100%", Style::default().fg(theme.dim)),
+                    ]),
+            );
+            frame.render_widget(chart, c_area);
+        }
+
+        let bar_w = (list_area.width as usize).saturating_sub(26).clamp(6, 16);
+        let lines: Vec<Line> = self
+            .curve_points
+            .iter()
+            .enumerate()
+            .map(|(i, &[temp, spd])| {
+                let pct = ((spd as u32 * 100) / 255) as usize;
+                let filled = (pct * bar_w) / 100;
+                let bar = format!("{}{}", "━".repeat(filled), "─".repeat(bar_w - filled));
+                let marker = if i == self.selected_curve_row {
+                    "▸"
+                } else {
+                    " "
+                };
+                let style = if i == self.selected_curve_row {
+                    theme.selected_row()
+                } else {
+                    Style::default().fg(theme.fg)
+                };
+                Line::from(vec![
+                    Span::styled(format!(" {marker} {i:02} "), style.fg(theme.accent)),
+                    Span::styled(format!("{temp:3}°c  "), style.fg(theme.warn)),
+                    Span::styled(format!("{spd:3}/255  "), style),
+                    Span::styled(format!("{bar} {pct:3}%"), style.fg(theme.ok)),
+                ])
+            })
+            .collect();
+        let vh = list_area.height.max(1);
+        let total = self.curve_points.len() as u16;
+        let sel = self.selected_curve_row as u16;
+        let scroll_y = if sel.saturating_add(1) > vh {
+            sel.saturating_add(1)
+                .saturating_sub(vh)
+                .min(total.saturating_sub(vh))
+        } else {
+            0
+        };
+        frame.render_widget(Paragraph::new(lines).scroll((scroll_y, 0)), list_area);
+    }
+
+    fn render_power(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let items = [
+            (
+                "nv_thermal_target",
+                if self.snapshot.thermal_target {
+                    "on (~55°c)"
+                } else {
+                    "off"
+                }
+                .to_string(),
+                "caps GPU thermal target for quieter operation",
             ),
             (
-                GpuMode::Nvidia,
-                "0x01",
-                &self.cfg.labels.nvidia,
-                "Direct dGPU · external display / max fps",
+                "charge_limit",
+                format!("{}%", self.snapshot.charge_limit),
+                "←/→ adjust threshold (50–100%)",
+            ),
+            (
+                "gpu_boost",
+                if self.snapshot.gpu_boost { "on" } else { "off" }.to_string(),
+                "toggle EC GPU boost behavior",
+            ),
+            (
+                "charge_mode",
+                if self.snapshot.charge_custom_mode {
+                    "custom"
+                } else {
+                    "normal"
+                }
+                .to_string(),
+                "enable custom battery charge limit",
             ),
         ];
 
-        let mut lines = vec![Line::from("")];
-        for (i, (mode, hex, label, desc)) in entries.iter().enumerate() {
-            let active = i == self.selected;
-            let is_booted = self.state.booted_gpu == *mode;
-            let is_pending = self.state.pending_gpu == *mode;
+        let mut lines = Vec::new();
+        for (i, (key, val, desc)) in items.iter().enumerate() {
+            let active = i == self.selected_power_row;
+            let row_style = if active {
+                theme.selected_row()
+            } else {
+                Style::default()
+            };
+            lines.push(Line::from(vec![
+                Span::styled(
+                    if active { " ◆ " } else { " ○ " },
+                    row_style.fg(theme.accent),
+                ),
+                Span::styled(format!("{key:<20}"), row_style.fg(theme.fg)),
+                Span::styled(
+                    format!("{val:<14}"),
+                    row_style.fg(theme.ok).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(*desc, row_style.fg(theme.dim)),
+            ]));
+        }
+        lines.push(Line::from(""));
+        lines.push(Line::from(vec![
+            Span::styled("   battery cycles: ", Style::default().fg(theme.dim)),
+            Span::styled(
+                self.snapshot
+                    .battery_cycles
+                    .map(|c| c.to_string())
+                    .unwrap_or_else(|| "N/A".into()),
+                Style::default().fg(theme.fg),
+            ),
+            Span::styled(" · power on: ", Style::default().fg(theme.dim)),
+            Span::styled(
+                self.snapshot.power_on_time.clone(),
+                Style::default().fg(theme.fg),
+            ),
+            Span::styled(" · hotkey toggle: ", Style::default().fg(theme.dim)),
+            Span::styled(
+                if self.snapshot.hotkey_toggle_active {
+                    "active"
+                } else {
+                    "inactive"
+                },
+                Style::default().fg(theme.info),
+            ),
+        ]));
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
+    }
+
+    fn render_config(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let rows = [
+            (
+                "monitor.poll_ms",
+                format!("{} ms", self.cfg.monitor.poll_ms),
+            ),
+            (
+                "thresholds.pch_warn_c",
+                format!("{:.0}°c", self.cfg.thresholds.pch_warn_c),
+            ),
+            (
+                "thresholds.pch_hot_c",
+                format!("{:.0}°c", self.cfg.thresholds.pch_hot_c),
+            ),
+            (
+                "hotkey.mode",
+                format!(
+                    "{} [{}]",
+                    mode_name(self.cfg.hotkey.mode),
+                    self.cfg.hotkey.mode
+                ),
+            ),
+            (
+                "hotkey.custom_speed",
+                format!("{} / 229", self.cfg.hotkey.custom_speed),
+            ),
+            ("theme.preset", self.cfg.theme.preset.label().to_string()),
+        ];
+
+        let mut lines = vec![
+            Line::from(Span::styled(
+                format!(" file: {}", self.cfg_path.display()),
+                Style::default().fg(theme.dim),
+            )),
+            Line::from(""),
+        ];
+        for (i, (key, val)) in rows.iter().enumerate() {
+            let active = i == self.selected_config_row;
             let st = if active {
                 theme.selected_row()
             } else {
                 Style::default()
             };
-            let glyph = if is_booted {
-                "◆"
-            } else if is_pending {
-                "◇"
-            } else {
-                "○"
-            };
-            let glyph_color = if is_booted {
-                theme.ok
-            } else if is_pending {
-                theme.warn
-            } else {
-                theme.dim
-            };
-            let tag = match (is_booted, is_pending) {
-                (true, true) => "  active · synced",
-                (true, false) => "  booted",
-                (false, true) => "  pending reboot",
-                _ => "",
-            };
             lines.push(Line::from(vec![
-                Span::styled(format!(" {glyph} "), st.fg(glyph_color)),
-                Span::styled(format!("{hex} "), st.fg(theme.accent)),
-                Span::styled(
-                    (*label).clone(),
-                    st.fg(theme.fg).add_modifier(Modifier::BOLD),
-                ),
-                Span::styled(
-                    tag,
-                    st.fg(if is_pending && !is_booted {
-                        theme.warn
-                    } else {
-                        theme.ok
-                    }),
-                ),
-            ]));
-            lines.push(Line::from(vec![
-                Span::styled(if i == 0 { " │   " } else { "     " }, st.fg(theme.dim)),
-                Span::styled(*desc, st.fg(theme.dim)),
+                Span::styled(if active { " ▸ " } else { "   " }, st.fg(theme.accent)),
+                Span::styled(format!("{key:<26}"), st.fg(theme.fg)),
+                Span::styled(val.clone(), st.fg(theme.info).add_modifier(Modifier::BOLD)),
             ]));
         }
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
+    }
 
-        if self.state.reboot_required {
-            lines.push(Line::from(""));
-            lines.push(Line::from(Span::styled(
-                " ! pending CMOS differs from booted GPU — reboot (not power off) to apply",
-                Style::default().fg(theme.warn),
-            )));
-        }
-        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), body);
-
-        let (chip_text, chip_bg) = if self.state.reboot_required {
-            ("reboot req", theme.warn)
-        } else if !self.state.acpi_available {
-            ("no acpi", theme.err)
+    fn render_footer(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let (chip_text, chip_bg) = if !self.snapshot.driver_available {
+            ("no acpi".into(), theme.err)
         } else {
-            ("synced", theme.ok)
+            let bg = match self.snapshot.health {
+                HealthLevel::PchHigh | HealthLevel::Hot => theme.err,
+                HealthLevel::Warm => theme.warn,
+                HealthLevel::Cool => match self.view {
+                    ActiveView::Monitor => theme.accent,
+                    ActiveView::Curves => theme.info,
+                    ActiveView::Power => theme.ok,
+                    ActiveView::Config => theme.pch,
+                },
+            };
+            let text = match self.view {
+                ActiveView::Monitor => self.snapshot.health.chip_label(
+                    self.snapshot.cpu_temp_c,
+                    self.snapshot.pch.as_ref().map(|p| p.temp_c),
+                    self.snapshot.avg_duty_pct,
+                ),
+                ActiveView::Curves => "curves".into(),
+                ActiveView::Power => "power".into(),
+                ActiveView::Config => "config".into(),
+            };
+            (text, bg)
         };
 
-        let footer = if !self.status_msg.is_empty() {
+        let hints: &[(&str, &str)] = match self.view {
+            ActiveView::Monitor => &[
+                ("m", "mode"),
+                ("c", "curves"),
+                ("p", "power"),
+                ("s", "config"),
+                ("r", "refresh"),
+                ("?", "help"),
+            ],
+            ActiveView::Curves => &[
+                ("↑↓", "point"),
+                ("←→", "speed"),
+                ("p", "preset"),
+                ("enter", "apply"),
+                ("s", "save"),
+                ("?", "help"),
+            ],
+            ActiveView::Power => &[
+                ("↑↓", "move"),
+                ("enter", "toggle"),
+                ("←→", "limit"),
+                ("1", "monitor"),
+                ("q", "quit"),
+            ],
+            ActiveView::Config => &[
+                ("↑↓", "move"),
+                ("←→", "edit"),
+                ("s", "save toml"),
+                ("1", "monitor"),
+                ("q", "quit"),
+            ],
+        };
+
+        let line = if !self.status_msg.is_empty() {
             Line::from(vec![
                 Span::styled(format!(" {chip_text} "), theme.chip_style(chip_bg)),
                 Span::raw(" "),
                 Span::styled(&self.status_msg, Style::default().fg(theme.fg)),
             ])
         } else {
-            theme.key_hint_bar(
-                chip_text,
-                chip_bg,
-                &[
-                    ("↑↓", "select"),
-                    ("enter", "switch"),
-                    ("p", "reboot policy"),
-                    ("s", "save"),
-                    ("r", "refresh"),
-                    ("?", "help"),
-                ],
-            )
+            theme.key_hint_bar(chip_text, chip_bg, hints)
         };
-        frame.render_widget(Paragraph::new(footer), bottom);
-
-        if let Some(target) = self.confirm_target {
-            self.render_confirm(frame, target, &theme);
-        } else if self.show_help {
-            self.render_help(frame, &theme);
-        }
-    }
-
-    fn render_confirm(&self, frame: &mut Frame, target: GpuMode, theme: &Theme) {
-        let area = centered_rect(54, 6, frame.area());
-        frame.render_widget(Clear, area);
-        let label = match target {
-            GpuMode::Intel => &self.cfg.labels.intel,
-            GpuMode::Nvidia => &self.cfg.labels.nvidia,
-            GpuMode::Unknown => "unknown",
-        };
-        let lines = vec![
-            Line::from(Span::styled(
-                " confirm GPU MUX switch",
-                Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
-            )),
-            Line::from(""),
-            Line::from(format!("  write CMOS mode for: {label}")),
-            Line::from(Span::styled(
-                "  y / enter confirm · n / esc cancel",
-                Style::default().fg(theme.dim),
-            )),
-        ];
-        frame.render_widget(
-            Paragraph::new(lines)
-                .wrap(Wrap { trim: false })
-                .style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
-            area,
-        );
+        frame.render_widget(Paragraph::new(line), area);
     }
 
     fn render_help(&self, frame: &mut Frame, theme: &Theme) {
-        let area = centered_rect(50, 9, frame.area());
+        let area = centered_rect(58, 12, frame.area());
         frame.render_widget(Clear, area);
         let lines = vec![
             Line::from(Span::styled(
-                " aorus-mux keybindings",
+                " aorus-fan keybindings",
                 Style::default()
                     .fg(theme.accent)
                     .add_modifier(Modifier::BOLD),
             )),
             Line::from(""),
-            Line::from("  ↑/↓ or j/k   select Intel / NVIDIA"),
-            Line::from("  enter        switch CMOS GPU routing"),
-            Line::from("  p            cycle reboot policy (prompt/auto/never)"),
-            Line::from("  s / t        save TOML config / cycle theme preset"),
-            Line::from("  r / q        refresh / quit"),
+            Line::from("  1/2/3/4 or Tab   switch monitor / curves / power / config"),
+            Line::from("  m                cycle fan mode (Normal..Fixed)"),
+            Line::from("  ↑/↓ or j/k       move selection"),
+            Line::from("  ←/→ or h/l       adjust speed / value (Shift for temp)"),
+            Line::from("  p                cycle TOML curve preset (curves view)"),
+            Line::from("  enter / s        apply to hardware / save TOML config"),
+            Line::from("  t                cycle theme preset (auto/grayscale/catppuccin)"),
+            Line::from("  r / q            refresh sensors / quit"),
         ];
         frame.render_widget(
             Paragraph::new(lines)
@@ -343,6 +951,50 @@ impl MuxTui {
             area,
         );
     }
+}
+
+fn push_bounded(buf: &mut VecDeque<f64>, val: f64, cap: usize) {
+    if buf.len() >= cap {
+        buf.pop_front();
+    }
+    buf.push_back(val);
+}
+
+fn to_xy(buf: &VecDeque<f64>) -> Vec<(f64, f64)> {
+    buf.iter()
+        .enumerate()
+        .map(|(i, &v)| (i as f64, v))
+        .collect()
+}
+
+fn fmt_opt_temp(v: Option<f64>) -> String {
+    v.map(|t| format!("{t:.1}°C"))
+        .unwrap_or_else(|| "N/A".into())
+}
+
+fn fan_bar_line<'a>(
+    label: &'a str,
+    rpm: Option<u32>,
+    pwm: Option<u8>,
+    mode: &str,
+    theme: &Theme,
+    color: ratatui::style::Color,
+    bar_width: usize,
+) -> Line<'a> {
+    let pct = pwm.map(|p| ((p as u32 * 100) / 255) as usize).unwrap_or(0);
+    let filled = (pct * bar_width) / 100;
+    let bar = format!("{}{}", "━".repeat(filled), "─".repeat(bar_width - filled));
+    let rpm_s = rpm
+        .map(|r| format!("{r:4} rpm"))
+        .unwrap_or_else(|| " N/A rpm".into());
+    Line::from(vec![
+        Span::styled("● ", Style::default().fg(color)),
+        Span::styled(format!("{label:<10} "), Style::default().fg(theme.fg)),
+        Span::styled(format!("{rpm_s}  "), Style::default().fg(theme.fg)),
+        Span::styled(bar, Style::default().fg(color)),
+        Span::styled(format!("  {pct:3}%"), Style::default().fg(theme.fg)),
+        Span::styled(format!("  ({mode})"), Style::default().fg(theme.dim)),
+    ])
 }
 
 fn render_too_small(frame: &mut Frame, area: Rect, theme: &Theme) {

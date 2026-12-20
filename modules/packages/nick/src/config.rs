@@ -17,6 +17,12 @@ pub struct DefaultsConfig {
     pub flake_ref: String,
     #[serde(default = "default_true")]
     pub require_confirm: bool,
+    #[serde(default)]
+    pub repo_root: Option<PathBuf>,
+    #[serde(default)]
+    pub editor: Option<String>,
+    #[serde(default)]
+    pub pager: Option<String>,
 }
 
 fn default_host() -> String {
@@ -35,8 +41,20 @@ impl Default for DefaultsConfig {
             host: default_host(),
             flake_ref: default_flake(),
             require_confirm: true,
+            repo_root: None,
+            editor: None,
+            pager: None,
         }
     }
+}
+
+pub fn expand_tilde(path: &Path) -> PathBuf {
+    if let Ok(rest) = path.strip_prefix("~")
+        && let Some(home) = dirs::home_dir()
+    {
+        return home.join(rest);
+    }
+    path.to_path_buf()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -190,6 +208,58 @@ impl AppConfig {
             .and_then(|raw| toml::from_str::<Self>(&raw).ok())
             .unwrap_or_default();
         (cfg, path)
+    }
+
+    pub fn resolve_repo_root(&self) -> PathBuf {
+        if let Some(ref raw) = self.defaults.repo_root {
+            return expand_tilde(raw);
+        }
+        if let Ok(mut cur) = std::env::current_dir() {
+            loop {
+                if cur.join("flake.nix").is_file() {
+                    return cur;
+                }
+                if !cur.pop() {
+                    break;
+                }
+            }
+        }
+        std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+    }
+
+    pub fn resolve_editor(&self) -> String {
+        if let Some(ref ed) = self.defaults.editor
+            && !ed.trim().is_empty()
+        {
+            return ed.trim().to_string();
+        }
+        for var in ["VISUAL", "EDITOR"] {
+            if let Ok(val) = std::env::var(var)
+                && !val.trim().is_empty()
+            {
+                return val.trim().to_string();
+            }
+        }
+        for candidate in ["hx", "nvim", "vim", "nano", "vi"] {
+            if crate::repo::bin_available(candidate) {
+                return candidate.into();
+            }
+        }
+        "vi".into()
+    }
+
+    pub fn resolve_guide_reader(&self) -> Option<String> {
+        if let Some(ref pager) = self.defaults.pager
+            && !pager.trim().is_empty()
+        {
+            return Some(pager.trim().to_string());
+        }
+        for candidate in ["leaf", "glow", "bat"] {
+            if crate::repo::bin_available(candidate) {
+                return Some(candidate.into());
+            }
+        }
+        None
     }
 
     /// Merges built-in commands with user TOML entries (matching `id` overrides built-in).
