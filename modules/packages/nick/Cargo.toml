@@ -1,0 +1,20 @@
+[package]
+name = "nick"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "Borderless Ratatui flake operator console with TOML custom commands and safety confirmations"
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+crossterm = "0.29.0"
+dirs = "7.0.0"
+ratatui = "0.30.2"
+serde = { version = "1.0.230", features = ["derive"] }
+toml = "1.2.3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

@@ -14,7 +14,7 @@
           just
           cachix
           sops
-          inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.nix-toolkit
+          inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.nick
         ];
       };
     };

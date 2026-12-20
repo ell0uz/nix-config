@@ -1,21 +1,18 @@
 {
   lib,
-  bash,
-  pciutils,
-  systemd,
-  kmod,
-  python3,
+  rustPlatform,
   makeDesktopItem,
   copyDesktopItems,
-  runCommand,
+  makeWrapper,
+  kmod,
+  pciutils,
+  systemd,
 }:
 let
-  pythonEnv = python3.withPackages (ps: [ ps.rich ]);
-
   desktopItem = makeDesktopItem {
     name = "aorus-mux";
     desktopName = "AORUS GPU MUX Switch";
-    comment = "Switch between Intel MSHybrid and NVIDIA dGPU-only graphics";
+    comment = "Borderless Rust TUI to switch between Intel MSHybrid and NVIDIA dGPU-only graphics";
     exec = "pkexec aorus-mux";
     icon = "video-display";
     terminal = true;
@@ -25,35 +22,29 @@ let
     ];
   };
 in
-runCommand "aorus-mux"
-  {
-    nativeBuildInputs = [ copyDesktopItems ];
-    desktopItems = [ desktopItem ];
-    meta = {
-      description = "Hardware GPU MUX switcher for Gigabyte AORUS 15P KC laptops";
-      license = lib.licenses.mit;
-      platforms = lib.platforms.linux;
-      mainProgram = "aorus-mux";
-    };
-  }
-  ''
-    mkdir -p $out/bin $out/libexec $out/share/applications $out/share/polkit-1/actions
+rustPlatform.buildRustPackage {
+  pname = "aorus-mux";
+  version = "0.2.0";
 
-    cp ${./aorus-mux.py} $out/libexec/aorus-mux.py
-    substituteInPlace $out/libexec/aorus-mux.py \
-      --replace-fail "@selfBin@" "$out/bin/aorus-mux" \
-      --replace-fail "@modprobe@" "${lib.getExe' kmod "modprobe"}" \
-      --replace-fail "@lspci@" "${lib.getExe' pciutils "lspci"}" \
-      --replace-fail "@systemctl@" "${lib.getExe' systemd "systemctl"}" \
-      --replace-fail "@pkexec@" "/run/wrappers/bin/pkexec"
+  src = lib.cleanSource ./.;
 
-    cat > $out/bin/aorus-mux <<EOF
-    #!${bash}/bin/bash
-    exec ${pythonEnv}/bin/python3 $out/libexec/aorus-mux.py "\$@"
-    EOF
-    chmod +x $out/bin/aorus-mux
+  # Generate Cargo.lock on a host with cargo (`cargo generate-lockfile`),
+  # then replace lib.fakeHash with the hash reported by `nix build .#aorus-mux`.
+  cargoHash = lib.fakeHash;
 
-    cp ${desktopItem}/share/applications/aorus-mux.desktop $out/share/applications/aorus-mux.desktop
+  nativeBuildInputs = [
+    copyDesktopItems
+    makeWrapper
+  ];
+  desktopItems = [ desktopItem ];
+
+  postInstall = ''
+    wrapProgram $out/bin/aorus-mux \
+      --prefix PATH : "${lib.makeBinPath [ kmod pciutils systemd ]}"
+
+    mkdir -p $out/share/polkit-1/actions $out/share/doc/aorus-mux
+    cp ${./config.example.toml} $out/share/doc/aorus-mux/config.example.toml
+
     substituteInPlace $out/share/applications/aorus-mux.desktop \
       --replace-fail "Exec=pkexec aorus-mux" "Exec=/run/wrappers/bin/pkexec $out/bin/aorus-mux"
 
@@ -76,4 +67,12 @@ runCommand "aorus-mux"
       </action>
     </policyconfig>
     EOF
-  ''
+  '';
+
+  meta = {
+    description = "Borderless Rust Ratatui hardware GPU MUX switcher for Gigabyte AORUS 15P KC laptops";
+    license = lib.licenses.mit;
+    platforms = lib.platforms.linux;
+    mainProgram = "aorus-mux";
+  };
+}

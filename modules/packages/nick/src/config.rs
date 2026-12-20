@@ -1,0 +1,274 @@
+use std::collections::BTreeMap;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result, bail};
+use serde::{Deserialize, Serialize};
+
+use crate::theme::ThemeConfig;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DefaultsConfig {
+    #[serde(default = "default_host")]
+    pub host: String,
+    #[serde(default = "default_flake")]
+    pub flake_ref: String,
+    #[serde(default = "default_true")]
+    pub require_confirm: bool,
+}
+
+fn default_host() -> String {
+    "umbreon".into()
+}
+fn default_flake() -> String {
+    ".".into()
+}
+fn default_true() -> bool {
+    true
+}
+
+impl Default for DefaultsConfig {
+    fn default() -> Self {
+        Self {
+            host: default_host(),
+            flake_ref: default_flake(),
+            require_confirm: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommandDef {
+    pub id: String,
+    #[serde(default = "default_group")]
+    pub group: String,
+    pub label: String,
+    pub cmd: String,
+    #[serde(default)]
+    pub mutating: bool,
+    #[serde(default)]
+    pub description: String,
+}
+
+fn default_group() -> String {
+    "custom".into()
+}
+
+impl CommandDef {
+    pub fn resolve(&self, flake_ref: &str, host: &str) -> String {
+        self.cmd
+            .replace("{flake}", flake_ref)
+            .replace("{host}", host)
+    }
+}
+
+pub fn builtin_commands() -> Vec<CommandDef> {
+    vec![
+        CommandDef {
+            id: "eval-host".into(),
+            group: "hosts".into(),
+            label: "Evaluate host closure".into(),
+            cmd: "nix eval {flake}#nixosConfigurations.{host}.config.system.build.toplevel.drvPath --raw --show-trace".into(),
+            mutating: false,
+            description: "Evaluate NixOS derivation path without building".into(),
+        },
+        CommandDef {
+            id: "build-host".into(),
+            group: "hosts".into(),
+            label: "Build host closure".into(),
+            cmd: "nix build {flake}#nixosConfigurations.{host}.config.system.build.toplevel --no-link --print-build-logs".into(),
+            mutating: false,
+            description: "Build full system closure without switching".into(),
+        },
+        CommandDef {
+            id: "switch-host".into(),
+            group: "hosts".into(),
+            label: "Switch active host".into(),
+            cmd: "sudo nixos-rebuild switch --flake {flake}#{host}".into(),
+            mutating: true,
+            description: "Activate target NixOS host (verify previous generation)".into(),
+        },
+        CommandDef {
+            id: "test".into(),
+            group: "maintenance".into(),
+            label: "Run flake checks".into(),
+            cmd: "nix flake check --no-write-lock-file".into(),
+            mutating: false,
+            description: "Evaluate all repository flake checks".into(),
+        },
+        CommandDef {
+            id: "format".into(),
+            group: "maintenance".into(),
+            label: "Format repository".into(),
+            cmd: "nix fmt".into(),
+            mutating: false,
+            description: "Format Nix files via treefmt-nix".into(),
+        },
+        CommandDef {
+            id: "history".into(),
+            group: "maintenance".into(),
+            label: "System generation history".into(),
+            cmd: "nix profile history --profile /nix/var/nix/profiles/system".into(),
+            mutating: false,
+            description: "Inspect recent NixOS generations".into(),
+        },
+        CommandDef {
+            id: "gc".into(),
+            group: "maintenance".into(),
+            label: "Garbage collect (>7d)".into(),
+            cmd: "sudo nix-collect-garbage --delete-older-than 7d && nix-collect-garbage --delete-older-than 7d".into(),
+            mutating: true,
+            description: "Remove unused system and user store paths older than 7 days".into(),
+        },
+        CommandDef {
+            id: "update-inputs".into(),
+            group: "maintenance".into(),
+            label: "Update pinned inputs".into(),
+            cmd: "tack update".into(),
+            mutating: true,
+            description: "Advance .tack/pins.lock.json entries".into(),
+        },
+    ]
+}
+
+pub fn default_guides() -> BTreeMap<String, String> {
+    BTreeMap::from([
+        ("operations".into(), "docs/operations.md".into()),
+        ("recovery".into(), "docs/operations.md".into()),
+        ("install".into(), "docs/install.md".into()),
+        ("secrets".into(), "docs/secrets.md".into()),
+        ("architecture".into(), "docs/architecture.md".into()),
+        ("module-example".into(), "docs/module-example.md".into()),
+        ("wrappers".into(), "docs/wrappers.md".into()),
+    ])
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppConfig {
+    #[serde(default)]
+    pub theme: ThemeConfig,
+    #[serde(default)]
+    pub defaults: DefaultsConfig,
+    #[serde(default = "default_guides")]
+    pub guides: BTreeMap<String, String>,
+    #[serde(default)]
+    pub commands: Vec<CommandDef>,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            theme: ThemeConfig::default(),
+            defaults: DefaultsConfig::default(),
+            guides: default_guides(),
+            commands: Vec::new(),
+        }
+    }
+}
+
+impl AppConfig {
+    pub fn resolve_path(explicit: Option<&Path>) -> PathBuf {
+        if let Some(p) = explicit {
+            return p.to_path_buf();
+        }
+        let local = PathBuf::from("nick.toml");
+        if local.is_file() {
+            return local;
+        }
+        if let Some(dir) = dirs::config_dir() {
+            return dir.join("nick").join("config.toml");
+        }
+        local
+    }
+
+    pub fn load(explicit: Option<&Path>) -> (Self, PathBuf) {
+        let path = Self::resolve_path(explicit);
+        let cfg = fs::read_to_string(&path)
+            .ok()
+            .and_then(|raw| toml::from_str::<Self>(&raw).ok())
+            .unwrap_or_default();
+        (cfg, path)
+    }
+
+    /// Merges built-in commands with user TOML entries (matching `id` overrides built-in).
+    pub fn merged_commands(&self) -> Vec<CommandDef> {
+        let mut list = builtin_commands();
+        for custom in &self.commands {
+            if let Some(existing) = list.iter_mut().find(|c| c.id == custom.id) {
+                *existing = custom.clone();
+            } else {
+                list.push(custom.clone());
+            }
+        }
+        list
+    }
+
+    pub fn save_atomic(&self, path: &Path) -> Result<()> {
+        if let Ok(meta) = fs::symlink_metadata(path)
+            && meta.file_type().is_symlink()
+        {
+            bail!("refusing to write through symlink: {}", path.display());
+        }
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent)?;
+        }
+        let mut to_write = self.clone();
+        if to_write.commands.is_empty() {
+            to_write.commands = builtin_commands();
+        }
+        let raw = toml::to_string_pretty(&to_write).context("serialize nick config")?;
+        let fname = path.file_name().and_then(|n| n.to_str()).unwrap_or("config.toml");
+        let tmp = path.with_file_name(format!(".{fname}.{}.tmp", std::process::id()));
+        {
+            let mut file = OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o644)
+                .open(&tmp)?;
+            file.write_all(raw.as_bytes())?;
+            file.sync_all()?;
+        }
+        if let Err(err) = fs::rename(&tmp, path) {
+            let _ = fs::remove_file(&tmp);
+            return Err(err.into());
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn custom_command_overrides_builtin_and_appends() {
+        let mut cfg = AppConfig::default();
+        cfg.commands.push(CommandDef {
+            id: "test".into(),
+            group: "maintenance".into(),
+            label: "Fast check".into(),
+            cmd: "nix flake check --all-systems".into(),
+            mutating: false,
+            description: "overridden".into(),
+        });
+        cfg.commands.push(CommandDef {
+            id: "my-cmd".into(),
+            group: "custom".into(),
+            label: "Custom".into(),
+            cmd: "echo hi".into(),
+            mutating: false,
+            description: "added".into(),
+        });
+        let merged = cfg.merged_commands();
+        assert_eq!(
+            merged.iter().find(|c| c.id == "test").unwrap().label,
+            "Fast check"
+        );
+        assert!(merged.iter().any(|c| c.id == "my-cmd"));
+    }
+}

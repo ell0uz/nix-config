@@ -1,0 +1,500 @@
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command;
+use std::time::Duration;
+
+use anyhow::Result;
+use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
+use ratatui::{
+    DefaultTerminal, Frame,
+    layout::{Constraint, Layout, Rect},
+    style::{Modifier, Style},
+    text::{Line, Span},
+    widgets::{Clear, Paragraph, Wrap},
+};
+
+use crate::config::{AppConfig, CommandDef};
+use crate::repo::{DoctorCheck, HostSummary, discover_hosts, nix_available, run_doctor};
+use crate::theme::Theme;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ActiveView {
+    Ops,
+    Hosts,
+    Guides,
+    Doctor,
+}
+
+pub struct NickTui {
+    cfg: AppConfig,
+    cfg_path: PathBuf,
+    view: ActiveView,
+    commands: Vec<CommandDef>,
+    hosts: Vec<HostSummary>,
+    checks: Vec<DoctorCheck>,
+    active_host: String,
+    has_nix: bool,
+    filter: String,
+    filtering: bool,
+    selected_op: usize,
+    selected_host: usize,
+    selected_guide: usize,
+    guide_scroll: u16,
+    confirm_cmd: Option<CommandDef>,
+    show_help: bool,
+    status_msg: String,
+}
+
+impl NickTui {
+    pub fn new(cfg: AppConfig, cfg_path: PathBuf) -> Self {
+        let hosts = discover_hosts();
+        let active_host = if hosts.iter().any(|h| h.name == cfg.defaults.host) {
+            cfg.defaults.host.clone()
+        } else {
+            hosts.first().map(|h| h.name.clone()).unwrap_or_else(|| "umbreon".into())
+        };
+        let commands = cfg.merged_commands();
+        let checks = run_doctor();
+        let has_nix = nix_available();
+        Self {
+            cfg,
+            cfg_path,
+            view: ActiveView::Ops,
+            commands,
+            hosts,
+            checks,
+            active_host,
+            has_nix,
+            filter: String::new(),
+            filtering: false,
+            selected_op: 0,
+            selected_host: 0,
+            selected_guide: 0,
+            guide_scroll: 0,
+            confirm_cmd: None,
+            show_help: false,
+            status_msg: String::new(),
+        }
+    }
+
+    fn filtered_commands(&self) -> Vec<&CommandDef> {
+        let q = self.filter.trim().to_ascii_lowercase();
+        if q.is_empty() {
+            return self.commands.iter().collect();
+        }
+        self.commands
+            .iter()
+            .filter(|c| {
+                format!("{} {} {} {}", c.id, c.group, c.label, c.cmd)
+                    .to_ascii_lowercase()
+                    .contains(&q)
+            })
+            .collect()
+    }
+
+    pub fn run(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
+        loop {
+            terminal.draw(|frame| self.render(frame))?;
+            if event::poll(Duration::from_millis(200))?
+                && let Event::Key(key) = event::read()?
+                && key.kind == KeyEventKind::Press
+                && self.handle_key(terminal, key.code, key.modifiers)?
+            {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    fn handle_key(
+        &mut self,
+        terminal: &mut DefaultTerminal,
+        code: KeyCode,
+        mods: KeyModifiers,
+    ) -> Result<bool> {
+        if self.filtering {
+            match code {
+                KeyCode::Esc | KeyCode::Enter => self.filtering = false,
+                KeyCode::Backspace => {
+                    self.filter.pop();
+                    self.selected_op = 0;
+                }
+                KeyCode::Char(ch) => {
+                    self.filter.push(ch);
+                    self.selected_op = 0;
+                }
+                _ => {}
+            }
+            return Ok(false);
+        }
+
+        if let Some(cmd) = self.confirm_cmd.take() {
+            match code {
+                KeyCode::Char('y') | KeyCode::Enter => {
+                    self.run_shell_command(terminal, &cmd)?;
+                }
+                _ => {
+                    self.status_msg = "cancelled".into();
+                }
+            }
+            return Ok(false);
+        }
+
+        if self.show_help {
+            if matches!(code, KeyCode::Esc | KeyCode::Char('?') | KeyCode::Char('q')) {
+                self.show_help = false;
+            }
+            return Ok(false);
+        }
+
+        match code {
+            KeyCode::Char('q') => return Ok(true),
+            KeyCode::Char('c') if mods.contains(KeyModifiers::CONTROL) => return Ok(true),
+            KeyCode::Char('?') => self.show_help = true,
+            KeyCode::Char('1') => self.view = ActiveView::Ops,
+            KeyCode::Char('2') => self.view = ActiveView::Hosts,
+            KeyCode::Char('3') => self.view = ActiveView::Guides,
+            KeyCode::Char('4') => self.view = ActiveView::Doctor,
+            KeyCode::Tab => {
+                self.view = match self.view {
+                    ActiveView::Ops => ActiveView::Hosts,
+                    ActiveView::Hosts => ActiveView::Guides,
+                    ActiveView::Guides => ActiveView::Doctor,
+                    ActiveView::Doctor => ActiveView::Ops,
+                };
+            }
+            KeyCode::Char('/') if self.view == ActiveView::Ops => {
+                self.filtering = true;
+            }
+            KeyCode::Char('h') if self.view == ActiveView::Ops && !self.hosts.is_empty() => {
+                let pos = self
+                    .hosts
+                    .iter()
+                    .position(|h| h.name == self.active_host)
+                    .unwrap_or(0);
+                let next = (pos + 1) % self.hosts.len();
+                self.active_host = self.hosts[next].name.clone();
+                self.status_msg = format!("target host: {}", self.active_host);
+            }
+            KeyCode::Char('t') => {
+                self.cfg.theme.preset = self.cfg.theme.preset.next();
+                self.status_msg = format!("theme: {}", self.cfg.theme.preset.label());
+            }
+            KeyCode::Char('s') => match self.cfg.save_atomic(&self.cfg_path) {
+                Ok(()) => self.status_msg = format!("saved {}", self.cfg_path.display()),
+                Err(e) => self.status_msg = format!("save failed: {e}"),
+            },
+            KeyCode::Char('r') => {
+                self.commands = self.cfg.merged_commands();
+                self.hosts = discover_hosts();
+                self.checks = run_doctor();
+                self.has_nix = nix_available();
+                self.status_msg = "reloaded repo state".into();
+            }
+            KeyCode::Down | KeyCode::Char('j') => match self.view {
+                ActiveView::Ops => {
+                    let len = self.filtered_commands().len();
+                    if len > 0 {
+                        self.selected_op = (self.selected_op + 1).min(len - 1);
+                    }
+                }
+                ActiveView::Hosts if !self.hosts.is_empty() => {
+                    self.selected_host = (self.selected_host + 1).min(self.hosts.len() - 1);
+                }
+                ActiveView::Guides => {
+                    self.guide_scroll = self.guide_scroll.saturating_add(1);
+                }
+                ActiveView::Doctor => {}
+            },
+            KeyCode::Up | KeyCode::Char('k') => match self.view {
+                ActiveView::Ops => self.selected_op = self.selected_op.saturating_sub(1),
+                ActiveView::Hosts => self.selected_host = self.selected_host.saturating_sub(1),
+                ActiveView::Guides => self.guide_scroll = self.guide_scroll.saturating_sub(1),
+                ActiveView::Doctor => {}
+            },
+            KeyCode::Right | KeyCode::Char('l') if self.view == ActiveView::Guides => {
+                let len = self.cfg.guides.len();
+                if len > 0 {
+                    self.selected_guide = (self.selected_guide + 1) % len;
+                    self.guide_scroll = 0;
+                }
+            }
+            KeyCode::Left | KeyCode::Char('h') if self.view == ActiveView::Guides => {
+                let len = self.cfg.guides.len();
+                if len > 0 {
+                    self.selected_guide = (self.selected_guide + len - 1) % len;
+                    self.guide_scroll = 0;
+                }
+            }
+            KeyCode::Enter => match self.view {
+                ActiveView::Ops => {
+                    if let Some(cmd) = self.filtered_commands().get(self.selected_op).copied().cloned() {
+                        if cmd.mutating && self.cfg.defaults.require_confirm {
+                            self.confirm_cmd = Some(cmd);
+                        } else {
+                            self.run_shell_command(terminal, &cmd)?;
+                        }
+                    }
+                }
+                ActiveView::Hosts => {
+                    if let Some(host) = self.hosts.get(self.selected_host) {
+                        self.active_host = host.name.clone();
+                        self.view = ActiveView::Ops;
+                        self.status_msg = format!("selected host: {}", self.active_host);
+                    }
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+        Ok(false)
+    }
+
+    fn run_shell_command(&mut self, terminal: &mut DefaultTerminal, cmd: &CommandDef) -> Result<()> {
+        let resolved = cmd.resolve(&self.cfg.defaults.flake_ref, &self.active_host);
+        ratatui::restore();
+        println!("$ {resolved}");
+        let status = Command::new("bash").args(["-c", &resolved]).status();
+        println!("\nPress Enter to return to nick...");
+        let mut _line = String::new();
+        let _ = std::io::stdin().read_line(&mut _line);
+        *terminal = ratatui::init();
+        self.status_msg = match status {
+            Ok(s) if s.success() => format!("done: {}", cmd.id),
+            Ok(s) => format!("exited {s}: {}", cmd.id),
+            Err(e) => format!("error: {e}"),
+        };
+        Ok(())
+    }
+
+    fn render(&self, frame: &mut Frame) {
+        let theme = Theme::from_preset(self.cfg.theme.preset);
+        let [top, body, bottom] = Layout::vertical([
+            Constraint::Length(1),
+            Constraint::Min(6),
+            Constraint::Length(1),
+        ])
+        .areas(frame.area());
+
+        let header = Line::from(vec![
+            Span::styled("flake: ", Style::default().fg(theme.dim)),
+            Span::styled(&self.cfg.defaults.flake_ref, Style::default().fg(theme.ok)),
+            Span::styled(" · host ", Style::default().fg(theme.dim)),
+            Span::styled(&self.active_host, Style::default().fg(theme.accent)),
+            Span::styled(" · config ", Style::default().fg(theme.dim)),
+            Span::styled(
+                self.cfg_path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("defaults"),
+                Style::default().fg(theme.info),
+            ),
+        ]);
+        frame.render_widget(Paragraph::new(header), top);
+
+        match self.view {
+            ActiveView::Ops => self.render_ops(frame, body, &theme),
+            ActiveView::Hosts => self.render_hosts(frame, body, &theme),
+            ActiveView::Guides => self.render_guides(frame, body, &theme),
+            ActiveView::Doctor => self.render_doctor(frame, body, &theme),
+        }
+
+        self.render_footer(frame, bottom, &theme);
+
+        if let Some(ref cmd) = self.confirm_cmd {
+            self.render_confirm(frame, cmd, &theme);
+        } else if self.show_help {
+            self.render_help(frame, &theme);
+        }
+    }
+
+    fn render_ops(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let filtered = self.filtered_commands();
+        let mut lines = Vec::new();
+        for (i, cmd) in filtered.iter().enumerate() {
+            let active = i == self.selected_op;
+            let st = if active { theme.selected_row() } else { Style::default() };
+            let glyph = if cmd.mutating { "×" } else { "○" };
+            let glyph_col = if cmd.mutating { theme.warn } else { theme.ok };
+            let resolved = cmd.resolve(&self.cfg.defaults.flake_ref, &self.active_host);
+            lines.push(Line::from(vec![
+                Span::styled(format!(" {glyph} "), st.fg(glyph_col)),
+                Span::styled(format!("{:<14}", cmd.id), st.fg(theme.accent)),
+                Span::styled(format!("{:<12}", cmd.group), st.fg(theme.info)),
+                Span::styled(&cmd.label, st.fg(theme.fg).add_modifier(Modifier::BOLD)),
+            ]));
+            lines.push(Line::from(vec![
+                Span::styled(
+                    if i + 1 < filtered.len() { " │   " } else { "     " },
+                    st.fg(theme.dim),
+                ),
+                Span::styled(resolved, st.fg(theme.dim)),
+            ]));
+        }
+        if filtered.is_empty() {
+            lines.push(Line::from(Span::styled(
+                "  (no commands match filter)",
+                Style::default().fg(theme.dim),
+            )));
+        }
+        frame.render_widget(Paragraph::new(lines), area);
+    }
+
+    fn render_hosts(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let mut lines = vec![Line::from("")];
+        for (i, host) in self.hosts.iter().enumerate() {
+            let active = i == self.selected_host;
+            let is_target = host.name == self.active_host;
+            let st = if active { theme.selected_row() } else { Style::default() };
+            lines.push(Line::from(vec![
+                Span::styled(if is_target { " ◆ " } else { " ○ " }, st.fg(if is_target { theme.ok } else { theme.dim })),
+                Span::styled(format!("{:<14}", host.name), st.fg(theme.fg).add_modifier(Modifier::BOLD)),
+                Span::styled(format!("{:<16}", host.system), st.fg(theme.info)),
+                Span::styled(host.flags.join(" · "), st.fg(theme.dim)),
+            ]));
+        }
+        frame.render_widget(Paragraph::new(lines), area);
+    }
+
+    fn render_guides(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let keys: Vec<(&String, &String)> = self.cfg.guides.iter().collect();
+        let Some((topic, rel_path)) = keys.get(self.selected_guide) else {
+            return;
+        };
+        let content = fs::read_to_string(rel_path)
+            .unwrap_or_else(|_| format!("Unable to read {rel_path} from current working directory."));
+        let title = Line::from(vec![
+            Span::styled(" guide: ", Style::default().fg(theme.dim)),
+            Span::styled(topic.as_str(), Style::default().fg(theme.accent).add_modifier(Modifier::BOLD)),
+            Span::styled(format!("  ({rel_path})"), Style::default().fg(theme.dim)),
+        ]);
+        let [hdr, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(4)]).areas(area);
+        frame.render_widget(Paragraph::new(title), hdr);
+        frame.render_widget(
+            Paragraph::new(content)
+                .style(Style::default().fg(theme.fg))
+                .wrap(Wrap { trim: false })
+                .scroll((self.guide_scroll, 0)),
+            body,
+        );
+    }
+
+    fn render_doctor(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let lines: Vec<Line> = self
+            .checks
+            .iter()
+            .map(|c| {
+                let (tag, col) = match c.status {
+                    "ok" => ("ok  ", theme.ok),
+                    "warn" => ("warn", theme.warn),
+                    _ => ("miss", theme.err),
+                };
+                Line::from(vec![
+                    Span::styled(format!(" [{tag}] "), Style::default().fg(col)),
+                    Span::styled(format!("{:<20}", c.name), Style::default().fg(theme.fg)),
+                    Span::styled(&c.detail, Style::default().fg(theme.dim)),
+                ])
+            })
+            .collect();
+        frame.render_widget(Paragraph::new(lines), area);
+    }
+
+    fn render_footer(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let (chip_text, chip_bg) = if !self.has_nix {
+            ("no nix", theme.warn)
+        } else {
+            match self.view {
+                ActiveView::Ops => ("ready", theme.accent),
+                ActiveView::Hosts => ("hosts", theme.info),
+                ActiveView::Guides => ("guides", theme.ok),
+                ActiveView::Doctor => ("doctor", theme.ok),
+            }
+        };
+
+        let line = if self.filtering {
+            Line::from(vec![
+                Span::styled(" filter ", theme.chip_style(theme.info)),
+                Span::raw(" /"),
+                Span::styled(&self.filter, Style::default().fg(theme.fg)),
+            ])
+        } else if !self.status_msg.is_empty() {
+            Line::from(vec![
+                Span::styled(format!(" {chip_text} "), theme.chip_style(chip_bg)),
+                Span::raw(" "),
+                Span::styled(&self.status_msg, Style::default().fg(theme.fg)),
+            ])
+        } else {
+            theme.key_hint_bar(
+                chip_text,
+                chip_bg,
+                &[
+                    ("↑↓", "move"),
+                    ("enter", "run"),
+                    ("/", "filter"),
+                    ("h", "host"),
+                    ("tab", "view"),
+                    ("?", "help"),
+                ],
+            )
+        };
+        frame.render_widget(Paragraph::new(line), area);
+    }
+
+    fn render_confirm(&self, frame: &mut Frame, cmd: &CommandDef, theme: &Theme) {
+        let area = centered_rect(64, 7, frame.area());
+        frame.render_widget(Clear, area);
+        let resolved = cmd.resolve(&self.cfg.defaults.flake_ref, &self.active_host);
+        let lines = vec![
+            Line::from(Span::styled(
+                format!(" confirm mutating action: {}", cmd.label),
+                Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
+            )),
+            Line::from(""),
+            Line::from(format!("  $ {resolved}")),
+            Line::from(""),
+            Line::from(Span::styled(
+                "  y / enter execute · any other key cancel",
+                Style::default().fg(theme.dim),
+            )),
+        ];
+        frame.render_widget(
+            Paragraph::new(lines)
+                .wrap(Wrap { trim: false })
+                .style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
+            area,
+        );
+    }
+
+    fn render_help(&self, frame: &mut Frame, theme: &Theme) {
+        let area = centered_rect(54, 10, frame.area());
+        frame.render_widget(Clear, area);
+        let lines = vec![
+            Line::from(Span::styled(
+                " nick keybindings",
+                Style::default().fg(theme.accent).add_modifier(Modifier::BOLD),
+            )),
+            Line::from(""),
+            Line::from("  1/2/3/4 or Tab   ops / hosts / guides / doctor"),
+            Line::from("  ↑/↓ or j/k       move selection / scroll guide"),
+            Line::from("  /                filter commands"),
+            Line::from("  h                cycle target host"),
+            Line::from("  s / t            save TOML config / cycle theme"),
+            Line::from("  enter / r / q    run / reload / quit"),
+        ];
+        frame.render_widget(
+            Paragraph::new(lines).style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
+            area,
+        );
+    }
+}
+
+fn centered_rect(width: u16, height: u16, area: Rect) -> Rect {
+    let w = width.min(area.width.saturating_sub(2));
+    let h = height.min(area.height.saturating_sub(2));
+    Rect {
+        x: area.x + area.width.saturating_sub(w) / 2,
+        y: area.y + area.height.saturating_sub(h) / 2,
+        width: w,
+        height: h,
+    }
+}

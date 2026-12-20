@@ -28,30 +28,35 @@ eval-host host:
 eval what=".#hydraJobs":
     nix eval "{{ what }}" --raw --show-trace
 
-# Interactive Gum helpers for this flake; available from `nix develop` or `nix run`.
-[group('interactive')]
-toolkit:
-    nix run .#nix-toolkit --accept-flake-config -- menu
+# Interactive Rust TUI operator console (nick); available from `nix develop` or `nix run`.
+[group('nick')]
+nick *args:
+    nix run .#nick --accept-flake-config -- {{ args }}
 
-[group('interactive')]
-toolkit-hosts:
-    nix run .#nix-toolkit --accept-flake-config -- hosts
+# List configured NixOS hosts discovered from modules/hosts.nix
+[group('nick')]
+nick-hosts:
+    nix run .#nick --accept-flake-config -- hosts
 
-[group('interactive')]
-toolkit-rebuild:
-    nix run .#nix-toolkit --accept-flake-config -- rebuild
+# Run a named command from built-ins or nick.toml (pass --host <host> or --yes as needed)
+[group('nick')]
+nick-run id *args:
+    nix run .#nick --accept-flake-config -- run {{ id }} {{ args }}
 
-[group('interactive')]
-toolkit-maintenance:
-    nix run .#nix-toolkit --accept-flake-config -- maintenance
+# Print a configured Markdown guide
+[group('nick')]
+nick-guide topic="operations":
+    nix run .#nick --accept-flake-config -- guide {{ topic }}
 
-[group('interactive')]
-toolkit-guide:
-    nix run .#nix-toolkit --accept-flake-config -- guide
+# Run read-only repository and environment health checks
+[group('nick')]
+nick-doctor:
+    nix run .#nick --accept-flake-config -- doctor
 
-[group('interactive')]
-toolkit-status:
-    nix run .#nix-toolkit --accept-flake-config -- status
+# Write a starter nick.toml config file (pass --force to overwrite)
+[group('nick')]
+nick-init *args:
+    nix run .#nick --accept-flake-config -- config-init {{ args }}
 
 # Build a NixOS host system closure without changing the current system.
 [group('nix')]

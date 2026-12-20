@@ -13,24 +13,25 @@ Both outputs currently use `ell` and `x86_64-linux`. See [Architecture](architec
 
 ## Interactive toolkit
 
-The repository packages a Gum-based `nix-toolkit` command as `.#nix-toolkit` and includes it in the default devshell. Interactive guide reading uses `leaf`, RivoLink's rust markdown renderer, with its pager; non-interactive output falls back to `cat`. From a checkout with Nix flakes enabled and `just` available:
+The repository packages the Rust Ratatui `nick` console as `.#nick` and includes it in the default devshell. From a checkout with Nix flakes enabled and `just` available:
 
 ```sh
 nix develop
 just --list
-just toolkit
+just nick
 ```
 
-The `toolkit-*` recipes are also direct `just` entry points: `just toolkit-hosts`, `just toolkit-rebuild`, `just toolkit-maintenance`, `just toolkit-guide`, and `just toolkit-status`. Run `nix-toolkit --help` for the script's command syntax. Outside the devshell, invoke the packaged command with `nix run .#nix-toolkit -- ...`; Gum, `leaf-markdown-viewer`, `just`, and the script runtime are supplied by the package.
+The `nick-*` recipes map directly to the CLI subcommands: `just nick-hosts`, `just nick-run <id> [--host <host>] [--yes]`, `just nick-guide [topic]`, `just nick-doctor`, and `just nick-init [--force]`. Run `nick --help` for the full command syntax. Outside the devshell, invoke the packaged command with `nix run .#nick -- ...`.
 
 Examples:
 
 ```sh
-nix run .#nix-toolkit -- hosts
-nix run .#nix-toolkit -- rebuild --host umbreon --action evaluate
-nix run .#nix-toolkit -- rebuild --host winpooter --action build
-nix run .#nix-toolkit -- maintenance history
-nix run .#nix-toolkit -- guide recovery
+nix run .#nick -- hosts
+nix run .#nick -- run eval-host --host umbreon
+nix run .#nick -- run build-host --host winpooter
+nix run .#nick -- run history
+nix run .#nick -- guide recovery
+nix run .#nick -- doctor
 ```
 
 Host names are read from the current `nixosConfigurations` flake output, and host descriptions come from each configuration's `dendrix` options. Evaluation and builds delegate to the existing `just eval-host` and `just build-host` recipes. Rebuild selection supports both outputs, but activation requires Linux with `nixos-rebuild` available and uses `sudo nixos-rebuild switch --flake .#<host>` on the machine where the command is run; selecting a different hostname produces an extra warning and confirmation and does not target a remote machine. Every activation prints the command and requires interactive confirmation.

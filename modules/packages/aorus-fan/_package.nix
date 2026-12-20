@@ -1,22 +1,16 @@
 {
   lib,
-  bash,
-  kmod,
-  python3,
+  rustPlatform,
   makeDesktopItem,
   copyDesktopItems,
-  runCommand,
+  makeWrapper,
+  kmod,
 }:
 let
-  pythonEnv = python3.withPackages (ps: [
-    ps.evdev
-    ps.rich
-  ]);
-
   desktopItem = makeDesktopItem {
     name = "aorus-fan";
     desktopName = "AORUS Fan & Thermal Control";
-    comment = "Control AORUS laptop fan profiles, curves, thermal target, and battery limits";
+    comment = "Borderless Rust TUI for AORUS laptop fan curves, Intel PCH thermals, and battery limits";
     exec = "pkexec aorus-fan";
     icon = "utilities-system-monitor";
     terminal = true;
@@ -26,39 +20,29 @@ let
     ];
   };
 in
-runCommand "aorus-fan"
-  {
-    nativeBuildInputs = [ copyDesktopItems ];
-    desktopItems = [ desktopItem ];
-    meta = {
-      description = "Fan, thermal target, charging, and KEY_PROG2 hotkey controller for Gigabyte/AORUS laptops";
-      license = lib.licenses.mit;
-      platforms = lib.platforms.linux;
-      mainProgram = "aorus-fan";
-    };
-  }
-  ''
-    mkdir -p $out/bin $out/libexec $out/share/polkit-1/actions $out/share/applications
+rustPlatform.buildRustPackage {
+  pname = "aorus-fan";
+  version = "0.2.0";
 
-    cp ${./aorus-fan.py} $out/libexec/aorus-fan.py
-    substituteInPlace $out/libexec/aorus-fan.py \
-      --replace-fail "@selfBin@" "$out/bin/aorus-fan" \
-      --replace-fail "@modprobe@" "${lib.getExe' kmod "modprobe"}" \
-      --replace-fail "@pkexec@" "/run/wrappers/bin/pkexec"
+  src = lib.cleanSource ./.;
 
-    cat > $out/bin/aorus-fan <<EOF
-    #!${bash}/bin/bash
-    exec ${pythonEnv}/bin/python3 $out/libexec/aorus-fan.py "\$@"
-    EOF
-    chmod +x $out/bin/aorus-fan
+  # Generate Cargo.lock on a host with cargo (`cargo generate-lockfile`),
+  # then replace lib.fakeHash with the hash reported by `nix build .#aorus-fan`.
+  cargoHash = lib.fakeHash;
 
-    cat > $out/bin/aorus-fan-hotkey <<EOF
-    #!${bash}/bin/bash
-    exec ${pythonEnv}/bin/python3 ${./aorus-fan-hotkey.py} $out/bin/aorus-fan "\$@"
-    EOF
-    chmod +x $out/bin/aorus-fan-hotkey
+  nativeBuildInputs = [
+    copyDesktopItems
+    makeWrapper
+  ];
+  desktopItems = [ desktopItem ];
 
-    cp ${desktopItem}/share/applications/aorus-fan.desktop $out/share/applications/aorus-fan.desktop
+  postInstall = ''
+    wrapProgram $out/bin/aorus-fan \
+      --prefix PATH : "${lib.makeBinPath [ kmod ]}"
+
+    mkdir -p $out/share/polkit-1/actions $out/share/doc/aorus-fan
+    cp ${./config.example.toml} $out/share/doc/aorus-fan/config.example.toml
+
     substituteInPlace $out/share/applications/aorus-fan.desktop \
       --replace-fail "Exec=pkexec aorus-fan" "Exec=/run/wrappers/bin/pkexec $out/bin/aorus-fan"
 
@@ -81,4 +65,12 @@ runCommand "aorus-fan"
       </action>
     </policyconfig>
     EOF
-  ''
+  '';
+
+  meta = {
+    description = "Borderless Rust Ratatui fan, thermal, Intel PCH, charging, and KEY_PROG2 controller for Gigabyte/AORUS laptops";
+    license = lib.licenses.mit;
+    platforms = lib.platforms.linux;
+    mainProgram = "aorus-fan";
+  };
+}

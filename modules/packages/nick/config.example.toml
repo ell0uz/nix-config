@@ -1,0 +1,53 @@
+# ~/.config/nick/config.toml (or ./nick.toml inside repo root)
+
+[theme]
+# "auto" inherits your terminal colors naturally (default, like jjui).
+# Other options: "grayscale", "catppuccin".
+preset = "auto"
+
+[defaults]
+host = "umbreon"
+flake_ref = "."
+require_confirm = true
+
+[guides]
+operations = "docs/operations.md"
+recovery = "docs/operations.md"
+install = "docs/install.md"
+secrets = "docs/secrets.md"
+architecture = "docs/architecture.md"
+module-example = "docs/module-example.md"
+wrappers = "docs/wrappers.md"
+
+# Override a built-in command by reusing its id, or append new custom commands:
+[[commands]]
+id = "eval-host"
+group = "hosts"
+label = "Evaluate host closure"
+cmd = "nix eval {flake}#nixosConfigurations.{host}.config.system.build.toplevel.drvPath --raw --show-trace"
+mutating = false
+description = "Evaluate without building or activating"
+
+[[commands]]
+id = "build-host"
+group = "hosts"
+label = "Build host closure"
+cmd = "nix build {flake}#nixosConfigurations.{host}.config.system.build.toplevel --no-link --print-build-logs"
+mutating = false
+description = "Build system closure without switching"
+
+[[commands]]
+id = "switch-host"
+group = "hosts"
+label = "Switch active host"
+cmd = "sudo nixos-rebuild switch --flake {flake}#{host}"
+mutating = true
+description = "Activate configuration on the target host"
+
+[[commands]]
+id = "jj-sync"
+group = "vcs"
+label = "Sync Jujutsu stack"
+cmd = "jj git fetch && jj rebase -d 'trunk()'"
+mutating = false
+description = "Custom example command added via TOML"
