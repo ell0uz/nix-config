@@ -1,10 +1,13 @@
 {
   flake.modules.nixos.keyring =
     { config, lib, ... }:
+    let
+      sddmEnabled = config.services.displayManager.sddm;
+    in
     lib.mkIf (!config.dendrix.isWSL) {
       services.oo7.enable = true;
-      security.pam.services."sddm-autologin".oo7.enable =
-        lib.mkIf config.services.displayManager.sddm true;
+      security.pam.services.sddm.oo7.enable = lib.mkIf sddmEnabled true;
+      security.pam.services."sddm-autologin".oo7.enable = lib.mkIf sddmEnabled true;
 
       programs.seahorse.enable = true;
     };
