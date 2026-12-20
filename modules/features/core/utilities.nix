@@ -1,5 +1,5 @@
 # System utilities aspect
-{ inputs, ... }: {
+_: {
   flake.modules.nixos.utilities = { pkgs, ... }: {
     programs.nix-index-database.comma.enable = true;
     environment.systemPackages = with pkgs; [
