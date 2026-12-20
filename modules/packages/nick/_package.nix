@@ -23,9 +23,7 @@ rustPlatform.buildRustPackage {
 
   src = lib.cleanSource ./.;
 
-  # Generate Cargo.lock on a host with cargo (`cargo generate-lockfile`),
-  # then replace lib.fakeHash with the hash reported by `nix build .#nick`.
-  cargoHash = lib.fakeHash;
+  cargoLock.lockFile = ./Cargo.lock;
 
   nativeBuildInputs = [ makeWrapper ];
 
