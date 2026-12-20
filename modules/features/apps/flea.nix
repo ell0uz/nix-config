@@ -13,37 +13,96 @@ in
     let
       tomlFormat = pkgs.formats.toml { };
 
+      # Mirror system font families from modules/features/core/fonts.nix so the
+      # standalone wrapper remains portable (1:1) without losing UI, CJK, or emoji fallbacks.
       fontsConf = pkgs.makeFontsConf {
-        fontDirectories = [
-          pkgs.nerd-fonts.jetbrains-mono
+        fontDirectories = with pkgs; [
+          inter
+          nerd-fonts.jetbrains-mono
+          noto-fonts
+          noto-fonts-cjk-sans
+          noto-fonts-color-emoji
         ];
       };
     in
     {
       imports = [ wlib.modules.default ];
 
-      options.keys = lib.mkOption {
-        inherit (tomlFormat) type;
-        default = { };
-        description = "Custom key bindings written to ~/.config/flea/keys.toml by the Home Manager module.";
+      options = {
+        portalEnable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Install Flea's user-scoped XDG file chooser portal files via Home Manager.";
+        };
+
+        fileManager1Enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Install Flea's user-scoped org.freedesktop.FileManager1 D-Bus service via Home Manager.";
+        };
+
+        defaultHandlerEnable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Register Flea as the default handler for inode/directory via Home Manager.";
+        };
+
+        keys = lib.mkOption {
+          inherit (tomlFormat) type;
+          default = { };
+          description = "Custom key bindings written to $XDG_CONFIG_HOME/flea/keys.toml by Home Manager.";
+        };
+
+        colors = lib.mkOption {
+          inherit (tomlFormat) type;
+          default = { };
+          description = "Theme colors and transparency overrides written to $XDG_CONFIG_HOME/flea/colors.toml by Home Manager.";
+        };
+
+        appearance = lib.mkOption {
+          inherit (tomlFormat) type;
+          default = { };
+          description = "Appearance configuration written to $XDG_CONFIG_HOME/flea/appearance.toml by Home Manager.";
+        };
+
+        extraConfigFiles = lib.mkOption {
+          type = lib.types.attrsOf (lib.types.either tomlFormat.type lib.types.str);
+          default = { };
+          description = "Additional files written under $XDG_CONFIG_HOME/flea/<name> (TOML attrsets are serialized; strings are written verbatim).";
+        };
       };
 
       config = {
-        package = lib.mkDefault inputs.flea.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        package = lib.mkDefault (
+          inputs.flea.packages.${pkgs.stdenv.hostPlatform.system}.flea.override {
+            installDesktopServices = false;
+          }
+        );
 
         env = {
           FONTCONFIG_FILE = "${fontsConf}";
         };
 
+        # Upstream packaging/nix/package.nix already wraps ripgrep, bubblewrap,
+        # util-linux, xdg-utils, wl-clipboard, diffutils, ffmpegthumbnailer,
+        # libnotify, and glib.bin. Only add extra CLI utilities here.
         runtimePkgs = with pkgs; [
           bat
           jq
           p7zip
-          ripgrep
           unzip
-          wl-clipboard-rs
-          xdg-utils
         ];
+      };
+    };
+
+  flake.modules.nixos.flea =
+    { config, lib, ... }:
+    lib.mkIf (!config.dendrix.isWSL) {
+      # Route XDG file chooser requests to Flea (AirDrop itself is imported on
+      # non-WSL hosts via inputs.flea.nixosModules.airdrop in modules/hosts.nix).
+      xdg.portal = {
+        enable = lib.mkDefault true;
+        config.common."org.freedesktop.impl.portal.FileChooser" = lib.mkDefault [ "flea" ];
       };
     };
 
@@ -56,7 +115,24 @@ in
       ...
     }:
     let
+      cfg = config.wrappers.flea;
       tomlFormat = pkgs.formats.toml { };
+
+      mkTomlFile =
+        name: value:
+        lib.mkIf (value != { }) {
+          source = tomlFormat.generate "flea-${name}" value;
+        };
+
+      extraXdgFiles = lib.mapAttrs' (
+        name: value:
+        lib.nameValuePair "flea/${name}" (
+          if builtins.isString value then
+            { text = value; }
+          else
+            { source = tomlFormat.generate "flea-${lib.replaceStrings [ "/" ] [ "-" ] name}" value; }
+        )
+      ) cfg.extraConfigFiles;
     in
     {
       imports = [
@@ -66,14 +142,37 @@ in
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
         wrappers.flea.enable = true;
 
-        xdg.configFile."flea/keys.toml" = lib.mkIf (config.wrappers.flea.keys != { }) {
-          source = tomlFormat.generate "flea-keys.toml" config.wrappers.flea.keys;
+        xdg = {
+          configFile = {
+            "flea/keys.toml" = mkTomlFile "keys.toml" cfg.keys;
+            "flea/colors.toml" = mkTomlFile "colors.toml" cfg.colors;
+            "flea/appearance.toml" = mkTomlFile "appearance.toml" cfg.appearance;
+          }
+          // extraXdgFiles;
+
+          dataFile = {
+            "xdg-desktop-portal/portals/flea.portal" = lib.mkIf cfg.portalEnable {
+              source = "${cfg.package}/share/flea/services/flea.portal";
+            };
+            "dbus-1/services/org.freedesktop.impl.portal.desktop.flea.service" = lib.mkIf cfg.portalEnable {
+              source = "${cfg.package}/share/flea/services/org.freedesktop.impl.portal.desktop.flea.service";
+            };
+            "dbus-1/services/com.thisisgm.flea.FileManager1.service" = lib.mkIf cfg.fileManager1Enable {
+              source = "${cfg.package}/share/flea/services/com.thisisgm.flea.FileManager1.service";
+            };
+          };
+
+          mimeApps = lib.mkIf cfg.defaultHandlerEnable {
+            enable = lib.mkDefault true;
+            defaultApplications."inode/directory" = lib.mkDefault [ "com.thisisgm.flea.desktop" ];
+          };
         };
 
         home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
           directories = [
             ".local/share/flea"
             ".local/state/flea"
+            ".config/flea/plugins"
           ];
         };
       };
