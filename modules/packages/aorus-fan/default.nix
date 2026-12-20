@@ -123,6 +123,16 @@
                   default = null;
                   description = "Intel PCH hot threshold in °C.";
                 };
+                ssd_warn_c = lib.mkOption {
+                  type = lib.types.nullOr (lib.types.either lib.types.int lib.types.float);
+                  default = null;
+                  description = "NVMe / SATA SSD warning threshold in °C.";
+                };
+                ssd_hot_c = lib.mkOption {
+                  type = lib.types.nullOr (lib.types.either lib.types.int lib.types.float);
+                  default = null;
+                  description = "NVMe / SATA SSD hot threshold in °C.";
+                };
               };
             };
           };
