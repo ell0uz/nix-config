@@ -40,12 +40,20 @@ pub enum HealthLevel {
     Warm,
     Hot,
     PchHigh,
+    SsdHigh,
 }
 
 impl HealthLevel {
-    pub fn chip_label(self, cpu_c: Option<f64>, pch_c: Option<f64>, duty_pct: u8) -> String {
+    pub fn chip_label(
+        self,
+        cpu_c: Option<f64>,
+        pch_c: Option<f64>,
+        ssd_c: Option<f64>,
+        duty_pct: u8,
+    ) -> String {
         match self {
             Self::PchHigh => format!("pch {:.0}°c", pch_c.unwrap_or(0.0)),
+            Self::SsdHigh => format!("ssd {:.0}°c", ssd_c.unwrap_or(0.0)),
             Self::Hot => format!("hot · {:.0}°/{}%", cpu_c.unwrap_or(0.0), duty_pct),
             Self::Warm => format!("warm · {:.0}°/{}%", cpu_c.unwrap_or(0.0), duty_pct),
             Self::Cool => format!("cool · {:.0}°/{}%", cpu_c.unwrap_or(0.0), duty_pct),
@@ -55,6 +63,12 @@ impl HealthLevel {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PchSensorReading {
+    pub source: String,
+    pub temp_c: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SsdSensorReading {
     pub source: String,
     pub temp_c: f64,
 }
@@ -70,6 +84,8 @@ pub struct StatusSnapshot {
     pub cpu_temp_c: Option<f64>,
     pub gpu_temp_c: Option<f64>,
     pub pch: Option<PchSensorReading>,
+    pub ssd: Option<SsdSensorReading>,
+    pub ssds: Vec<SsdSensorReading>,
     pub cpu_rpm: Option<u32>,
     pub gpu_rpm: Option<u32>,
     pub cpu_pwm: Option<u8>,
@@ -153,6 +169,11 @@ impl StatusSnapshot {
         }
 
         let pch = find_pch_sensor();
+        let ssds = find_ssd_sensors();
+        let ssd = ssds
+            .iter()
+            .max_by(|a, b| a.temp_c.total_cmp(&b.temp_c))
+            .cloned();
 
         let duty_vals: Vec<f64> = [cpu_pwm, gpu_pwm]
             .into_iter()
@@ -165,10 +186,15 @@ impl StatusSnapshot {
             (duty_vals.iter().sum::<f64>() / duty_vals.len() as f64).round() as u8
         };
 
-        let worst_temp = [cpu_temp_c, gpu_temp_c, pch.as_ref().map(|p| p.temp_c)]
-            .into_iter()
-            .flatten()
-            .fold(None::<f64>, |acc, v| Some(acc.map_or(v, |a| a.max(v))));
+        let worst_temp = [
+            cpu_temp_c,
+            gpu_temp_c,
+            pch.as_ref().map(|p| p.temp_c),
+            ssd.as_ref().map(|s| s.temp_c),
+        ]
+        .into_iter()
+        .flatten()
+        .fold(None::<f64>, |acc, v| Some(acc.map_or(v, |a| a.max(v))));
 
         let temp_fan_ratio = match (worst_temp, avg_duty_pct) {
             (Some(t), d) if d > 0 => Some(t / d as f64),
@@ -179,6 +205,7 @@ impl StatusSnapshot {
             cpu_temp_c,
             gpu_temp_c,
             pch.as_ref().map(|p| p.temp_c),
+            ssd.as_ref().map(|s| s.temp_c),
             thresholds,
         );
 
@@ -192,6 +219,8 @@ impl StatusSnapshot {
             cpu_temp_c,
             gpu_temp_c,
             pch,
+            ssd,
+            ssds,
             cpu_rpm,
             gpu_rpm,
             cpu_pwm,
@@ -218,16 +247,21 @@ pub fn classify_health(
     cpu_c: Option<f64>,
     gpu_c: Option<f64>,
     pch_c: Option<f64>,
+    ssd_c: Option<f64>,
     t: &ThresholdsConfig,
 ) -> HealthLevel {
-    // Surface Intel PCH heat early so silent chipset throttling is visible immediately.
+    // Surface Intel PCH and SSD heat early so silent throttling is visible immediately.
     if pch_c.is_some_and(|v| v >= t.pch_hot_c) {
         return HealthLevel::PchHigh;
+    }
+    if ssd_c.is_some_and(|v| v >= t.ssd_hot_c) {
+        return HealthLevel::SsdHigh;
     }
     if cpu_c.is_some_and(|v| v >= t.cpu_hot_c) || gpu_c.is_some_and(|v| v >= t.gpu_hot_c) {
         return HealthLevel::Hot;
     }
     if pch_c.is_some_and(|v| v >= t.pch_warn_c)
+        || ssd_c.is_some_and(|v| v >= t.ssd_warn_c)
         || cpu_c.is_some_and(|v| v >= t.cpu_warn_c)
         || gpu_c.is_some_and(|v| v >= t.gpu_warn_c)
     {
@@ -290,6 +324,76 @@ pub fn find_pch_sensor() -> Option<PchSensorReading> {
         }
     }
     None
+}
+
+/// Discovers NVMe and SATA SSD temperatures via `/sys/class/hwmon` (`nvme*`, `drivetemp*`).
+pub fn find_ssd_sensors() -> Vec<SsdSensorReading> {
+    let mut readings = Vec::new();
+    let Ok(entries) = fs::read_dir(HWMON_ROOT) else {
+        return readings;
+    };
+    let mut dirs: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    dirs.sort();
+    for dir in dirs {
+        let name = read_trimmed(dir.join("name"))
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        if !name.starts_with("nvme") && !name.starts_with("drivetemp") {
+            continue;
+        }
+        // Prefer the Composite sensor on NVMe drives; fall back to temp1_input.
+        let mut chosen_mc = None;
+        for idx in 1..=8 {
+            let label = read_trimmed(dir.join(format!("temp{idx}_label")))
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            if label.contains("composite") {
+                chosen_mc = read_i64(dir.join(format!("temp{idx}_input")));
+                if chosen_mc.is_some() {
+                    break;
+                }
+            }
+        }
+        let Some(mc) = chosen_mc.or_else(|| read_i64(dir.join("temp1_input"))) else {
+            continue;
+        };
+        let temp_c = mc as f64 / 1000.0;
+        if !(0.0..=150.0).contains(&temp_c) {
+            continue;
+        }
+        readings.push(SsdSensorReading {
+            source: ssd_source_name(&dir, &name),
+            temp_c,
+        });
+    }
+    readings
+}
+
+fn ssd_source_name(dir: &Path, driver_name: &str) -> String {
+    if driver_name.starts_with("nvme")
+        && let Ok(canon) = fs::canonicalize(dir)
+    {
+        for comp in canon.components() {
+            let s = comp.as_os_str().to_string_lossy();
+            if s.starts_with("nvme")
+                && s.len() > 4
+                && s.as_bytes()[4..].iter().all(|b| b.is_ascii_digit())
+            {
+                return s.into_owned();
+            }
+        }
+    }
+    if let Some(model) = read_trimmed(dir.join("device/model")) {
+        let short = model
+            .split_whitespace()
+            .next()
+            .unwrap_or(driver_name)
+            .to_ascii_lowercase();
+        if !short.is_empty() {
+            return format!("{driver_name}:{short}");
+        }
+    }
+    driver_name.to_string()
 }
 
 fn find_hwmon_by_name(target: &str) -> Option<PathBuf> {
@@ -504,8 +608,15 @@ mod tests {
     #[test]
     fn pch_hot_takes_priority_over_cpu_warm() {
         let t = ThresholdsConfig::default();
-        let level = classify_health(Some(76.0), Some(60.0), Some(80.0), &t);
+        let level = classify_health(Some(76.0), Some(60.0), Some(80.0), Some(40.0), &t);
         assert_eq!(level, HealthLevel::PchHigh);
+    }
+
+    #[test]
+    fn ssd_hot_surfaces_alert() {
+        let t = ThresholdsConfig::default();
+        let level = classify_health(Some(55.0), Some(50.0), Some(50.0), Some(72.0), &t);
+        assert_eq!(level, HealthLevel::SsdHigh);
     }
 
     #[test]

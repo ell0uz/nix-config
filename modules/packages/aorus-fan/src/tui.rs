@@ -22,6 +22,7 @@ use crate::theme::Theme;
 
 const MIN_COLS: u16 = 46;
 const MIN_ROWS: u16 = 10;
+const STATUS_TIMEOUT: Duration = Duration::from_secs(4);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ActiveView {
@@ -50,13 +51,14 @@ pub struct FanTui {
     cpu_hist: VecDeque<f64>,
     gpu_hist: VecDeque<f64>,
     pch_hist: VecDeque<f64>,
+    ssd_hist: VecDeque<f64>,
     curve_points: Vec<[u8; 2]>,
     preset_idx: usize,
     selected_curve_row: usize,
     selected_power_row: usize,
     selected_config_row: usize,
     show_help: bool,
-    status_msg: String,
+    status_msg: Option<(String, Instant)>,
     last_tick: Instant,
 }
 
@@ -82,17 +84,37 @@ impl FanTui {
             cpu_hist: VecDeque::new(),
             gpu_hist: VecDeque::new(),
             pch_hist: VecDeque::new(),
+            ssd_hist: VecDeque::new(),
             curve_points,
             preset_idx: 0,
             selected_curve_row: 0,
             selected_power_row: 0,
             selected_config_row: 0,
             show_help: false,
-            status_msg: String::new(),
+            status_msg: None,
             last_tick: Instant::now(),
         };
         app.push_sample();
         app
+    }
+
+    fn set_status(&mut self, msg: impl Into<String>) {
+        self.status_msg = Some((msg.into(), Instant::now() + STATUS_TIMEOUT));
+    }
+
+    fn clear_expired_status(&mut self) {
+        if let Some((_, expires_at)) = &self.status_msg
+            && Instant::now() >= *expires_at
+        {
+            self.status_msg = None;
+        }
+    }
+
+    fn active_status(&self) -> Option<&str> {
+        self.status_msg
+            .as_ref()
+            .filter(|(_, expires_at)| Instant::now() < *expires_at)
+            .map(|(msg, _)| msg.as_str())
     }
 
     fn push_sample(&mut self) {
@@ -106,6 +128,9 @@ impl FanTui {
         if let Some(ref pch) = self.snapshot.pch {
             push_bounded(&mut self.pch_hist, pch.temp_c, cap);
         }
+        if let Some(ref ssd) = self.snapshot.ssd {
+            push_bounded(&mut self.ssd_hist, ssd.temp_c, cap);
+        }
     }
 
     fn refresh(&mut self) {
@@ -116,10 +141,15 @@ impl FanTui {
 
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
         loop {
+            self.clear_expired_status();
             terminal.draw(|frame| self.render(frame))?;
 
             let poll_dur = Duration::from_millis(self.cfg.monitor.poll_ms);
-            let remaining = poll_dur.saturating_sub(self.last_tick.elapsed());
+            let mut remaining = poll_dur.saturating_sub(self.last_tick.elapsed());
+            if let Some((_, expires_at)) = &self.status_msg {
+                let status_rem = expires_at.saturating_duration_since(Instant::now());
+                remaining = remaining.min(status_rem);
+            }
             if event::poll(remaining)?
                 && let Event::Key(key) = event::read()?
                 && key.kind == KeyEventKind::Press
@@ -149,11 +179,11 @@ impl FanTui {
             KeyCode::Char('?') => self.show_help = true,
             KeyCode::Char('r') => {
                 self.refresh();
-                self.status_msg = "refreshed sensors".into();
+                self.set_status("refreshed sensors");
             }
             KeyCode::Char('t') => {
                 self.cfg.theme.preset = self.cfg.theme.preset.next();
-                self.status_msg = format!("theme: {}", self.cfg.theme.preset.label());
+                self.set_status(format!("theme: {}", self.cfg.theme.preset.label()));
             }
             KeyCode::Char('1') => self.view = ActiveView::Monitor,
             KeyCode::Char('2') | KeyCode::Char('c') => self.view = ActiveView::Curves,
@@ -184,17 +214,16 @@ impl FanTui {
     fn handle_monitor_key(&mut self, code: KeyCode) {
         if let KeyCode::Char('m') = code {
             if !self.snapshot.driver_available {
-                self.status_msg =
-                    "no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)".into();
+                self.set_status("no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)");
                 return;
             }
             let next = (self.snapshot.fan_mode + 1) % 6;
             match apply_fan_mode(&self.cfg, next, None) {
                 Ok(()) => {
-                    self.status_msg = format!("fan mode -> {} [{next}]", mode_name(next));
+                    self.set_status(format!("fan mode -> {} [{next}]", mode_name(next)));
                     self.refresh();
                 }
-                Err(e) => self.status_msg = format!("error: {e}"),
+                Err(e) => self.set_status(format!("error: {e}")),
             }
         }
     }
@@ -231,16 +260,18 @@ impl FanTui {
                 self.preset_idx = (self.preset_idx + 1) % self.cfg.curves.len();
                 let preset = &self.cfg.curves[self.preset_idx];
                 self.curve_points = preset.points.clone();
-                self.status_msg = format!("loaded preset '{}'", preset.name);
+                let name = preset.name.clone();
+                self.set_status(format!("loaded preset '{name}'"));
             }
             KeyCode::Enter => {
                 if !self.snapshot.driver_available {
-                    self.status_msg =
-                        "no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)".into();
+                    self.set_status(
+                        "no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)",
+                    );
                 } else {
                     match write_curve_points(&self.curve_points) {
-                        Ok(()) => self.status_msg = "applied 15-point curve to EC".into(),
-                        Err(e) => self.status_msg = format!("apply failed: {e}"),
+                        Ok(()) => self.set_status("applied 15-point curve to EC"),
+                        Err(e) => self.set_status(format!("apply failed: {e}")),
                     }
                 }
             }
@@ -249,8 +280,8 @@ impl FanTui {
                     preset.points = self.curve_points.clone();
                 }
                 match self.cfg.save_atomic(&self.cfg_path) {
-                    Ok(()) => self.status_msg = format!("saved {}", self.cfg_path.display()),
-                    Err(e) => self.status_msg = format!("save failed: {e}"),
+                    Ok(()) => self.set_status(format!("saved {}", self.cfg_path.display())),
+                    Err(e) => self.set_status(format!("save failed: {e}")),
                 }
             }
             _ => {}
@@ -292,21 +323,20 @@ impl FanTui {
 
     fn apply_power_write(&mut self, node: &str, val: u8) {
         if !self.snapshot.driver_available {
-            self.status_msg =
-                "no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)".into();
+            self.set_status("no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)");
             return;
         }
         match write_sysfs_u8(node, val) {
             Ok(()) => {
-                self.status_msg = format!("{node} -> {val}");
+                self.set_status(format!("{node} -> {val}"));
                 self.refresh();
             }
-            Err(e) => self.status_msg = format!("error: {e}"),
+            Err(e) => self.set_status(format!("error: {e}")),
         }
     }
 
     fn handle_config_key(&mut self, code: KeyCode) {
-        const ROWS: usize = 6;
+        const ROWS: usize = 8;
         match code {
             KeyCode::Down | KeyCode::Char('j') => {
                 self.selected_config_row = (self.selected_config_row + 1) % ROWS;
@@ -317,8 +347,8 @@ impl FanTui {
             KeyCode::Right | KeyCode::Char('l') => self.adjust_config_row(true),
             KeyCode::Left | KeyCode::Char('h') => self.adjust_config_row(false),
             KeyCode::Char('s') | KeyCode::Enter => match self.cfg.save_atomic(&self.cfg_path) {
-                Ok(()) => self.status_msg = format!("saved {}", self.cfg_path.display()),
-                Err(e) => self.status_msg = format!("save failed: {e}"),
+                Ok(()) => self.set_status(format!("saved {}", self.cfg_path.display())),
+                Err(e) => self.set_status(format!("save failed: {e}")),
             },
             _ => {}
         }
@@ -349,20 +379,34 @@ impl FanTui {
                 };
             }
             3 => {
+                self.cfg.thresholds.ssd_warn_c = if inc {
+                    (self.cfg.thresholds.ssd_warn_c + 1.0).min(85.0)
+                } else {
+                    (self.cfg.thresholds.ssd_warn_c - 1.0).max(35.0)
+                };
+            }
+            4 => {
+                self.cfg.thresholds.ssd_hot_c = if inc {
+                    (self.cfg.thresholds.ssd_hot_c + 1.0).min(95.0)
+                } else {
+                    (self.cfg.thresholds.ssd_hot_c - 1.0).max(self.cfg.thresholds.ssd_warn_c + 2.0)
+                };
+            }
+            5 => {
                 self.cfg.hotkey.mode = if inc {
                     (self.cfg.hotkey.mode + 1) % 6
                 } else {
                     (self.cfg.hotkey.mode + 5) % 6
                 };
             }
-            4 => {
+            6 => {
                 self.cfg.hotkey.custom_speed = if inc {
                     (self.cfg.hotkey.custom_speed + 5).min(229)
                 } else {
                     self.cfg.hotkey.custom_speed.saturating_sub(5)
                 };
             }
-            5 => {
+            7 => {
                 self.cfg.theme.preset = self.cfg.theme.preset.next();
             }
             _ => {}
@@ -408,6 +452,17 @@ impl FanTui {
             .as_ref()
             .map(|p| format!("{:.1}°C", p.temp_c))
             .unwrap_or_else(|| "N/A".into());
+        let ssd = self
+            .snapshot
+            .ssd
+            .as_ref()
+            .map(|s| format!("{:.1}°C", s.temp_c))
+            .unwrap_or_else(|| "N/A".into());
+        let ssd_color = match self.snapshot.ssd.as_ref() {
+            Some(s) if s.temp_c >= self.cfg.thresholds.ssd_hot_c => theme.err,
+            Some(s) if s.temp_c >= self.cfg.thresholds.ssd_warn_c => theme.warn,
+            _ => theme.ssd,
+        };
         let ratio = self
             .snapshot
             .temp_fan_ratio
@@ -440,6 +495,8 @@ impl FanTui {
                     _ => theme.pch,
                 }),
             ),
+            Span::styled(" · ssd ", Style::default().fg(theme.dim)),
+            Span::styled(ssd, Style::default().fg(ssd_color)),
             Span::styled(" · ", Style::default().fg(theme.dim)),
             Span::styled(ratio, Style::default().fg(theme.fg)),
         ]);
@@ -453,7 +510,7 @@ impl FanTui {
             let [c, _, m] = Layout::vertical([
                 Constraint::Min(5),
                 Constraint::Length(gap),
-                Constraint::Length(4),
+                Constraint::Length(5),
             ])
             .areas(area);
             (Some(c), m)
@@ -464,6 +521,7 @@ impl FanTui {
         let cpu_data = to_xy(&self.cpu_hist);
         let gpu_data = to_xy(&self.gpu_hist);
         let pch_data = to_xy(&self.pch_hist);
+        let ssd_data = to_xy(&self.ssd_hist);
         let warn_x = self.cfg.monitor.history_points.max(10) as f64;
         let pch_warn_line = [
             (0.0, self.cfg.thresholds.pch_warn_c),
@@ -509,6 +567,16 @@ impl FanTui {
                     .data(&pch_data),
             );
         }
+        if !ssd_data.is_empty() {
+            datasets.push(
+                Dataset::default()
+                    .name("ssd")
+                    .marker(symbols::Marker::Braille)
+                    .graph_type(GraphType::Line)
+                    .style(Style::default().fg(theme.ssd))
+                    .data(&ssd_data),
+            );
+        }
 
         let chart = Chart::new(datasets)
             .x_axis(
@@ -541,6 +609,16 @@ impl FanTui {
             .as_ref()
             .map(|p| p.source.as_str())
             .unwrap_or("not detected");
+        let ssd_summary = if self.snapshot.ssds.is_empty() {
+            "not detected".into()
+        } else {
+            self.snapshot
+                .ssds
+                .iter()
+                .map(|s| format!("{} {:.1}°c", s.source, s.temp_c))
+                .collect::<Vec<_>>()
+                .join(" · ")
+        };
         let bar_w = (metrics_area.width as usize)
             .saturating_sub(42)
             .clamp(6, 18);
@@ -577,6 +655,21 @@ impl FanTui {
                 ),
             ]),
             Line::from(vec![
+                Span::styled("○ ", Style::default().fg(theme.ssd)),
+                Span::styled("ssd temp   ", Style::default().fg(theme.fg)),
+                Span::styled(
+                    format!("sensor: {ssd_summary}"),
+                    Style::default().fg(theme.dim),
+                ),
+                Span::styled(
+                    format!(
+                        "  warn {:.0}°c / hot {:.0}°c",
+                        self.cfg.thresholds.ssd_warn_c, self.cfg.thresholds.ssd_hot_c
+                    ),
+                    Style::default().fg(theme.dim),
+                ),
+            ]),
+            Line::from(vec![
                 Span::styled("○ ", Style::default().fg(theme.ok)),
                 Span::styled("policy     ", Style::default().fg(theme.fg)),
                 Span::styled(
@@ -595,7 +688,7 @@ impl FanTui {
                 ),
             ]),
         ];
-        if !show_chart && metrics_area.height >= 6 {
+        if !show_chart && metrics_area.height >= 7 {
             rows.push(Line::from(""));
             rows.push(Line::from(Span::styled(
                 "  (expand height ≥ 12 rows for live chart)",
@@ -815,6 +908,14 @@ impl FanTui {
                 format!("{:.0}°c", self.cfg.thresholds.pch_hot_c),
             ),
             (
+                "thresholds.ssd_warn_c",
+                format!("{:.0}°c", self.cfg.thresholds.ssd_warn_c),
+            ),
+            (
+                "thresholds.ssd_hot_c",
+                format!("{:.0}°c", self.cfg.thresholds.ssd_hot_c),
+            ),
+            (
                 "hotkey.mode",
                 format!(
                     "{} [{}]",
@@ -857,7 +958,7 @@ impl FanTui {
             ("no acpi".into(), theme.err)
         } else {
             let bg = match self.snapshot.health {
-                HealthLevel::PchHigh | HealthLevel::Hot => theme.err,
+                HealthLevel::PchHigh | HealthLevel::SsdHigh | HealthLevel::Hot => theme.err,
                 HealthLevel::Warm => theme.warn,
                 HealthLevel::Cool => match self.view {
                     ActiveView::Monitor => theme.accent,
@@ -870,6 +971,7 @@ impl FanTui {
                 ActiveView::Monitor => self.snapshot.health.chip_label(
                     self.snapshot.cpu_temp_c,
                     self.snapshot.pch.as_ref().map(|p| p.temp_c),
+                    self.snapshot.ssd.as_ref().map(|s| s.temp_c),
                     self.snapshot.avg_duty_pct,
                 ),
                 ActiveView::Curves => "curves".into(),
@@ -912,11 +1014,11 @@ impl FanTui {
             ],
         };
 
-        let line = if !self.status_msg.is_empty() {
+        let line = if let Some(msg) = self.active_status() {
             Line::from(vec![
                 Span::styled(format!(" {chip_text} "), theme.chip_style(chip_bg)),
                 Span::raw(" "),
-                Span::styled(&self.status_msg, Style::default().fg(theme.fg)),
+                Span::styled(msg, Style::default().fg(theme.fg)),
             ])
         } else {
             theme.key_hint_bar(chip_text, chip_bg, hints)

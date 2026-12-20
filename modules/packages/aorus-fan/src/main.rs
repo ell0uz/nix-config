@@ -34,7 +34,7 @@ struct Cli {
 enum Commands {
     /// Launch the borderless live TUI (default).
     Tui,
-    /// Print current EC, hwmon, and Intel PCH status.
+    /// Print current EC, hwmon, Intel PCH, and SSD status.
     Status {
         #[arg(long)]
         json: bool,
@@ -81,17 +81,27 @@ fn main() -> Result<()> {
                     .as_ref()
                     .map(|p| format!("{:.1}°C ({})", p.temp_c, p.source))
                     .unwrap_or_else(|| "not detected".into());
+                let ssd = if snap.ssds.is_empty() {
+                    "not detected".into()
+                } else {
+                    snap.ssds
+                        .iter()
+                        .map(|s| format!("{:.1}°C ({})", s.temp_c, s.source))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                };
                 let ratio = snap
                     .temp_fan_ratio
                     .map(|r| format!("{r:.2}°C/%"))
                     .unwrap_or_else(|| "N/A".into());
                 println!(
-                    "mode: {} [{}] | cpu: {:?}°C | gpu: {:?}°C | pch: {} | duty: {}% | ratio: {}",
+                    "mode: {} [{}] | cpu: {:?}°C | gpu: {:?}°C | pch: {} | ssd: {} | duty: {}% | ratio: {}",
                     mode_name(snap.fan_mode),
                     snap.fan_mode,
                     snap.cpu_temp_c,
                     snap.gpu_temp_c,
                     pch,
+                    ssd,
                     snap.avg_duty_pct,
                     ratio
                 );

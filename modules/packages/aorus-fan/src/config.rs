@@ -55,6 +55,10 @@ pub struct ThresholdsConfig {
     pub pch_warn_c: f64,
     #[serde(default = "default_pch_hot")]
     pub pch_hot_c: f64,
+    #[serde(default = "default_ssd_warn")]
+    pub ssd_warn_c: f64,
+    #[serde(default = "default_ssd_hot")]
+    pub ssd_hot_c: f64,
 }
 
 fn default_cpu_warn() -> f64 {
@@ -75,6 +79,12 @@ fn default_pch_warn() -> f64 {
 fn default_pch_hot() -> f64 {
     78.0
 }
+fn default_ssd_warn() -> f64 {
+    60.0
+}
+fn default_ssd_hot() -> f64 {
+    70.0
+}
 
 impl Default for ThresholdsConfig {
     fn default() -> Self {
@@ -85,6 +95,8 @@ impl Default for ThresholdsConfig {
             gpu_hot_c: default_gpu_hot(),
             pch_warn_c: default_pch_warn(),
             pch_hot_c: default_pch_hot(),
+            ssd_warn_c: default_ssd_warn(),
+            ssd_hot_c: default_ssd_hot(),
         }
     }
 }
@@ -273,6 +285,12 @@ impl AppConfig {
             .pch_hot_c
             .max(self.thresholds.pch_warn_c + 2.0)
             .min(105.0);
+        self.thresholds.ssd_warn_c = self.thresholds.ssd_warn_c.clamp(35.0, 85.0);
+        self.thresholds.ssd_hot_c = self
+            .thresholds
+            .ssd_hot_c
+            .max(self.thresholds.ssd_warn_c + 2.0)
+            .min(95.0);
         for curve in &mut self.curves {
             for pt in &mut curve.points {
                 pt[0] = pt[0].clamp(20, 105);
@@ -383,10 +401,12 @@ mod tests {
         cfg.hotkey.custom_speed = 250;
         cfg.battery.charge_limit = 20;
         cfg.thresholds.pch_hot_c = 50.0;
+        cfg.thresholds.ssd_hot_c = 40.0;
         cfg.validate();
         assert_eq!(cfg.hotkey.custom_speed, 229);
         assert_eq!(cfg.battery.charge_limit, 50);
         assert!(cfg.thresholds.pch_hot_c > cfg.thresholds.pch_warn_c);
+        assert!(cfg.thresholds.ssd_hot_c > cfg.thresholds.ssd_warn_c);
         let serialized = toml::to_string_pretty(&cfg).unwrap();
         let decoded: AppConfig = toml::from_str(&serialized).unwrap();
         assert_eq!(decoded.curves.len(), 3);

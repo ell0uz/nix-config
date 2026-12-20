@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -17,6 +17,7 @@ use crate::theme::Theme;
 
 const MIN_COLS: u16 = 36;
 const MIN_ROWS: u16 = 8;
+const STATUS_TIMEOUT: Duration = Duration::from_secs(4);
 
 pub struct MuxTui {
     cfg: AppConfig,
@@ -25,7 +26,7 @@ pub struct MuxTui {
     selected: usize,
     confirm_target: Option<GpuMode>,
     show_help: bool,
-    status_msg: String,
+    status_msg: Option<(String, Instant)>,
 }
 
 impl MuxTui {
@@ -39,12 +40,32 @@ impl MuxTui {
             selected,
             confirm_target: None,
             show_help: false,
-            status_msg: String::new(),
+            status_msg: None,
         }
+    }
+
+    fn set_status(&mut self, msg: impl Into<String>) {
+        self.status_msg = Some((msg.into(), Instant::now() + STATUS_TIMEOUT));
+    }
+
+    fn clear_expired_status(&mut self) {
+        if let Some((_, expires_at)) = &self.status_msg
+            && Instant::now() >= *expires_at
+        {
+            self.status_msg = None;
+        }
+    }
+
+    fn active_status(&self) -> Option<&str> {
+        self.status_msg
+            .as_ref()
+            .filter(|(_, expires_at)| Instant::now() < *expires_at)
+            .map(|(msg, _)| msg.as_str())
     }
 
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
         loop {
+            self.clear_expired_status();
             terminal.draw(|frame| self.render(frame))?;
             if event::poll(Duration::from_millis(250))?
                 && let Event::Key(key) = event::read()?
@@ -66,7 +87,7 @@ impl MuxTui {
                 }
                 KeyCode::Char('n') | KeyCode::Esc | KeyCode::Char('q') => {
                     self.confirm_target = None;
-                    self.status_msg = "cancelled".into();
+                    self.set_status("cancelled");
                 }
                 _ => {}
             }
@@ -89,19 +110,22 @@ impl MuxTui {
             }
             KeyCode::Char('r') => {
                 self.state = collect_state(&self.cfg);
-                self.status_msg = "refreshed MUX state".into();
+                self.set_status("refreshed MUX state");
             }
             KeyCode::Char('p') => {
                 self.cfg.mux.reboot_policy = self.cfg.mux.reboot_policy.next();
-                self.status_msg = format!("reboot policy: {}", self.cfg.mux.reboot_policy.label());
+                self.set_status(format!(
+                    "reboot policy: {}",
+                    self.cfg.mux.reboot_policy.label()
+                ));
             }
             KeyCode::Char('s') => match self.cfg.save_atomic(&self.cfg_path) {
-                Ok(()) => self.status_msg = format!("saved {}", self.cfg_path.display()),
-                Err(e) => self.status_msg = format!("save failed: {e}"),
+                Ok(()) => self.set_status(format!("saved {}", self.cfg_path.display())),
+                Err(e) => self.set_status(format!("save failed: {e}")),
             },
             KeyCode::Char('t') => {
                 self.cfg.theme.preset = self.cfg.theme.preset.next();
-                self.status_msg = format!("theme: {}", self.cfg.theme.preset.label());
+                self.set_status(format!("theme: {}", self.cfg.theme.preset.label()));
             }
             KeyCode::Enter => {
                 let target = if self.selected == 0 {
@@ -124,10 +148,10 @@ impl MuxTui {
         match write_mux_mode(&self.cfg, target) {
             Ok(()) => {
                 self.state = collect_state(&self.cfg);
-                self.status_msg = format!(
+                self.set_status(format!(
                     "CMOS set to {} — perform a reboot (not shutdown) to apply",
                     target.as_str()
-                );
+                ));
                 if matches!(
                     self.cfg.mux.reboot_policy,
                     crate::config::RebootPolicy::Auto
@@ -135,7 +159,7 @@ impl MuxTui {
                     let _ = reboot_now();
                 }
             }
-            Err(e) => self.status_msg = format!("error: {e}"),
+            Err(e) => self.set_status(format!("error: {e}")),
         }
     }
 
@@ -262,11 +286,11 @@ impl MuxTui {
             ("synced", theme.ok)
         };
 
-        let footer = if !self.status_msg.is_empty() {
+        let footer = if let Some(msg) = self.active_status() {
             Line::from(vec![
                 Span::styled(format!(" {chip_text} "), theme.chip_style(chip_bg)),
                 Span::raw(" "),
-                Span::styled(&self.status_msg, Style::default().fg(theme.fg)),
+                Span::styled(msg, Style::default().fg(theme.fg)),
             ])
         } else {
             theme.key_hint_bar(

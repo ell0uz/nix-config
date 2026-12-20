@@ -87,3 +87,6 @@ gpu_hot_c = 84.0
 # Intel PCH runs silently warm under load and can cause throttling/lag before CPU spikes.
 pch_warn_c = 68.0
 pch_hot_c = 78.0
+# NVMe / SATA SSD temperatures (via hwmon nvme* and drivetemp*).
+ssd_warn_c = 60.0
+ssd_hot_c = 70.0

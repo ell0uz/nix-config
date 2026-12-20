@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -19,6 +19,7 @@ use crate::theme::Theme;
 
 const MIN_COLS: u16 = 36;
 const MIN_ROWS: u16 = 8;
+const STATUS_TIMEOUT: Duration = Duration::from_secs(4);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ActiveView {
@@ -46,7 +47,7 @@ pub struct NickTui {
     guide_scroll: u16,
     confirm_cmd: Option<CommandDef>,
     show_help: bool,
-    status_msg: String,
+    status_msg: Option<(String, Instant)>,
 }
 
 impl NickTui {
@@ -81,8 +82,27 @@ impl NickTui {
             guide_scroll: 0,
             confirm_cmd: None,
             show_help: false,
-            status_msg: String::new(),
+            status_msg: None,
         }
+    }
+
+    fn set_status(&mut self, msg: impl Into<String>) {
+        self.status_msg = Some((msg.into(), Instant::now() + STATUS_TIMEOUT));
+    }
+
+    fn clear_expired_status(&mut self) {
+        if let Some((_, expires_at)) = &self.status_msg
+            && Instant::now() >= *expires_at
+        {
+            self.status_msg = None;
+        }
+    }
+
+    fn active_status(&self) -> Option<&str> {
+        self.status_msg
+            .as_ref()
+            .filter(|(_, expires_at)| Instant::now() < *expires_at)
+            .map(|(msg, _)| msg.as_str())
     }
 
     fn filtered_commands(&self) -> Vec<&CommandDef> {
@@ -102,6 +122,7 @@ impl NickTui {
 
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
         loop {
+            self.clear_expired_status();
             terminal.draw(|frame| self.render(frame))?;
             if event::poll(Duration::from_millis(200))?
                 && let Event::Key(key) = event::read()?
@@ -142,7 +163,7 @@ impl NickTui {
                     self.run_shell_command(terminal, &cmd)?;
                 }
                 _ => {
-                    self.status_msg = "cancelled".into();
+                    self.set_status("cancelled");
                 }
             }
             return Ok(false);
@@ -182,15 +203,15 @@ impl NickTui {
                     .unwrap_or(0);
                 let next = (pos + 1) % self.hosts.len();
                 self.active_host = self.hosts[next].name.clone();
-                self.status_msg = format!("target host: {}", self.active_host);
+                self.set_status(format!("target host: {}", self.active_host));
             }
             KeyCode::Char('t') => {
                 self.cfg.theme.preset = self.cfg.theme.preset.next();
-                self.status_msg = format!("theme: {}", self.cfg.theme.preset.label());
+                self.set_status(format!("theme: {}", self.cfg.theme.preset.label()));
             }
             KeyCode::Char('s') => match self.cfg.save_atomic(&self.cfg_path) {
-                Ok(()) => self.status_msg = format!("saved {}", self.cfg_path.display()),
-                Err(e) => self.status_msg = format!("save failed: {e}"),
+                Ok(()) => self.set_status(format!("saved {}", self.cfg_path.display())),
+                Err(e) => self.set_status(format!("save failed: {e}")),
             },
             KeyCode::Char('e') => {
                 self.open_editor(terminal)?;
@@ -200,7 +221,7 @@ impl NickTui {
             }
             KeyCode::Char('r') => {
                 self.reload_state();
-                self.status_msg = "reloaded repo state".into();
+                self.set_status("reloaded repo state");
             }
             KeyCode::Down | KeyCode::Char('j') => match self.view {
                 ActiveView::Ops => {
@@ -258,7 +279,7 @@ impl NickTui {
                     if let Some(host) = self.hosts.get(self.selected_host) {
                         self.active_host = host.name.clone();
                         self.view = ActiveView::Ops;
-                        self.status_msg = format!("selected host: {}", self.active_host);
+                        self.set_status(format!("selected host: {}", self.active_host));
                     }
                 }
                 ActiveView::Guides => {
@@ -294,7 +315,7 @@ impl NickTui {
     ) -> Result<()> {
         let mut parts = program.split_whitespace();
         let Some(bin) = parts.next() else {
-            self.status_msg = "empty command".into();
+            self.set_status("empty command");
             return Ok(());
         };
         ratatui::restore();
@@ -304,11 +325,12 @@ impl NickTui {
             .current_dir(&self.repo_root)
             .status();
         *terminal = ratatui::init();
-        self.status_msg = match status {
+        let msg = match status {
             Ok(s) if s.success() => format!("closed {bin}"),
             Ok(s) => format!("{bin} exited {s}"),
             Err(e) => format!("failed to launch {bin}: {e}"),
         };
+        self.set_status(msg);
         Ok(())
     }
 
@@ -330,8 +352,7 @@ impl NickTui {
             return Ok(());
         };
         let Some(reader) = self.cfg.resolve_guide_reader() else {
-            self.status_msg =
-                "no markdown reader found (install leaf or set defaults.pager)".into();
+            self.set_status("no markdown reader found (install leaf or set defaults.pager)");
             return Ok(());
         };
         self.open_external(terminal, &reader, &path)
@@ -353,11 +374,12 @@ impl NickTui {
         let mut _line = String::new();
         let _ = std::io::stdin().read_line(&mut _line);
         *terminal = ratatui::init();
-        self.status_msg = match status {
+        let msg = match status {
             Ok(s) if s.success() => format!("done: {}", cmd.id),
             Ok(s) => format!("exited {s}: {}", cmd.id),
             Err(e) => format!("error: {e}"),
         };
+        self.set_status(msg);
         Ok(())
     }
 
@@ -571,11 +593,11 @@ impl NickTui {
                 Span::raw(" /"),
                 Span::styled(&self.filter, Style::default().fg(theme.fg)),
             ])
-        } else if !self.status_msg.is_empty() {
+        } else if let Some(msg) = self.active_status() {
             Line::from(vec![
                 Span::styled(format!(" {chip_text} "), theme.chip_style(chip_bg)),
                 Span::raw(" "),
-                Span::styled(&self.status_msg, Style::default().fg(theme.fg)),
+                Span::styled(msg, Style::default().fg(theme.fg)),
             ])
         } else {
             let hints: &[(&str, &str)] = if self.view == ActiveView::Guides {
