@@ -74,17 +74,37 @@ pub fn read_cmos_hex(cfg: &AppConfig) -> String {
 }
 
 pub fn detect_booted_gpu() -> GpuMode {
-    let Ok(out) = Command::new("lspci")
-        .args(["-d", "8086:", "-s", "00:02.0"])
-        .output()
-    else {
+    let Ok(out) = Command::new("lspci").args(["-nn"]).output() else {
         return GpuMode::Unknown;
     };
+    if !out.status.success() {
+        return GpuMode::Unknown;
+    }
+
     let stdout = String::from_utf8_lossy(&out.stdout);
-    if stdout.contains("VGA") {
-        GpuMode::Intel
-    } else if out.status.success() {
+    let mut has_nvidia = false;
+    let mut has_intel = false;
+
+    for line in stdout.lines() {
+        let is_gpu = line.contains("VGA compatible controller")
+            || line.contains("3D controller")
+            || line.contains("Display controller");
+        if !is_gpu {
+            continue;
+        }
+        if line.contains("[10de:") {
+            has_nvidia = true;
+        }
+        if line.contains("[8086:") {
+            has_intel = true;
+        }
+    }
+
+    // On this output, only [10de:...] at 01:00.0 is a GPU, so this returns GpuMode::Nvidia.
+    if has_nvidia {
         GpuMode::Nvidia
+    } else if has_intel {
+        GpuMode::Intel
     } else {
         GpuMode::Unknown
     }
