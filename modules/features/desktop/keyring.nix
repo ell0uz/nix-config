@@ -19,14 +19,14 @@ _: {
       '';
     in
     {
-      options.dendrix.keyring.inheritLuksKey = lib.mkEnableOption "passing an available systemd-initrd LUKS key to PAM";
-
       config = lib.mkIf (!isWsl) (
         lib.mkMerge [
           {
             assertions = [
               {
-                assertion = !inheritLuksKey || (isAutologin && config.boot.initrd.systemd.enable);
+                assertion =
+                  !inheritLuksKey
+                  || (isAutologin && config.boot.initrd.systemd.enable);
                 message = ''
                   dendrix.keyring.inheritLuksKey requires display-manager autologin
                   and boot.initrd.systemd.enable.
@@ -57,7 +57,8 @@ _: {
 
           (lib.mkIf isSddmAutologin {
             security.pam.services.sddm-autologin.text = lib.mkForce ''
-              auth      requisite ${config.systemd.package}/lib/security/pam_nologin.so
+              auth      requisite ${pkgs.linux-pam}/lib/security/pam_nologin.so
+              auth      required  ${pkgs.linux-pam}/lib/security/pam_succeed_if.so uid >= ${toString config.services.displayManager.sddm.autoLogin.minimumUid} quiet
               ${lib.optionalString useLuksKeyInheritance loadKeyPamLine}
               auth      optional  ${pkgs.kdePackages.kwallet-pam}/lib/security/pam_kwallet5.so
               auth      required  pam_permit.so

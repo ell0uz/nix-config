@@ -35,6 +35,9 @@
       default = false;
     };
 
+    keyring.inheritLuksKey = lib.mkEnableOption
+      "passing an available systemd-initrd LUKS key to PAM";
+
     system = lib.mkOption {
       type = lib.types.enum [
         "x86_64-linux"
