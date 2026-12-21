@@ -67,6 +67,7 @@ in
   flake.modules.homeManager.nix-settings = { lib, osConfig, ... }: {
     home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
       directories = [
+        ".cache/nix"
         ".local/share/nix"
       ];
     };
