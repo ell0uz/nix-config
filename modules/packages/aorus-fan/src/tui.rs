@@ -202,7 +202,7 @@ impl FanTui {
                 };
             }
             _ => match self.view {
-                ActiveView::Monitor => self.handle_monitor_key(code),
+                ActiveView::Monitor => self.handle_monitor_key(code, mods),
                 ActiveView::Curves => self.handle_curves_key(code, mods),
                 ActiveView::Power => self.handle_power_key(code),
                 ActiveView::Config => self.handle_config_key(code),
@@ -211,20 +211,66 @@ impl FanTui {
         false
     }
 
-    fn handle_monitor_key(&mut self, code: KeyCode) {
-        if let KeyCode::Char('m') = code {
-            if !self.snapshot.driver_available {
-                self.set_status("no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)");
-                return;
+    fn handle_monitor_key(&mut self, code: KeyCode, mods: KeyModifiers) {
+        match code {
+            KeyCode::Char('M') => self.cycle_fan_mode(false),
+            KeyCode::Char('m') => self.cycle_fan_mode(!mods.contains(KeyModifiers::SHIFT)),
+            KeyCode::Right | KeyCode::Char('l') | KeyCode::Char('+') | KeyCode::Char('=') => {
+                let step = if mods.contains(KeyModifiers::SHIFT) {
+                    1
+                } else {
+                    5
+                };
+                self.adjust_monitor_speed(step as i16);
             }
-            let next = (self.snapshot.fan_mode + 1) % 6;
-            match apply_fan_mode(&self.cfg, next, None) {
-                Ok(()) => {
-                    self.set_status(format!("fan mode -> {} [{next}]", mode_name(next)));
-                    self.refresh();
-                }
-                Err(e) => self.set_status(format!("error: {e}")),
+            KeyCode::Left | KeyCode::Char('h') | KeyCode::Char('-') => {
+                let step = if mods.contains(KeyModifiers::SHIFT) {
+                    1
+                } else {
+                    5
+                };
+                self.adjust_monitor_speed(-(step as i16));
             }
+            _ => {}
+        }
+    }
+
+    fn cycle_fan_mode(&mut self, forward: bool) {
+        if !self.snapshot.driver_available {
+            self.set_status("no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)");
+            return;
+        }
+        let next = if forward {
+            (self.snapshot.fan_mode + 1) % 6
+        } else {
+            (self.snapshot.fan_mode + 5) % 6
+        };
+        match apply_fan_mode(&self.cfg, next, None) {
+            Ok(()) => {
+                self.set_status(format!("fan mode -> {} [{next}]", mode_name(next)));
+                self.refresh();
+            }
+            Err(e) => self.set_status(format!("error: {e}")),
+        }
+    }
+
+    fn adjust_monitor_speed(&mut self, delta: i16) {
+        if !self.snapshot.driver_available {
+            self.set_status("no acpi/EC driver (/sys/devices/platform/aorus_laptop missing)");
+            return;
+        }
+        if !matches!(self.snapshot.fan_mode, 4 | 5) {
+            self.set_status("custom speed requires Auto [4] or Fixed [5] mode (press m)");
+            return;
+        }
+        let next = (self.snapshot.custom_speed as i16 + delta).clamp(0, 229) as u8;
+        match write_sysfs_u8("fan_custom_speed", next) {
+            Ok(()) => {
+                let pct = ((next as u32 * 100) / 229) as u8;
+                self.set_status(format!("fan speed -> {next}/229 ({pct}%)"));
+                self.refresh();
+            }
+            Err(e) => self.set_status(format!("error: {e}")),
         }
     }
 
@@ -470,10 +516,16 @@ impl FanTui {
             .unwrap_or_else(|| "—".into());
 
         let (mode_text, mode_col) = if self.snapshot.driver_available {
+            let speed_suffix = if matches!(self.snapshot.fan_mode, 4 | 5) {
+                let pct = ((self.snapshot.custom_speed as u32 * 100) / 229) as u8;
+                format!(" ({pct}%)")
+            } else {
+                String::new()
+            };
             (
                 format!(
-                    "{} [{}]",
-                    self.snapshot.fan_mode_name, self.snapshot.fan_mode
+                    "{} [{}]{}",
+                    self.snapshot.fan_mode_name, self.snapshot.fan_mode, speed_suffix
                 ),
                 theme.ok,
             )
@@ -531,7 +583,7 @@ impl FanTui {
         let mut datasets = vec![
             Dataset::default()
                 .name("pch warn")
-                .marker(symbols::Marker::Dot)
+                .marker(symbols::Marker::Braille)
                 .graph_type(GraphType::Line)
                 .style(Style::default().fg(theme.dim))
                 .data(&pch_warn_line),
@@ -541,8 +593,7 @@ impl FanTui {
                 Dataset::default()
                     .name("cpu")
                     .marker(symbols::Marker::Braille)
-                    .graph_type(GraphType::Area)
-                    .fill_to_y(25.0)
+                    .graph_type(GraphType::Line)
                     .style(Style::default().fg(theme.accent))
                     .data(&cpu_data),
             );
@@ -579,6 +630,7 @@ impl FanTui {
         }
 
         let chart = Chart::new(datasets)
+            .legend_position(None)
             .x_axis(
                 Axis::default()
                     .bounds([0.0, warn_x])
@@ -674,7 +726,7 @@ impl FanTui {
                 Span::styled("policy     ", Style::default().fg(theme.fg)),
                 Span::styled(
                     format!(
-                        "thermal ~55°c {} · charge limit {}% · hotkey {} [{}]",
+                        "thermal ~55°c {} · charge limit {}% · hotkey {} [{}]{}",
                         if self.snapshot.thermal_target {
                             "on"
                         } else {
@@ -682,7 +734,12 @@ impl FanTui {
                         },
                         self.snapshot.charge_limit,
                         mode_name(self.cfg.hotkey.mode),
-                        self.cfg.hotkey.mode
+                        self.cfg.hotkey.mode,
+                        if matches!(self.snapshot.fan_mode, 4 | 5) {
+                            format!(" · speed {}/229", self.snapshot.custom_speed)
+                        } else {
+                            String::new()
+                        }
                     ),
                     Style::default().fg(theme.dim),
                 ),
@@ -736,8 +793,7 @@ impl FanTui {
                 Dataset::default()
                     .name(preset_name)
                     .marker(symbols::Marker::Braille)
-                    .graph_type(GraphType::Area)
-                    .fill_to_y(0.0)
+                    .graph_type(GraphType::Line)
                     .style(Style::default().fg(theme.accent))
                     .data(&curve_xy),
                 Dataset::default()
@@ -747,6 +803,7 @@ impl FanTui {
                     .style(Style::default().fg(theme.warn))
                     .data(&active_pt),
             ])
+            .legend_position(None)
             .x_axis(
                 Axis::default()
                     .bounds([20.0, 105.0])
@@ -984,6 +1041,7 @@ impl FanTui {
         let hints: &[(&str, &str)] = match self.view {
             ActiveView::Monitor => &[
                 ("m", "mode"),
+                ("←→", "speed"),
                 ("c", "curves"),
                 ("p", "power"),
                 ("s", "config"),
@@ -1038,7 +1096,8 @@ impl FanTui {
             )),
             Line::from(""),
             Line::from("  1/2/3/4 or Tab   switch monitor / curves / power / config"),
-            Line::from("  m                cycle fan mode (Normal..Fixed)"),
+            Line::from("  m / M            cycle fan mode forward / backward (Normal..Fixed)"),
+            Line::from("  ←/→ or -/+       adjust fan speed in Auto/Fixed (Shift for ±1)"),
             Line::from("  ↑/↓ or j/k       move selection"),
             Line::from("  ←/→ or h/l       adjust speed / value (Shift for temp)"),
             Line::from("  p                cycle TOML curve preset (curves view)"),
