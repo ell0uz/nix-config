@@ -1,6 +1,7 @@
 {
   "$declared": {
     "ayugram-desktop": "github:ndfined-crp/ayugram-desktop",
+    "cliamp": "github:bjarneo/cliamp",
     "determinate": "https://flakehub.com/f/DeterminateSystems/determinate/*",
     "devshell": "github:numtide/devshell",
     "disko": "github:nix-community/disko",
@@ -30,6 +31,15 @@
     "rev": "34549da923d760ba1107bd91cd20b5edbe5bdfbb",
     "narHash": "sha256-cIj9UXzsBsVZfVtStyFNKZ7YQkqgPYNnYUjtn5i86Qs=",
     "lastModified": 1797527612,
+    "public": true
+  },
+  "cliamp": {
+    "type": "github",
+    "owner": "bjarneo",
+    "repo": "cliamp",
+    "rev": "a10f10f5f08225dd9b38bc88b64eb6b4b26215da",
+    "narHash": "sha256-4EBjF1iJYoy332CybQof9zCtyV8ogjW37RzGZe01pjI=",
+    "lastModified": 1797794611,
     "public": true
   },
   "determinate": {
