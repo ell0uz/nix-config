@@ -5,6 +5,10 @@
       # https://docs.noctalia.dev/umbriel/layout
       layout = {
         mode = "dwindle"; # "scrolling", "dwindle", "master", or "stacking".
+        dwindle = {
+          preserve_split = true;
+          new_toward_cursor = true;
+        };
         extent_presets = [
           0.333
           0.5
