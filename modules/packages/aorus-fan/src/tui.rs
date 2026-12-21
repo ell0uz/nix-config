@@ -22,7 +22,7 @@ use crate::theme::Theme;
 
 const MIN_COLS: u16 = 46;
 const MIN_ROWS: u16 = 10;
-const STATUS_TIMEOUT: Duration = Duration::from_secs(2);
+const STATUS_TIMEOUT: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ActiveView {
