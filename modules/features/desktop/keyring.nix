@@ -17,6 +17,7 @@ _: {
       loadKeyPamLine = ''
         auth optional ${config.systemd.package}/lib/security/pam_systemd_loadkey.so
       '';
+      oo7Pam = "${pkgs.oo7-pam}/lib/security/pam_oo7.so";
     in
     {
       config = lib.mkIf (!isWsl) (
@@ -31,21 +32,9 @@ _: {
               }
             ];
 
-            environment.systemPackages = with pkgs.kdePackages; [
-              kwallet
-              kwallet-pam
-              kwalletmanager
-            ];
+            services.oo7.enable = true;
 
-            services.dbus.packages = with pkgs.kdePackages; [
-              kwallet
-            ];
-
-            security.pam.services.login.kwallet = {
-              enable = true;
-              package = pkgs.kdePackages.kwallet-pam;
-              forceRun = isAutologin && !hasSddm;
-            };
+            security.pam.services.login.oo7.enable = true;
           }
 
           (lib.mkIf (isAutologin && !hasSddm && useLuksKeyInheritance) {
@@ -53,15 +42,19 @@ _: {
           })
 
           (lib.mkIf isSddmAutologin {
+            # This custom stack replaces the generated PAM text, so include
+            # oo7's auth, password-change, and session rules explicitly.
             security.pam.services.sddm-autologin.text = lib.mkForce ''
               auth      requisite ${pkgs.linux-pam}/lib/security/pam_nologin.so
               auth      required  ${pkgs.linux-pam}/lib/security/pam_succeed_if.so uid >= ${toString config.services.displayManager.sddm.autoLogin.minimumUid} quiet
               ${lib.optionalString useLuksKeyInheritance loadKeyPamLine}
-              auth      optional  ${pkgs.kdePackages.kwallet-pam}/lib/security/pam_kwallet5.so
+              auth      optional  ${oo7Pam}
               auth      required  pam_permit.so
               account   include   sddm
               password  include   sddm
+              password  optional  ${oo7Pam}
               session   include   sddm
+              session   optional  ${oo7Pam} auto_start
             '';
           })
 
@@ -78,13 +71,9 @@ _: {
       home.persistence."/persist" = {
         directories = [
           {
-            directory = ".local/share/kwalletd";
+            directory = ".local/share/keyrings";
             mode = "0700";
           }
-        ];
-
-        files = [
-          ".config/kwalletrc"
         ];
       };
     };
