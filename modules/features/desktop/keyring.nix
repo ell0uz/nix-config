@@ -24,9 +24,7 @@ _: {
           {
             assertions = [
               {
-                assertion =
-                  !inheritLuksKey
-                  || (isAutologin);
+                assertion = !inheritLuksKey || isAutologin;
                 message = ''
                   dendrix.keyring.inheritLuksKey requires display-manager autologin.
                 '';
