@@ -9,8 +9,7 @@
     let
       isAutologin = config.services.displayManager.autoLogin.enable or false;
       hasSddm = config.services.displayManager.sddm.enable or false;
-      hasSystemdInitrd = config.boot.initrd.systemd.enable or true;
-      useLuksKeyInherit = isAutologin && hasSystemdInitrd;
+      useLuksKeyInherit = isAutologin;
       targetPamService =
         if hasSddm && isAutologin then
           "sddm-autologin"
@@ -26,6 +25,10 @@
         kwalletmanager
       ];
 
+      services.dbus.packages = with pkgs.kdePackages; [
+        kwallet
+      ];
+
       systemd.services.display-manager.serviceConfig.KeyringMode = lib.mkIf (
         hasSddm && useLuksKeyInherit
       ) "inherit";
@@ -39,7 +42,7 @@
         text = lib.mkIf useLuksKeyInherit (
           lib.mkBefore ''
             auth optional ${config.systemd.package}/lib/security/pam_systemd_loadkey.so
-            auth include sddm
+            auth include ${targetPamService}
           ''
         );
       };
