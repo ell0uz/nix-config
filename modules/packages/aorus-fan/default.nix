@@ -255,7 +255,7 @@
           wantedBy = [ "multi-user.target" ];
           after = [ "systemd-modules-load.service" ];
           serviceConfig = {
-            ExecStart = "${lib.getExe' cfg.package "aorus-fan-hotkey"}";
+            ExecStart = "${lib.getExe' cfg.package "aorus-fan-hotkey"} ${lib.getExe cfg.package}";
             Restart = "on-failure";
             RestartSec = "3s";
 
@@ -285,7 +285,7 @@
             SystemCallArchitectures = "native";
             ReadOnlyPaths = [
               "/dev/input"
-              "/etc/aorus-fan"
+              "-/etc/aorus-fan"
             ];
             ReadWritePaths = [
               "-/sys/devices/platform/aorus_laptop"
