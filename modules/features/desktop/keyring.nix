@@ -17,6 +17,8 @@
           "sddm"
         else
           "login";
+      includedAuthService =
+        if targetPamService == "sddm-autologin" then "sddm" else targetPamService;
     in
     lib.mkIf (!config.dendrix.isWSL) {
       environment.systemPackages = with pkgs.kdePackages; [
@@ -42,7 +44,7 @@
         text = lib.mkIf useLuksKeyInherit (
           lib.mkBefore ''
             auth optional ${config.systemd.package}/lib/security/pam_systemd_loadkey.so
-            auth include ${targetPamService}
+            auth include ${includedAuthService}
           ''
         );
       };
