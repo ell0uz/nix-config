@@ -103,7 +103,7 @@ sops-nix decrypts the configured secrets at activation: `user-password` to `/run
 
 ## Umbreon persistence and recovery
 
-On Umbreon with SDDM autologin and **umbriel WM**, `modules/features/desktop/keyring.nix` persists both `~/.local/share/keyrings` and `~/.config/credstore.encrypted` (`mode = "0700"`) under `/persist` so `oo7-daemon` can auto-unlock the keyring collection via `oo7.keyring-encryption-password` without interactive PAM password capture.
+On Umbreon with SDDM autologin and **umbriel WM**, `modules/features/desktop/keyring.nix` persists `~/.local/share/kwalletd` and `~/.config/kwalletrc` (`mode = "0700"`) under `/persist` while configuring `kwallet`, `kwallet-pam`, PAM wallet unlock, and LUKS key inheritance (`KeyringMode = "inherit"` and `pam_systemd_loadkey.so`).
 
 Umbreon resets the root Btrfs `@root` subvolume to a snapshot of `@root-blank` on each boot. Its old root is archived below `@old_roots`; the initrd rollback service keeps the 5 newest archived roots and deletes older ones when they are more than 30 days old (`-mtime +30`).
 
@@ -125,7 +125,7 @@ sudo nixos-rebuild switch --rollback
 
 ## Troubleshooting
 
-- **Secret Service keyring (`oo7`) stays locked after autologin:** verify `~/.local/share/keyrings` and `~/.config/credstore.encrypted` are persisted under `/persist`, confirm `~/.config/credstore.encrypted/oo7.keyring-encryption-password` decrypts with `systemd-creds decrypt --user --name=oo7.keyring-encryption-password`, and inspect `oo7-cli list-collections` and `journalctl --user -u oo7-daemon`. Because **umbriel WM** runs without a graphical prompter by default, avoid interactive/prompted unlock flows that may hang waiting on a GUI prompt.
+- **KWallet stays locked or prompts after SDDM autologin:** verify `~/.local/share/kwalletd` and `~/.config/kwalletrc` are persisted under `/persist`, check `systemctl show display-manager.service -p KeyringMode --no-pager` and `/etc/pam.d/sddm-autologin` for `pam_systemd_loadkey.so` and `pam_kwallet` entries, and confirm your `kdewallet` password matches your LUKS/login password (or open `kwalletmanager` to unlock on demand).
 - **Evaluation says an input cannot be fetched:** verify SSH read access to `ell0uz/nix-secrets` and that the locked input can be fetched. This is distinct from an age decryption failure. Do not solve it by removing the input or embedding secret contents.
 - **Secret activation or login fails:** verify the expected private age identity exists at the host-specific path above and is a recipient in the vault's `.sops.yaml`. Inspect unit failures and errors with `systemctl --failed` and `journalctl -b -p err`; do not print `/run/secrets` or `/run/secrets-for-users` contents. On Umbreon, `/persist` must be available early in boot.
 - **Umbreon data seems missing after reboot:** confirm whether it was in a configured persistence path. A root rollback intentionally discards unpersisted state; the rollback archive is temporary and auto-pruned.

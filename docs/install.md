@@ -20,7 +20,7 @@ All target disks are registered in the `hostDisks` attribute set passed to `mkDi
    * Every `device` uses a deterministic `/dev/disk/by-id/` path.
    * No two hosts target the same physical device ID.
 
-* For hosts using SDDM autologin with `oo7-daemon` and persistence, ensure `~/.local/share/keyrings` and `~/.config/credstore.encrypted` are persisted under `/persist` (`mode = "0700"`) and `oo7.keyring-encryption-password` is encrypted into `~/.config/credstore.encrypted/oo7.keyring-encryption-password`; see [Secret Management](secrets.md) and [Operations](operations.md).
+* For desktop hosts using SDDM and KWallet with persistence (`modules/features/desktop/keyring.nix`), ensure `~/.local/share/kwalletd` and `~/.config/kwalletrc` are persisted under `/persist` (`mode = "0700"`). If using SDDM autologin with LUKS key inheritance, keep the LUKS passphrase, login password, and `kdewallet` password aligned; see [Secret Management](secrets.md) and [Operations](operations.md).
 
 ---
 
