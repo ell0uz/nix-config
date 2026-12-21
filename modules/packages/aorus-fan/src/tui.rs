@@ -52,6 +52,8 @@ pub struct FanTui {
     gpu_hist: VecDeque<f64>,
     pch_hist: VecDeque<f64>,
     ssd_hist: VecDeque<f64>,
+    cpu_fan_hist: VecDeque<f64>,
+    gpu_fan_hist: VecDeque<f64>,
     curve_points: Vec<[u8; 2]>,
     preset_idx: usize,
     selected_curve_row: usize,
@@ -85,6 +87,8 @@ impl FanTui {
             gpu_hist: VecDeque::new(),
             pch_hist: VecDeque::new(),
             ssd_hist: VecDeque::new(),
+            cpu_fan_hist: VecDeque::new(),
+            gpu_fan_hist: VecDeque::new(),
             curve_points,
             preset_idx: 0,
             selected_curve_row: 0,
@@ -130,6 +134,14 @@ impl FanTui {
         }
         if let Some(ref ssd) = self.snapshot.ssd {
             push_bounded(&mut self.ssd_hist, ssd.temp_c, cap);
+        }
+        if let Some(pwm) = self.snapshot.cpu_pwm {
+            let duty_pct = (pwm as f64 / 255.0) * 100.0;
+            push_bounded(&mut self.cpu_fan_hist, 25.0 + duty_pct * 0.75, cap);
+        }
+        if let Some(pwm) = self.snapshot.gpu_pwm {
+            let duty_pct = (pwm as f64 / 255.0) * 100.0;
+            push_bounded(&mut self.gpu_fan_hist, 25.0 + duty_pct * 0.75, cap);
         }
     }
 
@@ -574,6 +586,8 @@ impl FanTui {
         let gpu_data = to_xy(&self.gpu_hist);
         let pch_data = to_xy(&self.pch_hist);
         let ssd_data = to_xy(&self.ssd_hist);
+        let cpu_fan_data = to_xy(&self.cpu_fan_hist);
+        let gpu_fan_data = to_xy(&self.gpu_fan_hist);
         let warn_x = self.cfg.monitor.history_points.max(10) as f64;
         let pch_warn_line = [
             (0.0, self.cfg.thresholds.pch_warn_c),
@@ -588,6 +602,28 @@ impl FanTui {
                 .style(Style::default().fg(theme.dim))
                 .data(&pch_warn_line),
         ];
+        if !cpu_fan_data.is_empty() {
+            datasets.push(
+                Dataset::default()
+                    .name("cpu fan")
+                    .marker(symbols::Marker::Braille)
+                    .graph_type(GraphType::Area)
+                    .fill_to_y(25.0)
+                    .style(Style::default().fg(theme.accent))
+                    .data(&cpu_fan_data),
+            );
+        }
+        if !gpu_fan_data.is_empty() {
+            datasets.push(
+                Dataset::default()
+                    .name("gpu fan")
+                    .marker(symbols::Marker::Braille)
+                    .graph_type(GraphType::Area)
+                    .fill_to_y(25.0)
+                    .style(Style::default().fg(theme.info))
+                    .data(&gpu_fan_data),
+            );
+        }
         if !cpu_data.is_empty() {
             datasets.push(
                 Dataset::default()
