@@ -26,10 +26,9 @@ _: {
               {
                 assertion =
                   !inheritLuksKey
-                  || (isAutologin && config.boot.initrd.systemd.enable);
+                  || (isAutologin);
                 message = ''
-                  dendrix.keyring.inheritLuksKey requires display-manager autologin
-                  and boot.initrd.systemd.enable.
+                  dendrix.keyring.inheritLuksKey requires display-manager autologin.
                 '';
               }
             ];
