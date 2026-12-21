@@ -104,7 +104,7 @@ fn main() -> Result<()> {
             {
                 let mut parts = reader.split_whitespace();
                 if let Some(bin) = parts.next() {
-                    let status = Command::new(bin)
+                    let status = Command::new(&bin)
                         .args(parts)
                         .arg(&guide_path)
                         .current_dir(&repo_root)
@@ -119,13 +119,17 @@ fn main() -> Result<()> {
         }
         Commands::Edit => {
             let editor = cfg.resolve_editor();
-            let mut parts = editor.split_whitespace();
-            let bin = parts.next().unwrap_or("vi");
-            let status = Command::new(bin)
+            let mut parts = shell_words::split(&editor)
+                .map_err(|e| anyhow::anyhow!("invalid editor command: {e}"))?
+                .into_iter();
+
+            let bin = parts.next().unwrap_or_else(|| "vi".to_string());
+            let status = Command::new(&bin)
                 .args(parts)
                 .arg(&repo_root)
                 .current_dir(&repo_root)
                 .status()?;
+
             if !status.success() {
                 anyhow::bail!("{bin} exited with {status}");
             }
