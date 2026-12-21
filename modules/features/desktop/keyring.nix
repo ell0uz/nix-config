@@ -17,8 +17,7 @@
           "sddm"
         else
           "login";
-      includedAuthService =
-        if targetPamService == "sddm-autologin" then "sddm" else targetPamService;
+      includedAuthService = if targetPamService == "sddm-autologin" then "sddm" else targetPamService;
     in
     lib.mkIf (!config.dendrix.isWSL) {
       environment.systemPackages = with pkgs.kdePackages; [
