@@ -3,9 +3,11 @@ mod mux;
 mod theme;
 mod tui;
 
-use std::path::PathBuf;
+use std::os::unix::process::CommandExt;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
 use crate::config::AppConfig;
@@ -54,11 +56,39 @@ enum Commands {
     },
 }
 
+fn ensure_root_with_config(resolved_cfg: &Path) -> Result<()> {
+    let is_root = std::fs::read_to_string("/proc/self/status")
+        .map(|s| {
+            s.lines()
+                .any(|l| l.starts_with("Uid:") && l.split_whitespace().nth(1) == Some("0"))
+        })
+        .unwrap_or(false);
+
+    if !is_root {
+        let exe = std::env::current_exe().context("failed to resolve executable path")?;
+        let mut args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+
+        if !args.iter().any(|a| a == "--config") {
+            args.push("--config".into());
+            args.push(resolved_cfg.as_os_str().to_os_string());
+        }
+
+        let err = Command::new("pkexec").arg(exe).args(args).exec();
+        anyhow::bail!("failed to escalate privileges via pkexec: {err}");
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
     let (cfg, cfg_path) = AppConfig::load(cli.config.as_deref());
+    let command = cli.command.unwrap_or(Commands::Tui);
 
-    match cli.command.unwrap_or(Commands::Tui) {
+    if !matches!(command, Commands::ConfigInit { .. }) {
+        ensure_root_with_config(&cfg_path)?;
+    }
+
+    match command {
         Commands::Tui => {
             let mut app = MuxTui::new(cfg, cfg_path);
             ratatui::run(|terminal| app.run(terminal))?;
