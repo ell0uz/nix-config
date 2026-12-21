@@ -1,5 +1,4 @@
-_:
-{
+_: {
   flake.modules.nixos.keyring =
     {
       config,
@@ -11,7 +10,7 @@ _:
       isWsl = config.dendrix.isWSL or false;
       isAutologin = config.services.displayManager.autoLogin.enable or false;
       hasSddm = config.services.displayManager.sddm.enable or false;
-      inheritLuksKey = config.dendrix.keyring.inheritLuksKey;
+      inheritLuksKey = config.dendrix.keyring.inheritLuksKey or false;
       useLuksKeyInheritance = isAutologin && inheritLuksKey;
       isSddmAutologin = hasSddm && isAutologin;
 
@@ -23,63 +22,61 @@ _:
       options.dendrix.keyring.inheritLuksKey = lib.mkEnableOption "passing an available systemd-initrd LUKS key to PAM";
 
       config = lib.mkIf (!isWsl) (
-        {
-          assertions = [
-            {
-              assertion = !inheritLuksKey || (isAutologin && config.boot.initrd.systemd.enable);
-              message = ''
-                dendrix.keyring.inheritLuksKey requires display-manager autologin
-                and boot.initrd.systemd.enable. It must also match your actual
-                LUKS key-unlock setup.
-              '';
-            }
-          ];
+        lib.mkMerge [
+          {
+            assertions = [
+              {
+                assertion = !inheritLuksKey || (isAutologin && config.boot.initrd.systemd.enable);
+                message = ''
+                  dendrix.keyring.inheritLuksKey requires display-manager autologin
+                  and boot.initrd.systemd.enable.
+                '';
+              }
+            ];
 
-          environment.systemPackages = with pkgs.kdePackages; [
-            kwallet
-            kwallet-pam
-            kwalletmanager
-          ];
+            environment.systemPackages = with pkgs.kdePackages; [
+              kwallet
+              kwallet-pam
+              kwalletmanager
+            ];
 
-          services.dbus.packages = with pkgs.kdePackages; [
-            kwallet
-          ];
+            services.dbus.packages = with pkgs.kdePackages; [
+              kwallet
+            ];
 
-          security.pam.services.login.kwallet = {
-            enable = true;
-            package = pkgs.kdePackages.kwallet-pam;
-            forceRun = isAutologin && !hasSddm;
-          };
-        }
+            security.pam.services.login.kwallet = {
+              enable = true;
+              package = pkgs.kdePackages.kwallet-pam;
+              forceRun = isAutologin && !hasSddm;
+            };
+          }
 
-        // lib.optionalAttrs (isAutologin && !hasSddm && useLuksKeyInheritance) {
-          security.pam.services.login.text = lib.mkBefore loadKeyPamLine;
-        }
+          (lib.mkIf (isAutologin && !hasSddm && useLuksKeyInheritance) {
+            security.pam.services.login.text = lib.mkBefore loadKeyPamLine;
+          })
 
-        // lib.optionalAttrs isSddmAutologin {
-          security.pam.services.sddm-autologin.text = lib.mkForce ''
-            auth     requisite pam_nologin.so
-            ${lib.optionalString useLuksKeyInheritance loadKeyPamLine}
-            auth     optional  ${pkgs.kdePackages.kwallet-pam}/lib/security/pam_kwallet5.so
-            auth     required  pam_permit.so
-            account  include   sddm
-            password include   sddm
-            session  include   sddm
-          '';
-        }
+          (lib.mkIf isSddmAutologin {
+            security.pam.services.sddm-autologin.text = lib.mkForce ''
+              auth      requisite ${config.systemd.package}/lib/security/pam_nologin.so
+              ${lib.optionalString useLuksKeyInheritance loadKeyPamLine}
+              auth      optional  ${pkgs.kdePackages.kwallet-pam}/lib/security/pam_kwallet5.so
+              auth      required  pam_permit.so
+              account   include   sddm
+              password  include   sddm
+              session   include   sddm
+            '';
+          })
 
-        // lib.optionalAttrs useLuksKeyInheritance {
-          systemd.services.display-manager.serviceConfig.KeyringMode = "inherit";
-        }
+          (lib.mkIf useLuksKeyInheritance {
+            systemd.services.display-manager.serviceConfig.KeyringMode = "inherit";
+          })
+        ]
       );
     };
 
   flake.modules.homeManager.keyring =
     { osConfig, lib, ... }:
-    let
-      isDesktop = !(osConfig.dendrix.isWSL or false);
-    in
-    lib.mkIf isDesktop {
+    lib.mkIf osConfig.dendrix.hasImpermanence {
       home.persistence."/persist" = {
         directories = [
           {
