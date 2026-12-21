@@ -13,7 +13,7 @@ description = "Evaluate without building or activating"
 id = "build-host"
 group = "hosts"
 label = "Build host closure"
-cmd = "nix build {flake}#nixosConfigurations.{host}.config.system.build.toplevel --no-link --print-build-logs"
+cmd = "if command -v nh >/dev/null 2>&1; then nh os build --hostname {host} {flake}; else nix build {flake}#nixosConfigurations.{host}.config.system.build.toplevel --no-link --print-build-logs; fi"
 mutating = false
 description = "Build system closure without switching"
 
@@ -21,7 +21,7 @@ description = "Build system closure without switching"
 id = "switch-host"
 group = "hosts"
 label = "Switch active host"
-cmd = "sudo nixos-rebuild switch --flake {flake}#{host}"
+cmd = "if command -v nh >/dev/null 2>&1; then nh os switch --hostname {host} {flake}; else nixos-rebuild switch --sudo --flake {flake}#{host}; fi"
 mutating = true
 description = "Activate configuration on the target host"
 
