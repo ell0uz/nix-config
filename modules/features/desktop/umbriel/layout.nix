@@ -7,7 +7,6 @@
         mode = "dwindle"; # "scrolling", "dwindle", "master", or "stacking".
         dwindle = {
           preserve_split = true;
-          new_toward_cursor = true;
         };
         extent_presets = [
           0.333

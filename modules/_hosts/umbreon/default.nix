@@ -46,7 +46,7 @@
     input.device = [
       {
         name = "Touchpad";
-        sensitivity = 0.5;
+        sensitivity = 0.8;
       }
     ];
     output = {
