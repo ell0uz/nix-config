@@ -42,18 +42,27 @@
     nvidiaBusId = "PCI:1@0:0:0";
   };
 
-  wrappers.umbriel.settings.output = {
-    eDP-1 = {
-      mode = "1920x1080@240";
-      position = [
-        0
-        0
-      ];
-      scale = 1;
-      bit_depth = 8;
-      hdr = "off";
-      color_profile = "${./D6500.icm}";
-      sdr_gamut = "native";
+  wrappers.umbriel.settings = {
+    input.device = [
+      {
+        name = "Touchpad";
+        sensitivity = 0.5;
+      }
+    ];
+    output = {
+      eDP-1 = {
+        workspace_axis = "vertical";
+        mode = "1920x1080@240";
+        position = [
+          0
+          0
+        ];
+        scale = 1;
+        bit_depth = 8;
+        hdr = "off";
+        color_profile = "${./D6500.icm}";
+        sdr_gamut = "native";
+      };
     };
   };
 
