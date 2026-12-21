@@ -320,6 +320,10 @@
 
         # PREF: disable service workers in Private Browsing windows
         "dom.serviceWorkers.privateBrowsing.enabled" = false;
+
+        # PREF: restrict dynamic storage access
+        "privacy.restrict3rdpartystorage.heuristic.navigation" = false;
+        "privacy.restrict3rdpartystorage.heuristic.opened_window_after_interaction" = false;
       };
     in
     lib.mkIf (!osConfig.dendrix.isWSL) {
