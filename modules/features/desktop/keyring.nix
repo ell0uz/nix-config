@@ -1,23 +1,64 @@
 {
   flake.modules.nixos.keyring =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      isAutologin = config.services.displayManager.autoLogin.enable or false;
+      hasSddm = config.services.displayManager.sddm.enable or false;
+      hasSystemdInitrd = config.boot.initrd.systemd.enable or true;
+      useLuksKeyInherit = isAutologin && hasSystemdInitrd;
+      targetPamService =
+        if hasSddm && isAutologin then
+          "sddm-autologin"
+        else if hasSddm then
+          "sddm"
+        else
+          "login";
+    in
     lib.mkIf (!config.dendrix.isWSL) {
-      services.oo7.enable = true;
-      programs.seahorse.enable = true;
+      environment.systemPackages = with pkgs.kdePackages; [
+        kwallet
+        kwallet-pam
+        kwalletmanager
+      ];
+
+      systemd.services.display-manager.serviceConfig.KeyringMode = lib.mkIf (
+        hasSddm && useLuksKeyInherit
+      ) "inherit";
+
+      security.pam.services.${targetPamService} = {
+        kwallet = {
+          enable = true;
+          forceRun = isAutologin;
+          package = pkgs.kdePackages.kwallet-pam;
+        };
+        text = lib.mkIf useLuksKeyInherit (
+          lib.mkBefore ''
+            auth optional ${config.systemd.package}/lib/security/pam_systemd_loadkey.so
+            auth include sddm
+          ''
+        );
+      };
     };
 
   flake.modules.homeManager.keyring =
     { osConfig, lib, ... }:
-    lib.mkIf (!osConfig.dendrix.isWSL) {
+    let
+      isDesktop = !(osConfig.dendrix.isWSL or false);
+    in
+    lib.mkIf isDesktop {
       home.persistence."/persist" = {
         directories = [
           {
-            directory = ".local/share/keyrings";
+            directory = ".local/share/kwalletd";
             mode = "0700";
           }
-          # Stores encrypted oo7.keyring-encryption-password for autologin unlock.
           {
-            directory = ".config/credstore.encrypted";
+            directory = ".config/kwalletrc";
             mode = "0700";
           }
         ];
