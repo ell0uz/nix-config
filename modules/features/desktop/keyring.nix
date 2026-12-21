@@ -42,8 +42,6 @@ _: {
           })
 
           (lib.mkIf isSddmAutologin {
-            # This custom stack replaces the generated PAM text, so include
-            # oo7's auth, password-change, and session rules explicitly.
             security.pam.services.sddm-autologin.text = lib.mkForce ''
               auth      requisite ${pkgs.linux-pam}/lib/security/pam_nologin.so
               auth      required  ${pkgs.linux-pam}/lib/security/pam_succeed_if.so uid >= ${toString config.services.displayManager.sddm.autoLogin.minimumUid} quiet
