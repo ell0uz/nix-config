@@ -10,7 +10,6 @@
     in
     {
       settings = {
-        # These keybinds are mostly suited for dwindle mode
         keybinds = {
           # Applications, session, and quick menus
           "Mod+Return" = {
@@ -236,6 +235,34 @@
             repeat = false;
           };
           "Mod+Tab" = "scratchpad-focus-next";
+          # Expel/toggle window in/out of adjacent columns
+          "Mod+Shift+Comma" = "window-consume-or-expel-left";
+          "Mod+Shift+Period" = "window-consume-or-expel-right";
+
+          # Jump column to start/end of strip & mouse-drag panning
+          "Mod+Home" = "column-move-to-first";
+          "Mod+End" = "column-move-to-last";
+          "Mod+MouseLeft" = "layout-scroll-drag";
+
+          # Vertical / secondary extent in multi-window columns
+          # Vertical / secondary extent in multi-window columns (fraction required)
+          "Mod+Shift+Equal" = "window-modify-secondary-extent +0.02";
+          "Mod+Shift+Minus" = "window-modify-secondary-extent -0.02";
+          "Mod+Alt+R" = "window-cycle-secondary-extent";
+
+          # Tab reordering & bar toggle
+          "Mod+Ctrl+Left" = "column-move-tab-previous";
+          "Mod+Ctrl+Right" = "column-move-tab-next";
+          "Mod+Alt+W" = {
+            action = "column-toggle-tab-bar";
+            repeat = false;
+          };
+
+          # Move entire column across outputs or workspaces
+          "Mod+Ctrl+Shift+Left" = "column-move-to-output-left";
+          "Mod+Ctrl+Shift+Right" = "column-move-to-output-right";
+          "Mod+Ctrl+Up" = "column-move-to-workspace-previous";
+          "Mod+Ctrl+Down" = "column-move-to-workspace-next";
         };
       };
     };
