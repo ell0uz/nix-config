@@ -16,7 +16,6 @@
               shell = lib.getExe pkgs.fish;
               term = "xterm-256color";
               title = "foot";
-              font = "JetBrainsMono Nerd Font:size=11";
               letter-spacing = 0;
               dpi-aware = "no";
               pad = "25x25";

@@ -1,6 +1,5 @@
 {
   "$declared": {
-    "apple-emoji-ttf": "github:samuelngs/apple-emoji-ttf",
     "ayugram-desktop": "github:ndfined-crp/ayugram-desktop",
     "cliamp": "github:bjarneo/cliamp",
     "determinate": "https://flakehub.com/f/DeterminateSystems/determinate/*",
@@ -25,15 +24,6 @@
     "treefmt-nix": "github:numtide/treefmt-nix",
     "umbriel": "github:noctalia-dev/umbriel/cachix"
   },
-  "apple-emoji-ttf": {
-    "type": "github",
-    "owner": "samuelngs",
-    "repo": "apple-emoji-ttf",
-    "rev": "484daf4e13942437e083d881cae39fbc92d837e1",
-    "narHash": "sha256-5iKMG6cX51ULPeKf/47jhhkyNh+rNk3KuuOg3CfK7xA=",
-    "lastModified": 1784586794,
-    "public": true
-  },
   "ayugram-desktop": {
     "type": "github",
     "owner": "ndfined-crp",
@@ -47,9 +37,9 @@
     "type": "github",
     "owner": "bjarneo",
     "repo": "cliamp",
-    "rev": "a10f10f5f08225dd9b38bc88b64eb6b4b26215da",
-    "narHash": "sha256-4EBjF1iJYoy332CybQof9zCtyV8ogjW37RzGZe01pjI=",
-    "lastModified": 1797794611,
+    "rev": "73150dd65a1afed85eaa6b9e0bcbd941423b9d32",
+    "narHash": "sha256-EWKJtxgXvfWJ3VWtXh7Uy0zE5sDxS71qtAzaPMIEcxU=",
+    "lastModified": 1797978790,
     "public": true
   },
   "determinate": {
@@ -71,9 +61,9 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "disko",
-    "rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
-    "narHash": "sha256-VIwO+hqaTPucB9gInsZNw3VCpLr+irPc+nq6IVZhpAc=",
-    "lastModified": 1797487853,
+    "rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
+    "narHash": "sha256-XwF3dhY89Ztg4EbR8qpMmMKSh+DkQxdv7xvbB/QtM/w=",
+    "lastModified": 1797949780,
     "public": true
   },
   "flake-compat": {
@@ -102,18 +92,18 @@
     "type": "github",
     "owner": "thisisgm",
     "repo": "flea",
-    "rev": "791494eb2754316c0e962b2db043d5314ffc87b6",
-    "narHash": "sha256-XTq+TpozO/ad9NCxRRda6W87P7wDtxrS5yR2XihYutQ=",
-    "lastModified": 1797753660,
+    "rev": "8272b343c7580c05f8ec53037407c9c79012add6",
+    "narHash": "sha256-77M3rdhRvxvwmeNB8io5aQaXA/WVPa7tmC0stQ5VDIE=",
+    "lastModified": 1797974853,
     "public": true
   },
   "home-manager": {
     "type": "github",
     "owner": "nix-community",
     "repo": "home-manager",
-    "rev": "3c830b3ed879d0919da958ec9f3e30ab54e736bc",
-    "narHash": "sha256-vsrt3LMW0FZYh1oYJD2IWq3IHsS3ec9Js1DhaBrWd3U=",
-    "lastModified": 1797701612,
+    "rev": "2bceff1495c3d01fd16f646361c7916b4c1a577c",
+    "narHash": "sha256-k43TF/UcOVGea9bDjoanhevvhwjc2xe+JACCdN8cMys=",
+    "lastModified": 1797947730,
     "public": true
   },
   "impermanence": {
@@ -146,27 +136,27 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "nix-index-database",
-    "rev": "994c41041a6b4f1e58d01fe07f69a881553678e7",
-    "narHash": "sha256-hhm/mu8BU4J3NYffSz8I7B/NChaKE8M5kbU0f/xFMGY=",
-    "lastModified": 1797180189,
+    "rev": "4894db370ace3c3b695b176365a012301beff053",
+    "narHash": "sha256-Bv8nKtl0ILD7Eat593E3jH4DOqHkiimDMb+G9YbQN5A=",
+    "lastModified": 1797756384,
     "public": true
   },
   "nixcord": {
     "type": "github",
     "owner": "4evy",
     "repo": "nixcord",
-    "rev": "c75d57928020302d0be9342bd3e057ca61b36495",
-    "narHash": "sha256-2kJwN37cjNqnVd2hOFHGSABXS2P5/iAXqWDHgY3l0N8=",
-    "lastModified": 1797746243,
+    "rev": "f2e8f17b944720b4637243f47aa2aaf46a2041c8",
+    "narHash": "sha256-4kri65ZgsX8Wp5iRnjYHznVjTUBKVBF+gogCP73jnDs=",
+    "lastModified": 1797920637,
     "public": true
   },
   "nixos-wsl": {
     "type": "github",
     "owner": "nix-community",
     "repo": "nixos-wsl",
-    "rev": "25bb10e2517a35bcb1415aa962fd0fe36e584ca5",
-    "narHash": "sha256-COL4jEWgB6NIbF2QJkcL0/aKqn+97DN2mds1YWVi2uE=",
-    "lastModified": 1797738913,
+    "rev": "b0fdca8b1dd85a060ac50b562b50bfc14257b12a",
+    "narHash": "sha256-Q2lhufIeUwQ0gkmn0dGq5lFa8M0N1G5fwSHHD6ZSsww=",
+    "lastModified": 1797872073,
     "public": true
   },
   "nixpkgs": {
@@ -182,36 +172,36 @@
     "type": "github",
     "owner": "noctalia-dev",
     "repo": "noctalia",
-    "rev": "1e839fb8884973ca91afc80d9cb0f27478c8b87a",
-    "narHash": "sha256-3rsxf9RMT83xoTpGUaNhBeRTQ+pQWPjit889UEHBVxU=",
-    "lastModified": 1797738571,
+    "rev": "454e206ebf0303e69e9ad491cd95cf00dbd01055",
+    "narHash": "sha256-tZXP8XZSMiMuZqwcfOG624w2TnzwPvjw+XQy3TlAx2c=",
+    "lastModified": 1797880384,
     "public": true
   },
   "nur": {
     "type": "github",
     "owner": "nix-community",
     "repo": "nur",
-    "rev": "c699c614db0f9a11cedd3bf293da264d7935934c",
-    "narHash": "sha256-Wp7y+SKP1siIYiMCbo82ceExn6mpGiIA4iMCmdkcJ2s=",
-    "lastModified": 1797753806,
+    "rev": "c01c1e3cb808cb0f973531fbcf75d934b3e1045f",
+    "narHash": "sha256-rfaYAZkUBnckO45ivWD6i5MENz8mWUPZdHEkVrR7Jgo=",
+    "lastModified": 1797978449,
     "public": true
   },
   "rust-overlay": {
     "type": "github",
     "owner": "oxalica",
     "repo": "rust-overlay",
-    "rev": "61811966f23788444354669db4eaaa843e5a45fb",
-    "narHash": "sha256-7OztTGEjvu6ZBxzPvShvTuGO+hN85R8HHRMrDNWEkFQ=",
-    "lastModified": 1797752985,
+    "rev": "89ad41d86bb5421d52198948dcbaf30279c071cc",
+    "narHash": "sha256-pXkQXqGyuZ4H110nYi+pavdaaCNVsfbCxShLK3Ay378=",
+    "lastModified": 1797928851,
     "public": true
   },
   "sops-nix": {
     "type": "github",
     "owner": "Mic92",
     "repo": "sops-nix",
-    "rev": "c60841d57ffe90c58b845298e873b63cca15afdd",
-    "narHash": "sha256-FvrkC+tXHYwaAMUzBfKDwbQIvxBHfwhRmUEOt8Tr8gc=",
-    "lastModified": 1796436265,
+    "rev": "031cadb3ecf121a36c6808fd920bc7475e4215e7",
+    "narHash": "sha256-aE8NIdGrZ/b9c6htSyYU7kl9tEXyLayCduCYMewX1Yw=",
+    "lastModified": 1796704025,
     "public": true
   },
   "stylix": {
@@ -236,9 +226,9 @@
     "type": "github",
     "owner": "noctalia-dev",
     "repo": "umbriel",
-    "rev": "c584df834650fae7c197d4a4916f3636fa5bba92",
-    "narHash": "sha256-ZGLAUlMClwQweh9oUU7DN+kex3Dr4QYVTzo8QsryFMk=",
-    "lastModified": 1797738899,
+    "rev": "1148b7ee48ff806570d83aadc963d162226b7f35",
+    "narHash": "sha256-kDSNJvUyebbSe+T9byd7hcrrAkcCTtgYlpAu2cG4ir8=",
+    "lastModified": 1797975914,
     "public": true
   }
 }

@@ -1,10 +1,12 @@
-{ inputs, ... }: {
+_: {
   flake.modules.nixos.stylix =
     { lib, pkgs, ... }:
     let
       schemesDir = "${pkgs.base16-schemes}/share/themes";
+      apple-emoji-linux = pkgs.callPackage ./_apple-emoji-linux.nix { };
     in
     {
+      # TODO: Disable autoEnable on stylix to prevent bugs
       stylix = {
         enable = true;
         polarity = lib.mkDefault "dark";
@@ -13,8 +15,8 @@
         targets.plymouth.enable = false;
         fonts = {
           serif = {
-            package = pkgs.newsreader;
-            name = "Newsreader";
+            package = pkgs.ibm-plex;
+            name = "IBM Plex Sans";
           };
 
           sansSerif = {
@@ -28,7 +30,7 @@
           };
 
           emoji = {
-            package = inputs.apple-emoji-ttf.packages.${pkgs.stdenv.hostPlatform.system}.default;
+            package = apple-emoji-linux;
             name = "Apple Color Emoji";
           };
         };
