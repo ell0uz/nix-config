@@ -118,5 +118,11 @@ url = "github:nix-community/nix-wrapper-modules"
 [inputs.wrappers.follows]
 nixpkgs = "nixpkgs"
 
+[inputs.stylix]
+url = "github:nix-community/stylix"
+
+[inputs.stylix.follows]
+nixpkgs = "nixpkgs"
+
 [tack]
 recomposable = true

@@ -8,6 +8,7 @@ let
     rust-overlay
     sops-nix
     nix-index-database
+    stylix
     ;
 
   # All modules for NixOS (auto-imported via import-tree)
@@ -28,6 +29,7 @@ let
     nur.modules.nixos.default
     sops-nix.nixosModules.sops
     nix-index-database.nixosModules.default
+    stylix.nixosModules.stylix
   ];
 
   # Common Home Manager settings
