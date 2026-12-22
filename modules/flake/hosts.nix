@@ -1,12 +1,12 @@
 { config, inputs, ... }:
 let
-  mkHost = import ./_lib/mkhost.nix { inherit config inputs; };
+  mkHost = import ../_lib/mkhost.nix { inherit config inputs; };
 in
 {
   # Host configurations - explicitly defined using mkHost
   flake.nixosConfigurations = {
     winpooter = mkHost {
-      hostModule = ./_hosts/winpooter;
+      hostModule = ../_hosts/winpooter;
       dendrixConfig = {
         hostname = "winpooter";
         inherit (config.identity) userName;
@@ -20,7 +20,7 @@ in
       ];
     };
     umbreon = mkHost {
-      hostModule = ./_hosts/umbreon;
+      hostModule = ../_hosts/umbreon;
       dendrixConfig = {
         hostname = "umbreon";
         inherit (config.identity) userName;
@@ -37,7 +37,7 @@ in
       ];
     };
     # qwq = mkHost {
-    #   hostModule = ./_hosts/qwq;
+    #   hostModule = ../_hosts/qwq;
     #   dendrixConfig = {
     #     hostname = "qwq";
     #     userName = "qwq";

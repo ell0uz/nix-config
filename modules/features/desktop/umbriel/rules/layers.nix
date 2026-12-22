@@ -1,6 +1,6 @@
 {
-  flake.wrappers.umbriel = {
-    settings.layer_rule = [
+  flake.modules.homeManager.umbriel = {
+    programs.umbriel.settings.layer_rule = [
       {
         match = {
           namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^\"]*)$";

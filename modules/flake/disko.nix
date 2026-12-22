@@ -1,7 +1,7 @@
 { inputs, lib, ... }:
 let
-  mkLuksBtrfsDisko = import ./_lib/mkluksbtrfsdisko.nix { inherit lib; };
-  mkDiskoOutputs = import ./_lib/mkdiskooutputs.nix {
+  mkLuksBtrfsDisko = import ../_lib/mkluksbtrfsdisko.nix { inherit lib; };
+  mkDiskoOutputs = import ../_lib/mkdiskooutputs.nix {
     inherit inputs lib;
     defaultBuilder = mkLuksBtrfsDisko;
   };

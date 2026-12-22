@@ -1,7 +1,7 @@
 [inputs.apple-emoji-ttf]
 url = "github:samuelngs/apple-emoji-ttf"
 
-[inputs.apple-emoji-ttf.inputs]
+[inputs.apple-emoji-ttf.follows]
 nixpkgs = "nixpkgs"
 flake-parts = "flake-parts"
 
@@ -124,12 +124,6 @@ nixpkgs = "nixpkgs"
 
 [inputs.umbriel]
 url = "github:noctalia-dev/umbriel/cachix"
-
-[inputs.wrappers]
-url = "github:nix-community/nix-wrapper-modules"
-
-[inputs.wrappers.follows]
-nixpkgs = "nixpkgs"
 
 [tack]
 recomposable = true

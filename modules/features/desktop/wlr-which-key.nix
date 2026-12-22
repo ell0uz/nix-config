@@ -1,95 +1,22 @@
-{ self, ... }:
 {
-  flake.wrappers.wlr-which-key =
+  flake.modules.homeManager.wlr-which-key =
     {
-      config,
+      osConfig,
       lib,
       pkgs,
-      wlib,
       ...
     }:
     let
-      inherit (pkgs.stdenv.hostPlatform) system;
-      yamlFormat = pkgs.formats.yaml { };
-      kittyExe = lib.getExe' self.packages.${system}.kitty "kitty";
-      noctaliaExe = lib.getExe' self.packages.${system}.noctalia "noctalia";
-
-      mainConfig = yamlFormat.generate "wlr-which-key-config.yaml" config.settings;
-
-      xdgConfigDir = pkgs.linkFarm "wlr-which-key-menus" (
-        lib.mapAttrsToList (menuName: menuSettings: {
-          name = "wlr-which-key/${menuName}.yaml";
-          path = yamlFormat.generate "wlr-which-key-${menuName}.yaml" menuSettings;
-        }) config.extraMenus
-      );
+      kittyExe = lib.getExe pkgs.kitty;
+      btopExe = lib.getExe pkgs.btop;
     in
-    {
-      imports = [ wlib.modules.default ];
-
-      options = {
-        settings = lib.mkOption {
-          inherit (yamlFormat) type;
-          default = { };
-          description = "Main configuration written to wlr-which-key/config.yaml.";
-        };
-
-        extraMenus = lib.mkOption {
-          type = lib.types.attrsOf yamlFormat.type;
-          default = { };
-          description = "Additional named menu configs written to wlr-which-key/<name>.yaml.";
-        };
-      };
-
-      config = {
-        package = lib.mkDefault (
-          pkgs.writeShellApplication {
-            name = "wlr-which-key";
-            text = ''
-              has_config=0
-              skip_next=0
-
-              for arg in "$@"; do
-                if [ "$skip_next" -eq 1 ]; then
-                  skip_next=0
-                  continue
-                fi
-                case "$arg" in
-                  --initial-keys)
-                    skip_next=1
-                    ;;
-                  -h|--help|-V|--version)
-                    exec ${lib.getExe pkgs.wlr-which-key} "$@"
-                    ;;
-                  -*)
-                    ;;
-                  *)
-                    has_config=1
-                    break
-                    ;;
-                esac
-              done
-
-              if [ "$has_config" -eq 1 ]; then
-                if [ "$#" -ge 1 ] && [ -f "${xdgConfigDir}/wlr-which-key/$1.yaml" ]; then
-                  menu="$1"
-                  shift
-                  exec ${lib.getExe pkgs.wlr-which-key} "${xdgConfigDir}/wlr-which-key/$menu.yaml" "$@"
-                elif [ "$#" -ge 1 ] && [ -f "${xdgConfigDir}/wlr-which-key/$1" ]; then
-                  menu="$1"
-                  shift
-                  exec ${lib.getExe pkgs.wlr-which-key} "${xdgConfigDir}/wlr-which-key/$menu" "$@"
-                fi
-                exec ${lib.getExe pkgs.wlr-which-key} "$@"
-              fi
-
-              exec ${lib.getExe pkgs.wlr-which-key} "${mainConfig}" "$@"
-            '';
-          }
-        );
+    lib.mkIf (!osConfig.dendrix.isWSL) {
+      programs.wlr-which-key = {
+        enable = true;
 
         settings = {
           font = lib.mkDefault "JetBrainsMono Nerd Font 12";
-          # Somehow integrate stylix
+          # TODO: Integrate Stylix colors
           background = lib.mkDefault "#181825e6";
           color = lib.mkDefault "#cdd6f4";
           border = lib.mkDefault "#89b4fa";
@@ -117,17 +44,17 @@
                 {
                   key = "l";
                   desc = "Lock";
-                  cmd = "${noctaliaExe} msg session lock";
+                  cmd = "noctalia msg session lock";
                 }
                 {
                   key = "s";
                   desc = "Suspend";
-                  cmd = "${noctaliaExe} msg session lock-and-suspend";
+                  cmd = "noctalia msg session lock-and-suspend";
                 }
                 {
                   key = "m";
                   desc = "Session Menu";
-                  cmd = "${noctaliaExe} msg panel-toggle session";
+                  cmd = "noctalia msg panel-toggle session";
                 }
                 {
                   key = "r";
@@ -148,12 +75,12 @@
                 {
                   key = "r";
                   desc = "Region";
-                  cmd = "${noctaliaExe} msg screenshot-region";
+                  cmd = "noctalia msg screenshot-region";
                 }
                 {
                   key = "f";
                   desc = "Fullscreen";
-                  cmd = "${noctaliaExe} msg screenshot-fullscreen";
+                  cmd = "noctalia msg screenshot-fullscreen";
                 }
               ];
             }
@@ -164,22 +91,22 @@
                 {
                   key = "l";
                   desc = "Launcher";
-                  cmd = "${noctaliaExe} msg panel-toggle launcher";
+                  cmd = "noctalia msg panel-toggle launcher";
                 }
                 {
                   key = "c";
                   desc = "Control Center";
-                  cmd = "${noctaliaExe} msg panel-toggle control-center";
+                  cmd = "noctalia msg panel-toggle control-center";
                 }
                 {
                   key = "a";
                   desc = "Audio Controls";
-                  cmd = "${noctaliaExe} msg panel-toggle control-center audio";
+                  cmd = "noctalia msg panel-toggle control-center audio";
                 }
                 {
                   key = "x";
                   desc = "Clear Clipboard";
-                  cmd = "${noctaliaExe} msg clipboard-clear";
+                  cmd = "noctalia msg clipboard-clear";
                 }
               ];
             }
@@ -195,25 +122,12 @@
                 {
                   key = "m";
                   desc = "System Monitor (btop)";
-                  cmd = "${kittyExe} -e ${lib.getExe pkgs.btop}";
+                  cmd = "${kittyExe} -e ${btopExe}";
                 }
               ];
             }
           ];
         };
       };
-    };
-
-  flake.modules.homeManager.wlr-which-key =
-    {
-      osConfig,
-      lib,
-      pkgs,
-      ...
-    }:
-    lib.mkIf (!osConfig.dendrix.isWSL) {
-      home.packages = [
-        self.packages.${pkgs.stdenv.hostPlatform.system}.wlr-which-key
-      ];
     };
 }

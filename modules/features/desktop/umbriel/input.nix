@@ -1,6 +1,6 @@
 {
-  flake.wrappers.umbriel = {
-    settings = {
+  flake.modules.homeManager.umbriel = {
+    programs.umbriel.settings = {
       input = {
         middle_click_paste = false;
         focus.follows_mouse = "sloppy";

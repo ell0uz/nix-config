@@ -1,20 +1,11 @@
-{ lib, self, ... }:
 {
   # https://docs.noctalia.dev/umbriel
-  flake.wrappers.umbriel =
-    { pkgs, ... }:
-    let
-      noctaliaExe = lib.getExe' self.packages.${pkgs.stdenv.hostPlatform.system}.noctalia "noctalia";
-    in
+  flake.modules.homeManager.umbriel =
+    { lib, ... }:
     {
-      includeOptional = [
-        # TODO: Swap with stylix in the future
-        "~/.config/umbriel/noctalia.toml"
-      ];
-
       # https://docs.noctalia.dev/umbriel/general
-      settings.general = {
-        autostart = [ noctaliaExe ];
+      programs.umbriel.settings.general = {
+        autostart = [ "noctalia" ];
         show_cheatsheet = false;
         xwayland = true;
         xwayland_xsettings = true;

@@ -42,7 +42,7 @@
     nvidiaBusId = "PCI:1@0:0:0";
   };
 
-  wrappers.umbriel.settings = {
+  home-manager.users.${config.dendrix.userName}.programs.umbriel.settings = {
     input.device = [
       {
         name = "Touchpad";

@@ -1,12 +1,12 @@
 {
-  flake.wrappers.umbriel = {
+  flake.modules.homeManager.umbriel = {
     # Docs: https://docs.noctalia.dev/umbriel/animation
     #
     # Final hybrid setup: preserves your Hyprland-ported curves/timings (where
     # speed * 100 = duration_ms), uses a smoother glide on `windows_move` to
     # soften sibling-close reflow seams, drops the non-existent `overview_spread`
     # key, and calms `overview` to a slower 500ms settle.
-    settings.animation = {
+    programs.umbriel.settings.animation = {
       enabled = true;
 
       beziers = {

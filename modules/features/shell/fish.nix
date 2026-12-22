@@ -1,41 +1,35 @@
-{ config, ... }:
-let
-  flakeConfig = config;
-  clearSeq = "printf '\\033[2J\\033[3J\\033[1;1H'";
-in
 {
-  flake.wrappers.fish =
+  flake.modules.nixos.fish = {
+    # Registers fish in /etc/shells and generates system_fish-completions
+    programs.fish.enable = true;
+  };
+
+  flake.modules.homeManager.fish =
     {
-      wlib,
+      osConfig,
       lib,
       pkgs,
       ...
     }:
     let
-      starshipPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.starship;
-      starshipBin = lib.getExe' starshipPkg "starship";
-      ezaPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.eza;
-      ezaBin = lib.getExe' ezaPkg "eza";
+      clearSeq = "printf '\\033[2J\\033[3J\\033[1;1H'";
+      starshipBin = lib.getExe pkgs.starship;
+      ezaBin = lib.getExe pkgs.eza;
       krabbyBin = lib.getExe pkgs.krabby;
       nixYourShellBin = lib.getExe pkgs.nix-your-shell;
       zoxideBin = lib.getExe pkgs.zoxide;
     in
     {
-      imports = [ wlib.wrapperModules.fish ];
+      programs.fish = {
+        enable = true;
 
-      runtimePkgs = [ pkgs.zoxide ];
+        shellAliases = {
+          clear = clearSeq;
+        };
 
-      # Keep normal config/completion discovery active alongside --init-command
-      flags."--no-config" = false;
-
-      shellAliases = {
-        clear = clearSeq;
-      };
-
-      configFile.content =
-        # fish
-        ''
-          if status is-interactive
+        interactiveShellInit =
+          # fish
+          ''
             function fish_greeting
               if test "$TERM" != "linux"
                 ${krabbyBin} random --no-title --no-mega --no-gmax
@@ -80,39 +74,8 @@ in
                 command ssh $argv
               end
             end
-          end
-        '';
-    };
-
-  flake.modules.nixos.fish =
-    { pkgs, ... }:
-    {
-      imports = [
-        flakeConfig.flake.wrappers.fish.install
-      ];
-
-      # Registers fish in /etc/shells and generates system_fish-completions
-      programs.fish = {
-        enable = true;
-        package = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish;
+          '';
       };
-
-      wrappers.fish.enable = true;
-    };
-
-  flake.modules.homeManager.fish =
-    {
-      osConfig,
-      lib,
-      pkgs,
-      ...
-    }:
-    {
-      imports = [
-        flakeConfig.flake.wrappers.fish.install
-      ];
-
-      wrappers.fish.enable = true;
 
       home.packages = with pkgs; [
         nix-your-shell

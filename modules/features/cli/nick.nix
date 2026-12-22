@@ -1,16 +1,11 @@
-{ config, ... }:
-let
-  flakeConfig = config;
-in
+{ inputs, ... }:
 {
   flake.modules.homeManager.nick =
     { osConfig, ... }:
     {
-      imports = [
-        flakeConfig.flake.wrappers.nick.install
-      ];
+      imports = [ inputs.self.homeManagerModules.nick ];
 
-      wrappers.nick = {
+      programs.nick = {
         enable = true;
         settings.defaults = {
           host = osConfig.dendrix.hostname;

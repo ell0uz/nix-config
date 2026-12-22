@@ -1,8 +1,8 @@
 {
-  flake.wrappers.umbriel = {
+  flake.modules.homeManager.umbriel = {
     # Shared blur rule first, then per-terminal opacity (unfocused before is_focused),
     # then floating live-blur override.
-    settings.window_rule = [
+    programs.umbriel.settings.window_rule = [
       {
         match = {
           app_id = "^(kitty|foot)$";

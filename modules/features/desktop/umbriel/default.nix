@@ -1,51 +1,41 @@
-{ config, inputs, ... }:
-let
-  flakeConfig = config;
-in
+{ inputs, ... }:
 {
-  flake.wrappers.umbriel =
-    {
-      config,
-      lib,
-      pkgs,
-      wlib,
-      ...
-    }:
-    let
-      outputs = config.settings.output or { };
-      hasHiDPI = lib.any (out: (out.scale or 1) > 1) (lib.attrValues outputs);
-    in
-    {
-      imports = [ wlib.wrapperModules.umbriel ];
-      package = inputs.umbriel.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      passthru.providedSessions = lib.mkDefault (
-        config.package.passthru.providedSessions or [ "umbriel" ]
-      );
-      settings.general.xwayland_native_resolution = lib.mkDefault (!hasHiDPI);
-    };
-
   flake.modules.nixos.umbriel =
     { config, lib, ... }:
     {
       imports = [
         inputs.umbriel.nixosModules.default
-        flakeConfig.flake.wrappers.umbriel.install
       ];
 
       config = lib.mkIf (!config.dendrix.isWSL) {
-        wrappers.umbriel.enable = true;
+        programs.umbriel.enable = true;
+      };
+    };
 
+  flake.modules.homeManager.umbriel =
+    {
+      config,
+      osConfig,
+      lib,
+      ...
+    }:
+    let
+      outputs = config.programs.umbriel.settings.output or { };
+      hasHiDPI = lib.any (out: (out.scale or 1) > 1) (lib.attrValues outputs);
+    in
+    {
+      imports = [
+        inputs.umbriel.homeModules.default
+      ];
+
+      config = lib.mkIf (!osConfig.dendrix.isWSL) {
         programs.umbriel = {
           enable = true;
-          package = config.wrappers.umbriel.wrapper;
+          settings = {
+            include.optional.files = [ "~/.config/umbriel/noctalia.toml" ];
+            general.xwayland_native_resolution = lib.mkDefault (!hasHiDPI);
+          };
         };
       };
     };
-  flake.modules.homeManager.umbriel = {
-    home.file.".config/umbriel/config.toml".text = ''
-      [include.optional]
-      files = ["~/.config/umbriel/noctalia.toml"]
-    '';
-
-  };
 }

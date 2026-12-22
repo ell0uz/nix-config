@@ -1,21 +1,5 @@
-{ config, inputs, ... }:
-let
-  flakeConfig = config;
-in
+{ inputs, ... }:
 {
-  flake.wrappers.noctalia =
-    { pkgs, wlib, ... }:
-    {
-      imports = [ wlib.wrapperModules.noctalia ];
-
-      package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      settings = {
-        theme = {
-          mode = "dark";
-        };
-      };
-    };
-
   flake.modules.nixos.noctalia = { lib, ... }: {
     networking.networkmanager.enable = lib.mkDefault true;
     hardware.bluetooth.enable = lib.mkDefault true;
@@ -31,11 +15,18 @@ in
     }:
     {
       imports = [
-        flakeConfig.flake.wrappers.noctalia.install
+        inputs.noctalia.homeModules.default
       ];
 
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
-        wrappers.noctalia.enable = true;
+        programs.noctalia = {
+          enable = true;
+          settings = {
+            theme = {
+              mode = "dark";
+            };
+          };
+        };
 
         home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
           directories = [
