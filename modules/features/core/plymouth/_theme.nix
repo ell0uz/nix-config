@@ -1,0 +1,70 @@
+{
+  lib,
+  callPackage,
+  runCommandCC,
+  imagemagick,
+  rustc,
+  colors,
+}:
+let
+  ttfx = callPackage ./_ttfx-rs.nix { };
+  # The console palette is rendered by nick from the same colors as the desktop.
+  background = builtins.elemAt colors 0;
+  accent = builtins.elemAt colors 2;
+  foreground = builtins.elemAt colors 7;
+  surface = builtins.elemAt colors 8;
+  rgb =
+    color:
+    lib.concatMapStringsSep ", "
+      (offset: toString (lib.fromHexString (builtins.substring offset 2 color) / 255.0))
+      [
+        0
+        2
+        4
+      ];
+in
+runCommandCC "nick-plymouth-theme"
+  {
+    nativeBuildInputs = [
+      imagemagick
+      rustc
+      ttfx
+    ];
+  }
+  ''
+    dest="$out/share/plymouth/themes/nick"
+    assets="$out/assets"
+    mkdir -p "$dest" "$assets"
+
+    cat > "$dest/nick.plymouth" <<EOF
+    [Plymouth Theme]
+    Name=Nick
+    Description=Nickel disk unlock and startup animation
+    ModuleName=script
+
+    [script]
+    ImageDir=$assets
+    ScriptFile=$dest/nick.script
+    EOF
+
+    rustc --edition=2021 -O ${./render_beams.rs} -o render-beams
+    # The A, O, R and H are adapted from the Omarchy wordmark. See nickel.LICENSE.
+    ttfx --seed 3 --frame-rate 0 --parity-dump --ignore-terminal-dimensions \
+      --canvas-width 124 --canvas-height 16 --anchor-text c -i ${./nickel.txt} \
+      beams --beam-delay 2 --beam-gradient-stops '${foreground}' '${accent}' '${surface}' \
+      --final-gradient-stops '${accent}' --final-wipe-speed 5 > beams.dump
+    frameCount=$(./render-beams 124 16 '${foreground}' < beams.dump)
+    for frame in beams-*.pam; do
+      magick "$frame" -define png:color-type=6 "$assets/''${frame%.pam}.png"
+    done
+
+    substitute ${./nick.script} "$dest/nick.script" \
+      --replace-fail @background@ '${rgb background}' \
+      --replace-fail @foreground@ '${rgb foreground}' \
+      --replace-fail @lastFrame@ "$((frameCount - 1))"
+
+    magick "$assets/beams-$((frameCount - 1)).png" \
+      -trim +repage -resize '640x>' -define png:color-type=6 "$assets/wordmark.png"
+    magick -size 360x48 xc:none -fill '#${surface}' -stroke '#${accent}' -strokewidth 1 \
+      -draw 'roundrectangle 1,1 358,46 13,13' -define png:color-type=6 "$assets/field.png"
+  ''
