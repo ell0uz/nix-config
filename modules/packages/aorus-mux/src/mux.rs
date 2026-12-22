@@ -92,11 +92,11 @@ pub fn detect_booted_gpu() -> GpuMode {
         if !is_gpu {
             continue;
         }
-        if line.contains("[10de:") {
-            has_nvidia = true;
-        }
         if line.contains("[8086:") {
             has_intel = true;
+        }
+        if line.contains("[10de:") {
+            has_nvidia = true;
         }
     }
 
