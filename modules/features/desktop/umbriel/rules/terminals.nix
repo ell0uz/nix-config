@@ -1,44 +1,35 @@
 {
   flake.wrappers.umbriel = {
-    # Unfocused rules must precede is_focused overrides for each terminal.
+    # Shared blur rule first, then per-terminal opacity (unfocused before is_focused),
+    # then floating live-blur override.
     settings.window_rule = [
       {
         match = {
-          app_id = "^kitty$";
+          app_id = "^(kitty|foot)$";
         };
         blur = true;
         blur_ignore_alpha = 0.1;
         blur_client_requests = false;
-        opacity = 0.7;
       }
       {
         match = {
-          app_id = "^kitty$";
-          is_focused = true;
+          app_id = "^(kitty|foot)$";
         };
-        blur = true;
-        blur_ignore_alpha = 0.1;
-        blur_client_requests = false;
-        opacity = 0.9;
-      }
-      {
-        match = {
-          app_id = "^foot$";
-        };
-        blur = true;
-        blur_ignore_alpha = 0.1;
-        blur_client_requests = false;
         opacity = 0.65;
       }
       {
         match = {
-          app_id = "^foot$";
+          app_id = "^(kitty|foot)$";
           is_focused = true;
         };
-        blur = true;
-        blur_ignore_alpha = 0.1;
-        blur_client_requests = false;
         opacity = 0.8;
+      }
+      {
+        match = {
+          app_id = "^(kitty|foot)$";
+          is_floating = true;
+        };
+        blur_optimized = false;
       }
     ];
   };
