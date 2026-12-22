@@ -15,6 +15,7 @@
       # https://docs.noctalia.dev/umbriel/general
       settings.general = {
         autostart = [ noctaliaExe ];
+        show_cheatsheet = false;
         xwayland = true;
         xwayland_xsettings = true;
         # I'm on 1080P so I am fine but made it default, just in case
