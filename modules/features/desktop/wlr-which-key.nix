@@ -1,6 +1,7 @@
 {
   flake.modules.homeManager.wlr-which-key =
     {
+      config,
       osConfig,
       lib,
       pkgs,
@@ -9,17 +10,17 @@
     let
       kittyExe = lib.getExe pkgs.kitty;
       btopExe = lib.getExe pkgs.btop;
+      colors = config.lib.stylix.colors.withHashtag;
     in
     lib.mkIf (!osConfig.dendrix.isWSL) {
       programs.wlr-which-key = {
         enable = true;
 
         settings = {
-          font = lib.mkDefault "JetBrainsMono Nerd Font 12";
-          # TODO: Integrate Stylix colors
-          background = lib.mkDefault "#181825e6";
-          color = lib.mkDefault "#cdd6f4";
-          border = lib.mkDefault "#89b4fa";
+          font = lib.mkDefault "${config.stylix.fonts.monospace.name} 12";
+          background = lib.mkDefault "${colors.base00}e6";
+          color = lib.mkDefault colors.base05;
+          border = lib.mkDefault colors.base0D;
           separator = lib.mkDefault " ➜ ";
           border_width = lib.mkDefault 2;
           corner_r = lib.mkDefault 15;

@@ -9,6 +9,8 @@
         enable = true;
         polarity = lib.mkDefault "dark";
         base16Scheme = lib.mkDefault "${schemesDir}/gruvbox-dark-hard.yaml";
+        opacity.terminal = 0.82;
+        targets.plymouth.enable = false;
         fonts = {
           serif = {
             package = pkgs.newsreader;
@@ -39,13 +41,13 @@
       specialisation.light.configuration = {
         stylix = {
           polarity = lib.mkForce "light";
-          base16Scheme = lib.mkForce "${schemesDir}/catppuccin-machhiato.yaml";
+          base16Scheme = lib.mkForce "${schemesDir}/gruvbox-light-hard.yaml";
         };
       };
       specialisation.dark.configuration = {
         stylix = {
           polarity = lib.mkForce "dark";
-          base16Scheme = lib.mkForce "${schemesDir}/gruvbox-light-hard.yaml";
+          base16Scheme = lib.mkForce "${schemesDir}/gruvbox-dark-hard.yaml";
         };
       };
     };

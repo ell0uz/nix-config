@@ -3,9 +3,12 @@
   flake.modules.nixos.flea =
     { config, lib, ... }:
     lib.mkIf (!config.dendrix.isWSL) {
-      imports = [
-        inputs.flea.nixosModules.airdrop
-      ];
+      # Route XDG file chooser requests to Flea (AirDrop itself is imported on
+      # non-WSL hosts via inputs.flea.nixosModules.airdrop in modules/flake/hosts.nix).
+      xdg.portal = {
+        enable = lib.mkDefault true;
+        config.common."org.freedesktop.impl.portal.FileChooser" = lib.mkDefault [ "flea" ];
+      };
     };
 
   flake.modules.homeManager.flea =

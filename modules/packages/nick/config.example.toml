@@ -51,7 +51,6 @@ install = "docs/install.md"
 secrets = "docs/secrets.md"
 architecture = "docs/architecture.md"
 module-example = "docs/module-example.md"
-wrappers = "docs/wrappers.md"
 
 [theme]
 # "auto" inherits your terminal colors naturally (default, like jjui).

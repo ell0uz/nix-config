@@ -23,14 +23,6 @@
               bold-text-in-bright = "no";
             };
 
-            colors-dark = {
-              alpha = 0.82;
-            };
-
-            colors-light = {
-              alpha = 0.82;
-            };
-
             scrollback = {
               lines = 10000;
             };

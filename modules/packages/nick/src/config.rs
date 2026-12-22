@@ -159,7 +159,6 @@ pub fn default_guides() -> BTreeMap<String, String> {
         ("secrets".into(), "docs/secrets.md".into()),
         ("architecture".into(), "docs/architecture.md".into()),
         ("module-example".into(), "docs/module-example.md".into()),
-        ("wrappers".into(), "docs/wrappers.md".into()),
     ])
 }
 

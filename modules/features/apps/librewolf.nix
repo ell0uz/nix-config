@@ -327,6 +327,8 @@
       };
     in
     lib.mkIf (!osConfig.dendrix.isWSL) {
+      stylix.targets.librewolf.profileNames = [ "default" ];
+
       programs.librewolf = {
         enable = true;
         profiles.default = {

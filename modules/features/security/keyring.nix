@@ -34,6 +34,12 @@ _: {
 
             services.oo7.enable = true;
 
+            # GCR prompter + SSH agent backed by the Secret Service (oo7)
+            services.gnome.gcr-ssh-agent.enable = true;
+
+            # GUI for inspecting and managing Secret Service (oo7) keyrings
+            programs.seahorse.enable = true;
+
             security.pam.services.login.oo7.enable = true;
           }
 

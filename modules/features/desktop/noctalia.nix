@@ -21,11 +21,6 @@
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
         programs.noctalia = {
           enable = true;
-          settings = {
-            theme = {
-              mode = "dark";
-            };
-          };
         };
 
         home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {

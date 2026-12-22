@@ -26,7 +26,7 @@ pub fn bin_available(bin: &str) -> bool {
 }
 
 pub fn discover_hosts(root: &Path) -> Vec<HostSummary> {
-    let path = root.join("modules/hosts.nix");
+    let path = root.join("modules/flake/hosts.nix");
     let Ok(src) = fs::read_to_string(path) else {
         return vec![HostSummary {
             name: "umbreon".into(),
@@ -120,7 +120,7 @@ pub fn run_doctor(root: &Path) -> Vec<DoctorCheck> {
     for (label, rel) in [
         ("flake.nix", "flake.nix"),
         (".tack/pins.toml", ".tack/pins.toml"),
-        ("modules/hosts.nix", "modules/hosts.nix"),
+        ("modules/flake/hosts.nix", "modules/flake/hosts.nix"),
         ("aorus-fan crate", "modules/packages/aorus-fan/Cargo.toml"),
         ("aorus-mux crate", "modules/packages/aorus-mux/Cargo.toml"),
         ("nick crate", "modules/packages/nick/Cargo.toml"),

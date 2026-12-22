@@ -6,7 +6,15 @@
     };
 
   flake.modules.homeManager.starship =
-    { osConfig, lib, ... }:
+    {
+      config,
+      osConfig,
+      lib,
+      ...
+    }:
+    let
+      colors = config.lib.stylix.colors.withHashtag;
+    in
     {
       programs.starship = {
         enable = true;
@@ -20,22 +28,22 @@
 
           fill = {
             symbol = "-";
-            style = "fg:245";
+            style = "fg:${colors.base03}";
           };
 
           character = {
-            success_symbol = "[ ](bold fg:243)";
-            error_symbol = "[ ](bold fg:244)";
+            success_symbol = "[ ](bold fg:${colors.base0B})";
+            error_symbol = "[ ](bold fg:${colors.base08})";
           };
 
           package.disabled = true;
 
           git_branch = {
-            style = "bg: 252";
+            style = "bg:${colors.base02}";
             symbol = "󰘬";
             truncation_length = 12;
             truncation_symbol = "";
-            format = " 󰜥 [](bold fg:252)[$symbol $branch(:$remote_branch)](fg:235 bg:252)[ ](bold fg:252)";
+            format = " 󰜥 [](bold fg:${colors.base02})[$symbol $branch(:$remote_branch)](fg:${colors.base05} bg:${colors.base02})[ ](bold fg:${colors.base02})";
           };
 
           git_commit = {
@@ -63,7 +71,7 @@
 
           hostname = {
             ssh_only = false;
-            format = "[•$hostname](bg:252 bold fg:235)[](bold fg:252)";
+            format = "[•$hostname](bg:${colors.base02} bold fg:${colors.base05})[](bold fg:${colors.base02})";
             trim_at = ".companyname.com";
             disabled = false;
           };
@@ -84,9 +92,9 @@
           };
 
           username = {
-            style_user = "bold bg:252 fg:235";
+            style_user = "bold bg:${colors.base02} fg:${colors.base05}";
             style_root = "red bold";
-            format = "[](bold fg:252)[$user]($style)";
+            format = "[](bold fg:${colors.base02})[$user]($style)";
             disabled = false;
             show_always = true;
           };
@@ -94,10 +102,10 @@
           directory = {
             home_symbol = " ";
             read_only = "  ";
-            style = "bg:255 fg:240";
+            style = "bg:${colors.base01} fg:${colors.base05}";
             truncation_length = 2;
             truncation_symbol = ".../";
-            format = "[](bold fg:255)[󰉋 → $path]($style)[](bold fg:255)";
+            format = "[](bold fg:${colors.base01})[󰉋 → $path]($style)[](bold fg:${colors.base01})";
             substitutions = {
               "Desktop" = "  ";
               "Documents" = "  ";
@@ -111,7 +119,7 @@
 
           cmd_duration = {
             min_time = 0;
-            format = "[](bold fg:252)[󰪢 $duration](bold bg:252 fg:235)[](bold fg:252)";
+            format = "[](bold fg:${colors.base02})[󰪢 $duration](bold bg:${colors.base02} fg:${colors.base05})[](bold fg:${colors.base02})";
           };
         };
       };
