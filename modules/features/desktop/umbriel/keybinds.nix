@@ -36,7 +36,15 @@
             repeat = false;
           };
           "Print" = {
-            action = "spawn ${noctaliaExe} msg screenshot-region";
+            action = "screenshot-region";
+            repeat = false;
+          };
+          "Shift+Print" = {
+            action = "screenshot-window";
+            repeat = false;
+          };
+          "Alt+Print" = {
+            action = "screenshot-output";
             repeat = false;
           };
 
