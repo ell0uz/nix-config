@@ -5,9 +5,6 @@
       # Note: [[x]] = { x = [{ x = y; }]; }
       window_rule = [
         {
-          blur = true;
-        }
-        {
           match = {
             app_id = "^kitty$";
           };
