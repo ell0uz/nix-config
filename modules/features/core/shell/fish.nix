@@ -16,6 +16,7 @@ in
       starshipBin = lib.getExe' starshipPkg "starship";
       ezaPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.eza;
       ezaBin = lib.getExe' ezaPkg "eza";
+    krabbyBin = lib.getExe pkgs.krabby;
       nixYourShellBin = lib.getExe pkgs.nix-your-shell;
       zoxideBin = lib.getExe pkgs.zoxide;
     in
@@ -35,7 +36,11 @@ in
         # fish
         ''
           if status is-interactive
-            set fish_greeting
+            function fish_greeting
+              if test "$TERM" != "linux"
+                ${krabbyBin} random --no-title --no-mega --no-gmax
+              end
+            end
 
             # Ensure NixOS system and user profile completions are discovered
             for dir in /run/current-system/sw/share/fish/vendor_completions.d /etc/profiles/per-user/$USER/share/fish/vendor_completions.d
@@ -112,6 +117,7 @@ in
       home.packages = with pkgs; [
         nix-your-shell
         zoxide
+        krabby
       ];
 
       home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
