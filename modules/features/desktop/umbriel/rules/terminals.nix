@@ -7,29 +7,14 @@
         match = {
           app_id = "^(kitty|foot)$";
         };
-        blur = true;
-        blur_ignore_alpha = 0.1;
-        blur_client_requests = false;
-      }
-      {
-        match = {
-          app_id = "^(kitty|foot)$";
-        };
-        opacity = 0.65;
+        opacity = 0.93;
       }
       {
         match = {
           app_id = "^(kitty|foot)$";
           is_focused = true;
         };
-        opacity = 0.8;
-      }
-      {
-        match = {
-          app_id = "^(kitty|foot)$";
-          is_floating = true;
-        };
-        blur_optimized = false;
+        opacity = 1;
       }
     ];
   };

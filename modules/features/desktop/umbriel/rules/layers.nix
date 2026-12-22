@@ -8,6 +8,7 @@
         blur = true;
         blur_ignore_alpha = 0.4;
         blur_popups = true;
+        blur_optimized = false;
       }
       {
         match = {

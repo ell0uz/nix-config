@@ -1,21 +1,43 @@
 {
   flake.wrappers.umbriel = {
-    # https://docs.noctalia.dev/umbriel/animation
-    # Ported from Hyprland (speed is in 100ms units, so duration_ms = speed * 100).
+    # Docs: https://docs.noctalia.dev/umbriel/animation
+    #
+    # Final hybrid setup: preserves your Hyprland-ported curves/timings (where
+    # speed * 100 = duration_ms), uses a smoother glide on `windows_move` to
+    # soften sibling-close reflow seams, drops the non-existent `overview_spread`
+    # key, and calms `overview` to a slower 500ms settle.
     settings.animation = {
       enabled = true;
 
       beziers = {
+        # Fast launch with a long, soft settle (Hyprland emphasizedDecel).
         emphasizedDecel = [
           0.05
           0.7
           0.1
           1.0
         ];
+        # Steep initial deceleration for wide workspace slides.
         menu_decel = [
           0.1
           1.0
           0.0
+          1.0
+        ];
+        # Even glide for tiling reflows; reduces two-phase "fill then expand"
+        # seams when a sibling window closes.
+        moveGlide = [
+          0.16
+          1.0
+          0.3
+          1.0
+        ];
+        # Subtle ~8% overshoot for overview enter/exit; much calmer than 1.35.
+        # Swap to [ 0.22 1.0 0.36 1.0 ] if you want zero bounce.
+        overviewSoft = [
+          0.25
+          1.08
+          0.5
           1.0
         ];
         # Unused by default (kept here for quick swapping):
@@ -25,7 +47,7 @@
         # stall = [ 1.0 (-0.1) 0.7 0.85 ];
       };
 
-      # Hyprland windowsIn (3, emphasizedDecel, popin 80%) + fadeIn (folded in automatically)
+      # Window open: 300ms pop-in from 80% scale; fade-in is folded in automatically.
       windows_in = {
         enabled = true;
         duration_ms = 300;
@@ -34,7 +56,7 @@
         scale = 0.8;
       };
 
-      # Hyprland windowsOut (2, emphasizedDecel, popin 90%) + fadeOut (folded in automatically)
+      # Window close: 200ms pop-out from 90% scale; fade-out is folded in automatically.
       windows_out = {
         enabled = true;
         duration_ms = 200;
@@ -43,27 +65,26 @@
         scale = 0.9;
       };
 
-      # Hyprland windowsMove (3, emphasizedDecel, slide) — Umbriel handles position tracking without a style key
+      # Tiling reflows & moves
       windows_move = {
         enabled = true;
-        duration_ms = 300;
-        curve = "emphasizedDecel";
+        curve = "spring:1,900";
       };
 
-      # Hyprland border (10, emphasizedDecel)
+      # Border transitions: long 1000ms sweep (may trail rapid focus changes).
       border = {
         enabled = true;
         duration_ms = 1000;
         curve = "emphasizedDecel";
       };
 
-      # Keep disabled with Noctalia shell (Noctalia animates its own surfaces).
-      # Hyprland layersIn/layersOut (2.7 / 2.4) & fadeLayersIn/fadeLayersOut have no separate in/out events here.
+      # Keep disabled with Noctalia shell so Noctalia owns surface animations
+      # without double-animating or conflicting curves.
       layers = {
         enabled = false;
       };
 
-      # Hyprland workspaces (7, menu_decel, slide)
+      # Workspace slide: 700ms using menu_decel.
       workspaces = {
         enabled = true;
         duration_ms = 700;
@@ -71,12 +92,19 @@
         style = "slide";
       };
 
-      # Closest match for Hyprland specialWorkspaceIn (2.8, emphasizedDecel, slidevert).
-      # Umbriel has a single show/hide fade (no separate specialWorkspaceOut 120ms/emphasizedAccel or slidevert).
+      # Scratchpad toggle: single show/hide fade (no separate out duration or
+      # vertical slide style like Hyprland's specialWorkspace).
       scratchpad = {
         enabled = true;
         duration_ms = 280;
         curve = "emphasizedDecel";
+      };
+
+      # Overview enter/exit
+      overview = {
+        enabled = true;
+        duration_ms = 320;
+        curve = "overviewSoft";
       };
 
       # Hyprland zoomFactor (3, standardDecel) has no documented Umbriel animation event.

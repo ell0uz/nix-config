@@ -45,7 +45,8 @@ in
       };
 
       settings = {
-        background_opacity = 0.85;
+        background_opacity = 0.82;
+inactive_text_alpha = 0.85;
         cursor_shape = "beam";
         cursor_trail = 1;
         window_margin_width = 21.75;

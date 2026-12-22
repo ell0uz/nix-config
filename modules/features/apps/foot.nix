@@ -40,11 +40,11 @@ in
         };
 
         colors-dark = {
-          alpha = 0.85;
+          alpha = 0.82;
         };
 
         colors-light = {
-          alpha = 0.85;
+          alpha = 0.82;
           # TODO: implement stylix and stuff
         };
 

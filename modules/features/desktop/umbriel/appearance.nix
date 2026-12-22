@@ -3,7 +3,7 @@
     # https://docs.noctalia.dev/umbriel/appearance
     settings.appearance = {
       border_width = 1;
-      corner_radius = 10;
+      corner_radius = 0;
       prefer_no_csd = true;
       drag_opacity = 0.75;
       opaque_fullscreen = true;
