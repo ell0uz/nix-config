@@ -5,6 +5,14 @@
       # https://docs.noctalia.dev/umbriel/layout
       layout = {
         mode = "dwindle"; # "scrolling", "dwindle", "master", or "stacking".
+        gap = 4;
+        # Umbriel has a single gap setting; 1px struts on top of gap=4 approximates Hyprland gaps_out=5
+        struts = {
+          left = 1;
+          right = 1;
+          top = 1;
+          bottom = 1;
+        };
         dwindle = {
           preserve_split = true;
         };

@@ -2,7 +2,7 @@
   flake.wrappers.umbriel = {
     # https://docs.noctalia.dev/umbriel/appearance
     settings.appearance = {
-      border_width = 2;
+      border_width = 1;
       corner_radius = 10;
       prefer_no_csd = true;
       drag_opacity = 0.75;

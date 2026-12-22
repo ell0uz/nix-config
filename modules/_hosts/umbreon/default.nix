@@ -62,6 +62,8 @@
         hdr = "off";
         color_profile = "${./D6500.icm}";
         sdr_gamut = "native";
+        # Only takes effect for fullscreen windows matching a window_rule with tearing = true
+        tearing = true;
       };
     };
   };
