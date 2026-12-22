@@ -16,7 +16,7 @@ in
       starshipBin = lib.getExe' starshipPkg "starship";
       ezaPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.eza;
       ezaBin = lib.getExe' ezaPkg "eza";
-    krabbyBin = lib.getExe pkgs.krabby;
+      krabbyBin = lib.getExe pkgs.krabby;
       nixYourShellBin = lib.getExe pkgs.nix-your-shell;
       zoxideBin = lib.getExe pkgs.zoxide;
     in
