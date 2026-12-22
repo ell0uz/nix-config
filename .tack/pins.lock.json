@@ -37,9 +37,9 @@
     "type": "github",
     "owner": "bjarneo",
     "repo": "cliamp",
-    "rev": "73150dd65a1afed85eaa6b9e0bcbd941423b9d32",
-    "narHash": "sha256-EWKJtxgXvfWJ3VWtXh7Uy0zE5sDxS71qtAzaPMIEcxU=",
-    "lastModified": 1797978790,
+    "rev": "7011c1db1b1795518c7c2ef4792025a2f0796b11",
+    "narHash": "sha256-D/xtLAlJYHpeNgsPk/FRIQx0+0yAJwGW02Kg41F+0dM=",
+    "lastModified": 1797980008,
     "public": true
   },
   "determinate": {
@@ -128,9 +128,9 @@
     "type": "git",
     "url": "ssh://git@github.com/ell0uz/nix-secrets.git",
     "ref": "HEAD",
-    "rev": "9cfbc1388c3c7145ed18a58d214784ba37339a1c",
-    "narHash": "sha256-snDep299O4DtuwjOiAHu73SJGw94cc33zEor2XMqRNY=",
-    "lastModified": 1797106037
+    "rev": "dfc6eab6f1f1a4154d3dc5e18c71e480c58ff508",
+    "narHash": "sha256-OpI/hkZw7/AIpYzixsXOAFhp6sYNhLj2nJwh1WIjfiQ=",
+    "lastModified": 1797981359
   },
   "nix-index-database": {
     "type": "github",
