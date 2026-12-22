@@ -6,8 +6,14 @@
 
   perSystem =
     { system, ... }:
-    lib.mkIf (!(lib.hasSuffix "-linux" system)) {
+    {
       wrappers.packages = {
+        # Raw packages are exported by modules/packages/<name>/default.nix
+        nick = true;
+        aorus-mux = true;
+        aorus-fan = true;
+      }
+      // lib.optionalAttrs (!(lib.hasSuffix "-linux" system)) {
         noctalia = true;
         umbriel = true;
         wlr-which-key = true;
@@ -17,6 +23,7 @@
         btop = true;
         jujutsu = true;
         flea = true;
+        cliamp = true;
       };
     };
 }
