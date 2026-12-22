@@ -5,10 +5,15 @@
       # Note: [[x]] = { x = [{ x = y; }]; }
       window_rule = [
         {
+          blur = false;
+        }
+        {
           match = {
             app_id = "^kitty$";
           };
           blur = true;
+          blur_ignore_alpha = 0.1;
+          blur_client_requests = false;
           opacity = 0.7;
         }
         {
@@ -16,6 +21,9 @@
             app_id = "^kitty$";
             is_focused = true;
           };
+          blur = true;
+          blur_ignore_alpha = 0.1;
+          blur_client_requests = false;
           opacity = 0.9;
         }
         {
@@ -23,7 +31,9 @@
             app_id = "^foot$";
           };
           blur = true;
-          opacity = 0.7;
+          blur_ignore_alpha = 0.1;
+          blur_client_requests = false;
+          opacity = 0.65;
         }
         {
           match = {
@@ -31,7 +41,9 @@
             is_focused = true;
           };
           blur = true;
-          opacity = 0.9;
+          blur_ignore_alpha = 0.1;
+          blur_client_requests = false;
+          opacity = 0.8;
         }
         {
           match = {

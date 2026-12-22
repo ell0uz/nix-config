@@ -39,7 +39,14 @@ in
           bold-text-in-bright = "no";
         };
 
-        # TODO: Put stylix
+        colors-dark = {
+          alpha = 0.85;
+        };
+
+        colors-light = {
+          alpha = 0.85;
+          # TODO: implement stylix and stuff
+        };
 
         scrollback = {
           lines = 10000;
