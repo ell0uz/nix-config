@@ -13,22 +13,22 @@
       theme = pkgs.callPackage ./plymouth/_theme.nix {
         # TODO: Change later
         colors = [
-          "1a1a1a" # 0  black        (background)
-          "4d4d4d" # 1  red
-          "666666" # 2  green        (accent)
-          "737373" # 3  yellow
-          "595959" # 4  blue
-          "6b6b6b" # 5  magenta
-          "7a7a7a" # 6  cyan
-          "d9d9d9" # 7  white        (foreground)
-          "404040" # 8  bright black (surface)
-          "8c8c8c" # 9  bright red
-          "999999" # 10 bright green
-          "a6a6a6" # 11 bright yellow
-          "b3b3b3" # 12 bright blue
-          "bfbfbf" # 13 bright magenta
-          "cccccc" # 14 bright cyan
-          "f2f2f2" # 15 bright white
+          "24273a" # 0  base         (background)
+          "ed8796" # 1  red
+          "a6da95" # 2  green        (accent)
+          "eed49f" # 3  yellow
+          "8aadf4" # 4  blue
+          "f5bde6" # 5  pink / magenta
+          "8bd5ca" # 6  teal
+          "cad3f5" # 7  text         (foreground)
+          "5b6078" # 8  surface2     (bright black)
+          "ed8796" # 9  red          (bright red)
+          "a6da95" # 10 green        (bright green)
+          "eed49f" # 11 yellow       (bright yellow)
+          "8aadf4" # 12 blue         (bright blue)
+          "f5bde6" # 13 pink         (bright magenta)
+          "8bd5ca" # 14 teal         (bright cyan)
+          "a5adcb" # 15 subtext0     (bright white)
         ];
       };
     in
