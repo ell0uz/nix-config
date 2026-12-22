@@ -16,6 +16,13 @@ in
       };
     };
 
+  flake.modules.nixos.noctalia = { lib, ... }: {
+    networking.networkmanager.enable = lib.mkDefault true;
+    hardware.bluetooth.enable = lib.mkDefault true;
+    services.power-profiles-daemon.enable = lib.mkDefault true;
+    services.upower.enable = lib.mkDefault true;
+  };
+
   flake.modules.homeManager.noctalia =
     {
       osConfig,

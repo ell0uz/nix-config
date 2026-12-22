@@ -41,4 +41,11 @@ in
         };
       };
     };
+  flake.modules.homeManager.umbriel = {
+    home.file.".config/umbriel/config.toml".text = ''
+      [include.optional]
+      files = ["~/.config/umbriel/noctalia.toml"]
+    '';
+
+  };
 }
