@@ -14,11 +14,15 @@ in
     let
       starshipPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.starship;
       starshipBin = lib.getExe' starshipPkg "starship";
-      ezaBin = lib.getExe pkgs.eza;
+      ezaPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.eza;
+      ezaBin = lib.getExe' ezaPkg "eza";
       nixYourShellBin = lib.getExe pkgs.nix-your-shell;
+      zoxideBin = lib.getExe pkgs.zoxide;
     in
     {
       imports = [ wlib.wrapperModules.fish ];
+
+      runtimePkgs = [ pkgs.zoxide ];
 
       # Keep normal config/completion discovery active alongside --init-command
       flags."--no-config" = false;
@@ -42,10 +46,7 @@ in
 
             ${nixYourShellBin} fish | source
 
-            # TODO: Install zoxide and remove this todo if done
-            if type -q zoxide
-              zoxide init fish | source
-            end
+            ${zoxideBin} init fish | source
 
             function starship_transient_prompt_func
               set -l last_status $status
@@ -92,10 +93,6 @@ in
       };
 
       wrappers.fish.enable = true;
-
-      environment.systemPackages = with pkgs; [
-        eza
-      ];
     };
 
   flake.modules.homeManager.fish =
@@ -113,12 +110,15 @@ in
       wrappers.fish.enable = true;
 
       home.packages = with pkgs; [
-        eza
         nix-your-shell
+        zoxide
       ];
 
       home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
-        directories = [ ".local/share/fish" ];
+        directories = [
+          ".local/share/fish"
+          ".local/share/zoxide"
+        ];
       };
     };
 }

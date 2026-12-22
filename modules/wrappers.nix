@@ -24,6 +24,7 @@
         jujutsu = true;
         flea = true;
         cliamp = true;
+        eza = true;
       };
     };
 }
