@@ -81,11 +81,17 @@ in
   flake.modules.nixos.fish =
     { pkgs, ... }:
     {
+      imports = [
+        flakeConfig.flake.wrappers.fish.install
+      ];
+
       # Registers fish in /etc/shells and generates system_fish-completions
       programs.fish = {
         enable = true;
         package = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish;
       };
+
+      wrappers.fish.enable = true;
 
       environment.systemPackages = with pkgs; [
         eza
