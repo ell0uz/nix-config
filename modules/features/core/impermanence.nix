@@ -96,6 +96,8 @@
     lib.mkIf osConfig.dendrix.hasImpermanence {
       # Core user baseline paths (maps into /persist/home/<user>/)
       home.persistence."/persist" = {
+        allowTrash = true;
+        hideMounts = true;
         directories = [
           "Documents"
           "Downloads"
