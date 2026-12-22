@@ -9,20 +9,18 @@
     }:
     let
       iconPackage = pkgs.gruvbox-plus-icons;
-      iconName = "Gruvbox-Plus-Dark"; # or "Gruvbox-Plus-Light"
+      darkName = "Gruvbox-Plus-Dark";
+      lightName = "Gruvbox-Plus-Light";
     in
     lib.mkIf (!osConfig.dendrix.isWSL) {
-      home.packages = [ iconPackage ];
-
-      gtk = {
+      stylix.icons = {
         enable = true;
-        iconTheme = {
-          package = iconPackage;
-          name = iconName;
-        };
+        package = iconPackage;
+        dark = darkName;
+        light = lightName;
       };
 
-      # GTK4 / libadwaita apps read gsettings directly
-      dconf.settings."org/gnome/desktop/interface".icon-theme = iconName;
+      # Keep dconf in sync for GTK4/libadwaita if Stylix doesn't already set it
+      dconf.settings."org/gnome/desktop/interface".icon-theme = lib.mkDefault darkName;
     };
 }

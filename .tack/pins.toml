@@ -1,3 +1,10 @@
+[inputs.apple-emoji-ttf]
+url = "github:samuelngs/apple-emoji-ttf"
+
+[inputs.apple-emoji-ttf.inputs]
+nixpkgs = "nixpkgs"
+flake-parts = "flake-parts"
+
 [inputs.ayugram-desktop]
 url = "github:ndfined-crp/ayugram-desktop"
 
@@ -103,6 +110,12 @@ url = "github:Mic92/sops-nix"
 [inputs.sops-nix.follows]
 nixpkgs = "nixpkgs"
 
+[inputs.stylix]
+url = "github:nix-community/stylix"
+
+[inputs.stylix.follows]
+nixpkgs = "nixpkgs"
+
 [inputs.treefmt-nix]
 url = "github:numtide/treefmt-nix"
 
@@ -116,12 +129,6 @@ url = "github:noctalia-dev/umbriel/cachix"
 url = "github:nix-community/nix-wrapper-modules"
 
 [inputs.wrappers.follows]
-nixpkgs = "nixpkgs"
-
-[inputs.stylix]
-url = "github:nix-community/stylix"
-
-[inputs.stylix.follows]
 nixpkgs = "nixpkgs"
 
 [tack]

@@ -1,5 +1,6 @@
 {
   "$declared": {
+    "apple-emoji-ttf": "github:samuelngs/apple-emoji-ttf",
     "ayugram-desktop": "github:ndfined-crp/ayugram-desktop",
     "cliamp": "github:bjarneo/cliamp",
     "determinate": "https://flakehub.com/f/DeterminateSystems/determinate/*",
@@ -24,6 +25,15 @@
     "treefmt-nix": "github:numtide/treefmt-nix",
     "umbriel": "github:noctalia-dev/umbriel/cachix",
     "wrappers": "github:nix-community/nix-wrapper-modules"
+  },
+  "apple-emoji-ttf": {
+    "type": "github",
+    "owner": "samuelngs",
+    "repo": "apple-emoji-ttf",
+    "rev": "484daf4e13942437e083d881cae39fbc92d837e1",
+    "narHash": "sha256-5iKMG6cX51ULPeKf/47jhhkyNh+rNk3KuuOg3CfK7xA=",
+    "lastModified": 1784586794,
+    "public": true
   },
   "ayugram-desktop": {
     "type": "github",
