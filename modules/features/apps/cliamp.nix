@@ -1,17 +1,7 @@
 { config, inputs, ... }:
 let
   flakeConfig = config;
-  stripNulls =
-    lib: x:
-    if lib.isAttrs x && !(lib.isDerivation x) then
-      let
-        mapped = lib.mapAttrs (_: stripNulls lib) (lib.filterAttrs (_: v: v != null) x);
-      in
-      lib.filterAttrs (_: v: !(lib.isAttrs v && !(lib.isDerivation v) && v == { })) mapped
-    else if lib.isList x then
-      map (stripNulls lib) x
-    else
-      x;
+  stripNulls = import ../../_lib/strip-nulls.nix;
 in
 {
   flake.wrappers.cliamp =

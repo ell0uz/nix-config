@@ -14,7 +14,6 @@ _: {
       wl-clipboard-rs
       p7zip
       unzip
-      trash-cli
     ];
   };
 }
