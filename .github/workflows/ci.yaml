@@ -164,7 +164,7 @@ jobs:
 
           if [ "${CACHIX_ENABLED:-false}" = "true" ]; then
             : "${CACHIX_CACHE:?CACHIX_CACHE must be set when CACHIX_ENABLED is true}"
-            cachix watch-exec "$CACHIX_CACHE" -- "${build_cmd[@]}"
+            cachix watch-exec --watch-mode post-build-hook "$CACHIX_CACHE" -- "${build_cmd[@]}"
           else
             "${build_cmd[@]}"
           fi
