@@ -37,8 +37,8 @@
     "type": "github",
     "owner": "bjarneo",
     "repo": "cliamp",
-    "rev": "7011c1db1b1795518c7c2ef4792025a2f0796b11",
-    "narHash": "sha256-D/xtLAlJYHpeNgsPk/FRIQx0+0yAJwGW02Kg41F+0dM=",
+    "rev": "a10f10f5f08225dd9b38bc88b64eb6b4b26215da",
+    "narHash": "sha256-4EBjF1iJYoy332CybQof9zCtyV8ogjW37RzGZe01pjI=",
     "lastModified": 1797980008,
     "public": true
   },
@@ -92,8 +92,8 @@
     "type": "github",
     "owner": "thisisgm",
     "repo": "flea",
-    "rev": "8272b343c7580c05f8ec53037407c9c79012add6",
-    "narHash": "sha256-77M3rdhRvxvwmeNB8io5aQaXA/WVPa7tmC0stQ5VDIE=",
+    "rev": "3659aa536aa03a4a2836247fc130ec1733a662f4",
+    "narHash": "sha256-+cMWRnHzHh1ls0FS5c/szau1/11ipK6//oUIBLQRNNc=",
     "lastModified": 1797974853,
     "public": true
   },

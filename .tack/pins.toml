@@ -2,7 +2,7 @@
 url = "github:ndfined-crp/ayugram-desktop"
 
 [inputs.cliamp]
-url = "github:bjarneo/cliamp"
+url = "github:bjarneo/cliamp/v3.1.0"
 
 [inputs.cliamp.follows]
 nixpkgs = "nixpkgs"
@@ -33,7 +33,7 @@ url = "github:hercules-ci/flake-parts"
 nixpkgs = "nixpkgs"
 
 [inputs.flea]
-url = "github:thisisgm/flea"
+url = "github:thisisgm/flea/v0.6.0-nightly.20261222.6"
 
 [inputs.flea.follows]
 nixpkgs = "nixpkgs"

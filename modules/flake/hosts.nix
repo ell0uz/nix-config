@@ -32,9 +32,6 @@ in
         stateVersion = "26.11";
         homeStateVersion = "26.11";
       };
-      extraModules = [
-        inputs.flea.nixosModules.airdrop
-      ];
     };
     # qwq = mkHost {
     #   hostModule = ../_hosts/qwq;
