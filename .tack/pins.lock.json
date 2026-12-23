@@ -1,13 +1,13 @@
 {
   "$declared": {
     "ayugram-desktop": "github:ndfined-crp/ayugram-desktop",
-    "cliamp": "github:bjarneo/cliamp",
+    "cliamp": "github:bjarneo/cliamp/v3.1.0",
     "determinate": "https://flakehub.com/f/DeterminateSystems/determinate/*",
     "devshell": "github:numtide/devshell",
     "disko": "github:nix-community/disko",
     "flake-compat": "github:edolstra/flake-compat",
     "flake-parts": "github:hercules-ci/flake-parts",
-    "flea": "github:thisisgm/flea",
+    "flea": "github:thisisgm/flea/v0.6.0-nightly.20261222.6",
     "home-manager": "github:nix-community/home-manager",
     "impermanence": "github:nix-community/impermanence",
     "import-tree": "github:denful/import-tree",
@@ -39,7 +39,7 @@
     "repo": "cliamp",
     "rev": "a10f10f5f08225dd9b38bc88b64eb6b4b26215da",
     "narHash": "sha256-4EBjF1iJYoy332CybQof9zCtyV8ogjW37RzGZe01pjI=",
-    "lastModified": 1797980008,
+    "lastModified": 1797794611,
     "public": true
   },
   "determinate": {
@@ -94,7 +94,7 @@
     "repo": "flea",
     "rev": "3659aa536aa03a4a2836247fc130ec1733a662f4",
     "narHash": "sha256-+cMWRnHzHh1ls0FS5c/szau1/11ipK6//oUIBLQRNNc=",
-    "lastModified": 1797974853,
+    "lastModified": 1797973194,
     "public": true
   },
   "home-manager": {
@@ -145,9 +145,9 @@
     "type": "github",
     "owner": "4evy",
     "repo": "nixcord",
-    "rev": "f2e8f17b944720b4637243f47aa2aaf46a2041c8",
-    "narHash": "sha256-4kri65ZgsX8Wp5iRnjYHznVjTUBKVBF+gogCP73jnDs=",
-    "lastModified": 1797920637,
+    "rev": "f391a23d81aae78e15b92ed1cd917e04188259ff",
+    "narHash": "sha256-k/Rdg0H90OAK9yWv6U31mX48dGZMM37TxtRG+fAWxdQ=",
+    "lastModified": 1798036474,
     "public": true
   },
   "nixos-wsl": {
@@ -181,18 +181,18 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "nur",
-    "rev": "c01c1e3cb808cb0f973531fbcf75d934b3e1045f",
-    "narHash": "sha256-rfaYAZkUBnckO45ivWD6i5MENz8mWUPZdHEkVrR7Jgo=",
-    "lastModified": 1797978449,
+    "rev": "90eb71def722376bdd6a1d31383a9ee7fac920c5",
+    "narHash": "sha256-jBMnyC+as3FJKtLOr7SRuoMlWhNleSfOo/SwkRfh/fw=",
+    "lastModified": 1798036682,
     "public": true
   },
   "rust-overlay": {
     "type": "github",
     "owner": "oxalica",
     "repo": "rust-overlay",
-    "rev": "89ad41d86bb5421d52198948dcbaf30279c071cc",
-    "narHash": "sha256-pXkQXqGyuZ4H110nYi+pavdaaCNVsfbCxShLK3Ay378=",
-    "lastModified": 1797928851,
+    "rev": "cbb147b0c1ba528cf4cf888be59d4b236ed0c59f",
+    "narHash": "sha256-4m/NAlL71jUFV8QtEXgkGdoc/516M5gFCFRbtz29cYs=",
+    "lastModified": 1798014919,
     "public": true
   },
   "sops-nix": {
@@ -226,9 +226,9 @@
     "type": "github",
     "owner": "noctalia-dev",
     "repo": "umbriel",
-    "rev": "1148b7ee48ff806570d83aadc963d162226b7f35",
-    "narHash": "sha256-kDSNJvUyebbSe+T9byd7hcrrAkcCTtgYlpAu2cG4ir8=",
-    "lastModified": 1797975914,
+    "rev": "1a37972e1cef7e174cfb6ac561b09521b0f55502",
+    "narHash": "sha256-VNFhIosMEtl6HC85Cx6Tv5tXP0PuxiebYLVw5BBvmSk=",
+    "lastModified": 1797985316,
     "public": true
   }
 }
