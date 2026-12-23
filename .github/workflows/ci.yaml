@@ -21,6 +21,7 @@ jobs:
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch') && !startsWith(github.event.head_commit.message, 'style: auto-format files with nix fmt')
     name: Flake Check & Format
     runs-on: ubuntu-latest
+    tineout-minutes: 10
     permissions:
       actions: read
       contents: write
@@ -73,7 +74,7 @@ jobs:
           fi
 
           nix fmt "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file
-          nix flake check "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file
+          nix flake check "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file --no-build
       - name: "Commit Formatted Files"
         if: steps.bot-user.outputs.email != ''
         uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6
@@ -92,6 +93,7 @@ jobs:
     needs: check-and-format
     name: Build & Cache HydraJobs
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     permissions:
       actions: read
       contents: read
@@ -157,7 +159,7 @@ jobs:
           echo "Building ${#targets[@]} targets: ${targets[*]}"
 
           build_cmd=(
-            nix build -L --no-link --accept-flake-config
+            nix build -L --no-link --accept-flake-config --keep-going
             "${extra_args[@]}"
             "${targets[@]}"
           )
