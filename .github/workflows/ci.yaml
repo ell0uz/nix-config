@@ -74,7 +74,7 @@ jobs:
           fi
 
           nix fmt "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file
-          nix flake check "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file --no-build
+          nix flake check "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file
       - name: "Check for Concurrent Pushes"
         id: race-check
         if: steps.bot-user.outputs.email != ''
