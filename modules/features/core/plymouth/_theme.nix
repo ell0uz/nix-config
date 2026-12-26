@@ -4,7 +4,7 @@
   imagemagick,
   rustc,
   colors,
-  ttfx
+  ttfx,
 }:
 let
   # The console palette is rendered by nick from the same colors as the desktop.

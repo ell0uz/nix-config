@@ -22,5 +22,5 @@
   #     # Keep dconf in sync for GTK4/libadwaita if Stylix doesn't already set it
   #     dconf.settings."org/gnome/desktop/interface".icon-theme = lib.mkDefault darkName;
   #   };
-  # Dropkick stylix and TODO: make our own defenition
+  # Dropkick stylix and TODO: make our own definition
 }

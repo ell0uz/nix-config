@@ -1,4 +1,4 @@
-{inputs, ...}:{
+{ inputs, ... }: {
   flake.modules.nixos.boot =
     {
       config,

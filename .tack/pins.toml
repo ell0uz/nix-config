@@ -1,4 +1,3 @@
-
 [inputs.ayugram-desktop]
 url = "github:ndfined-crp/ayugram-desktop"
 
@@ -110,6 +109,12 @@ url = "github:numtide/treefmt-nix"
 [inputs.treefmt-nix.follows]
 nixpkgs = "nixpkgs"
 
+[inputs.ttfx]
+url = "github:omacom/ttfx/v0.5.1"
+
+[inputs.ttfx.follows]
+nixpkgs = "nixpkgs"
+
 [inputs.umbriel]
 url = "github:noctalia-dev/umbriel/cachix"
 
@@ -117,12 +122,6 @@ url = "github:noctalia-dev/umbriel/cachix"
 url = "github:nix-community/nix-wrapper-modules"
 
 [inputs.wrappers.follows]
-nixpkgs = "nixpkgs"
-
-[inputs.ttfx]
-url = "github:omacom/ttfx/v0.5.1"
-
-[inputs.ttfx.follows]
 nixpkgs = "nixpkgs"
 
 [tack]

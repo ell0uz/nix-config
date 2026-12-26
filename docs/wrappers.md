@@ -1,6 +1,6 @@
 # Writing Wrapper Modules (`nix-wrapper-modules`)
 
-This repository imports `inputs.wrappers.flakeModules.wrappers` in [`modules/wrappers.nix`](../modules/wrappers.nix). Any feature file under `modules/features/` can define `flake.wrappers.<name>` to produce:
+This repository imports `inputs.wrappers.flakeModules.wrappers` in [`modules/flake/wrappers.nix`](../modules/flake/wrappers.nix). Any feature file under `modules/features/` can define `flake.wrappers.<name>` to produce:
 
 - `self.packages.<system>.<name>` — a standalone, portable wrapped package you can run directly (`nix run .#<name>`) or install into `home.packages` / `environment.systemPackages`
 - `self.wrapperModules.<name>` — an importable wrapper module form
@@ -50,7 +50,7 @@ in
 
 ### Existing repo examples
 
-- **Nixpkgs package**: [`modules/features/apps/kitty/default.nix`](../modules/features/apps/kitty/default.nix) wraps `pkgs.kitty` via `wlib.wrapperModules.kitty`.
+- **Nixpkgs package**: [`modules/features/shell/kitty/default.nix`](../modules/features/shell/kitty/default.nix) wraps `pkgs.kitty` via `wlib.wrapperModules.kitty`.
 - **Flake-input package**: [`modules/features/desktop/noctalia.nix`](../modules/features/desktop/noctalia.nix) sets `package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;` and wraps it via `wlib.wrapperModules.noctalia`.
 
 ---
@@ -164,7 +164,7 @@ This avoids depending on `$PATH` when a compositor starts from SDDM or a TTY.
 
 ## Platform exclusions (`perSystem`)
 
-Because [`modules/system.nix`](../modules/system.nix) includes `aarch64-darwin`, Linux-only wrappers whose upstream flake inputs lack Darwin packages (`noctalia`, `umbriel`) are excluded from non-Linux `packages.<system>.*` outputs in [`modules/wrappers.nix`](../modules/wrappers.nix):
+Because [`modules/flake/system.nix`](../modules/flake/system.nix) includes `aarch64-darwin`, Linux-only wrappers whose upstream flake inputs lack Darwin packages (`noctalia`, `umbriel`) are excluded from non-Linux `packages.<system>.*` outputs in [`modules/flake/wrappers.nix`](../modules/flake/wrappers.nix):
 
 ```nix
 perSystem =
