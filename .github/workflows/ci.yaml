@@ -21,6 +21,7 @@ jobs:
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch') && !startsWith(github.event.head_commit.message, 'style: auto-format files with nix fmt')
     name: Flake Check & Format
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       actions: read
       contents: write
@@ -74,8 +75,25 @@ jobs:
 
           nix fmt "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file
           nix flake check "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file
-      - name: "Commit Formatted Files"
+      - name: "Check for Concurrent Pushes"
+        id: race-check
         if: steps.bot-user.outputs.email != ''
+        shell: bash
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          OUR_SHA="$(git rev-parse HEAD)"
+          git fetch origin "$BRANCH"
+          REMOTE_SHA="$(git rev-parse "origin/$BRANCH")"
+          if [ "$REMOTE_SHA" = "$OUR_SHA" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Remote $BRANCH moved from $OUR_SHA to $REMOTE_SHA during CI; skipping auto-commit. Next run will re-format."
+          fi
+      - name: "Commit Formatted Files"
+        if: steps.bot-user.outputs.email != '' && steps.race-check.outputs.ok == 'true'
         uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6
         with:
           commit_message: "style: auto-format files with nix fmt"
@@ -92,6 +110,7 @@ jobs:
     needs: check-and-format
     name: Build & Cache HydraJobs
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     permissions:
       actions: read
       contents: read
@@ -154,17 +173,18 @@ jobs:
             exit 0
           fi
 
-          echo "Building ${#targets[@]} targets: ${targets[*]}"
+          echo "Building ${#targets[@]} targets:"
+          printf '  %s\n' "${targets[@]}"
 
           build_cmd=(
-            nix build -L --no-link --accept-flake-config
+            nix build -L --no-link --accept-flake-config --keep-going
             "${extra_args[@]}"
             "${targets[@]}"
           )
 
           if [ "${CACHIX_ENABLED:-false}" = "true" ]; then
             : "${CACHIX_CACHE:?CACHIX_CACHE must be set when CACHIX_ENABLED is true}"
-            cachix watch-exec "$CACHIX_CACHE" -- "${build_cmd[@]}"
+            cachix watch-exec --watch-mode post-build-hook "$CACHIX_CACHE" -- "${build_cmd[@]}"
           else
             "${build_cmd[@]}"
           fi
