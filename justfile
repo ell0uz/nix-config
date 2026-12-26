@@ -33,7 +33,7 @@ eval what=".#hydraJobs":
 nick *args:
     nix run .#nick --accept-flake-config -- {{ args }}
 
-# List configured NixOS hosts discovered from modules/hosts.nix
+# List configured NixOS hosts discovered from modules/flake/hosts.nix
 [group('nick')]
 nick-hosts:
     nix run .#nick --accept-flake-config -- hosts

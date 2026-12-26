@@ -4,9 +4,9 @@
 > Running Disko with `--mode destroy,format,mount` **irreversibly wipes the partition table, LUKS headers, and all data** on the target drive.
 > **Never** run Disko during routine system updates (`nixos-rebuild switch` is used for day-to-day configuration changes).
 
-## Registered Host Hardware (`modules/disko.nix`)
+## Registered Host Hardware (`modules/flake/disko.nix`)
 
-All target disks are registered in the `hostDisks` attribute set passed to `mkDiskoOutputs` (`modules/_lib/mkdiskooutputs.nix`) inside `modules/disko.nix`. Each host entry generates `flake.diskoConfigurations.<host>` and `flake.nixosModules.disko-<host>`, and uses the `mkLuksBtrfsDisko` builder (`modules/_lib/mkluksbtrfsdisko.nix`) by default. **At present only `umbreon` has a Disko output.** Winpooter is a WSL host and must not be provisioned with this layout.
+All target disks are registered in the `hostDisks` attribute set passed to `mkDiskoOutputs` (`modules/_lib/mkdiskooutputs.nix`) inside `modules/flake/disko.nix`. Each host entry generates `flake.diskoConfigurations.<host>` and `flake.nixosModules.disko-<host>`, and uses the `mkLuksBtrfsDisko` builder (`modules/_lib/mkluksbtrfsdisko.nix`) by default. **At present only `umbreon` has a Disko output.** Winpooter is a WSL host and must not be provisioned with this layout.
 
 | Host | Target Device ID (`/dev/disk/by-id/...`) | Layout Builder | Swap Size | Protected / Excluded Drives |
 | :--- | :--- | :--- | :--- | :--- |
@@ -14,13 +14,13 @@ All target disks are registered in the `hostDisks` attribute set passed to `mkDi
 
 ### Adding or Updating a Host
 
-1. Add or edit the host entry in `modules/disko.nix` with `device` (must start with `/dev/disk/by-id/`) and optional `swapSize` (defaults to `"24G"`) or `mkDisko`.
+1. Add or edit the host entry in `modules/flake/disko.nix` with `device` (must start with `/dev/disk/by-id/`) and optional `swapSize` (defaults to `"24G"`) or `mkDisko`.
 2. Import `inputs.self.nixosModules.disko-<host>` in the host's configuration (e.g., `modules/_hosts/<host>/default.nix`), alongside `fileSystems."/persist".neededForBoot = true;` and `fileSystems."/var/log".neededForBoot = true;`.
 3. Run `nix flake check` to execute `checks.<system>.disko-layouts`, which verifies:
    * Every `device` uses a deterministic `/dev/disk/by-id/` path.
    * No two hosts target the same physical device ID.
 
-* For desktop hosts using SDDM and KWallet with persistence (`modules/features/desktop/keyring.nix`), ensure `~/.local/share/kwalletd` and `~/.config/kwalletrc` are persisted under `/persist` (`mode = "0700"`). If using SDDM autologin with LUKS key inheritance, keep the LUKS passphrase, login password, and `kdewallet` password aligned; see [Secret Management](secrets.md) and [Operations](operations.md).
+* For desktop hosts using SDDM and KWallet with persistence (`modules/features/security/keyring.nix`), ensure `~/.local/share/kwalletd` and `~/.config/kwalletrc` are persisted under `/persist` (`mode = "0700"`). If using SDDM autologin with LUKS key inheritance, keep the LUKS passphrase, login password, and `kdewallet` password aligned; see [Secret Management](secrets.md) and [Operations](operations.md).
 
 ---
 
@@ -37,10 +37,10 @@ Before running any Disko command, boot into the NixOS Live ISO and verify the ph
 
 2. **Confirm every item on this checklist before proceeding:**
    * [ ] **Exact ID match:** The `/dev/disk/by-id/...` entry for your target host exists and points to a whole block device (e.g., `../../nvme0n1`), **not** a partition (`-part1`, `-part2`).
-   * [ ] **Non-target isolation:** Other drives in `lsblk` (such as a dual-boot Windows NVMe with `ntfs` or Microsoft Reserved partitions) do **not** match the target `device` path in `modules/disko.nix`.
+   * [ ] **Non-target isolation:** Other drives in `lsblk` (such as a dual-boot Windows NVMe with `ntfs` or Microsoft Reserved partitions) do **not** match the target `device` path in `modules/flake/disko.nix`.
    * [ ] **Data safety:** Any critical files in `/persist` or user directories on the target drive have already been backed up externally.
 
-*(If you replaced the SSD in an existing machine, update its `device` path in `modules/disko.nix` and run `nix flake check` before continuing.)*
+*(If you replaced the SSD in an existing machine, update its `device` path in `modules/flake/disko.nix` and run `nix flake check` before continuing.)*
 
 ---
 

@@ -78,7 +78,7 @@ When rotating recipients, ensure the affected ciphertext is re-encrypted for the
 
 ### Persistence & Credential Auto-Unlock (`oo7.keyring-encryption-password`)
 
-In `modules/features/desktop/keyring.nix`, persist both keyring state and the encrypted credential directory under `/persist` (`mode = "0700"`):
+In `modules/features/security/keyring.nix`, persist both keyring state and the encrypted credential directory under `/persist` (`mode = "0700"`):
 
 * `~/.local/share/keyrings`
 * `~/.config/credstore.encrypted`

@@ -67,7 +67,7 @@ The repository configuration and documentation have been checked against the cur
 
 ## Forking
 
-Personal values (primary user name, Git/Jujutsu author, personal Cachix cache) live in [`modules/identity.nix`](modules/identity.nix). Set `identity.cachix = null` to drop the personal cache. The `ell-nixos-config` entries in `nixConfig` in `flake.nix` must be edited by hand because `nixConfig` cannot reference modules. The hosts in [`modules/hosts.nix`](modules/hosts.nix) and [`modules/_hosts/`](modules/_hosts/) are hardware-specific; replace them with your own. Point the `mysecrets` input at your own vault (see [Secret handling](docs/secrets.md)).
+Personal values (primary user name, Git/Jujutsu author, personal Cachix cache) live in [`modules/flake/identity.nix`](modules/flake/identity.nix). Set `identity.cachix = null` to drop the personal cache. The `ell-nixos-config` entries in `nixConfig` in `flake.nix` must be edited by hand because `nixConfig` cannot reference modules. The hosts in [`modules/flake/hosts.nix`](modules/flake/hosts.nix) and [`modules/_hosts/`](modules/_hosts/) are hardware-specific; replace them with your own. Point the `mysecrets` input at your own vault (see [Secret handling](docs/secrets.md)).
 
 CI enables each feature only when its credentials are configured, so a fork with no configuration still passes flake checks and evaluation:
 
@@ -80,8 +80,8 @@ CI enables each feature only when its credentials are configured, so a fork with
 ## Repository map
 
 - [`flake.nix`](flake.nix) declares inputs and loads the module tree.
-- [`modules/hosts.nix`](modules/hosts.nix) defines the current NixOS outputs; [`modules/_hosts/`](modules/_hosts/) contains host-specific settings.
-- [`modules/features/`](modules/features/) contains shared features organized by apps, core, desktop, dev, hardware, security, and services.
+- [`modules/flake/hosts.nix`](modules/flake/hosts.nix) defines the current NixOS outputs; [`modules/_hosts/`](modules/_hosts/) contains host-specific settings.
+- [`modules/features/`](modules/features/) contains shared features organized by `apps`, `cli`, `core`, `desktop`, `dev`, `hardware`, `security`, `shell`, and `theme`.
 - [`modules/_example/module.nix`](modules/_example/module.nix) is a reusable module example. The `_example` directory is excluded from automatic discovery; see [Adding a feature](docs/module-example.md) to adapt it.
 
 Umbreon's storage, persistence, graphics, and boot settings are hardware-dependent. Winpooter assumes WSL is already provisioned; this repository does not provide a WSL provisioning flow. Initial age-identity placement, physical installation, and recovery have not been tested here. Evaluation alone does not verify installation or hardware behavior. See the dedicated guides rather than treating either host as a general-purpose installation recipe.
@@ -93,4 +93,3 @@ Umbreon's storage, persistence, graphics, and boot settings are hardware-depende
 - [Bare-metal installation](docs/install.md) — Umbreon's machine-specific Disko layout, SSH/age key bootstrap, and destructive provisioning procedure.
 - [Secret handling](docs/secrets.md) — private input access, age encryption, and secret maintenance.
 - [Adding a feature](docs/module-example.md) — examples for extending shared modules.
-- [Writing wrapper modules](docs/wrappers.md) — configuring portable wrapped apps and per-host overrides with `nix-wrapper-modules`.

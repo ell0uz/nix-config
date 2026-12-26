@@ -33,7 +33,7 @@ struct Cli {
 enum Commands {
     /// Launch the interactive TUI (default).
     Menu,
-    /// List configured NixOS hosts discovered from modules/hosts.nix.
+    /// List configured NixOS hosts discovered from modules/flake/hosts.nix.
     Hosts,
     /// Run a named command from built-ins or TOML config.
     Run {

@@ -8,8 +8,8 @@ Use a **Home Manager module** for programs and packages in a user's environment.
 
 | Configuration | Module class | Existing example |
 | --- | --- | --- |
-| User application or CLI tool | `flake.modules.homeManager` | `witr`, `nh`, `brave-origin` |
-| System-wide package or service | `flake.modules.nixos` | `btop` |
+| User application or CLI tool | `flake.modules.homeManager` | `witr`, `nh`, `librewolf` |
+| System-wide package or service | `flake.modules.nixos` | `eza`, `starship` |
 | Machine-specific settings | `modules/_hosts/<host>/` | `modules/_hosts/umbreon/` |
 
 Search `modules/features/` before adding something. If the feature already exists, change that module rather than adding a duplicate.
@@ -19,11 +19,15 @@ Search `modules/features/` before adding something. If the feature already exist
 Shared features are kept in folders under `modules/features/`:
 
 ```text
-modules/features/apps/       Applications and command-line tools
+modules/features/apps/       User-facing desktop & media apps
+modules/features/cli/        CLI and TUI utilities
+modules/features/core/       OS and system foundation
+modules/features/desktop/    Wayland compositor, shell, display manager
 modules/features/dev/        Development tools
-modules/features/desktop/    Desktop components
-modules/features/services/   Services
-modules/features/core/       Common system configuration
+modules/features/hardware/   Hardware, drivers & fan control
+modules/features/security/   Auth, privilege escalation & keyrings
+modules/features/shell/      Shells, prompts & terminals
+modules/features/theme/      Stylix, fonts, cursor & icon themes
 ```
 
 A feature file exports configuration through `flake.modules`. For example:
@@ -36,7 +40,7 @@ A feature file exports configuration through `flake.modules`. For example:
 }
 ```
 
-`flake.nix` uses import-tree to discover modules. Names beginning with `_` are excluded, so `modules/_example/` contains examples but does not enable them. Host files under `modules/_hosts/` are also outside the shared feature tree; `modules/hosts.nix` selects the host directory for each machine.
+`flake.nix` uses import-tree to discover modules. Names beginning with `_` are excluded, so `modules/_example/` contains examples but does not enable them. Host files under `modules/_hosts/` are also outside the shared feature tree; `modules/flake/hosts.nix` selects the host directory for each machine.
 
 The builder in `modules/_lib/mkhost.nix` adds all discovered NixOS modules to each host and shares all discovered Home Manager modules with each host's Home Manager configuration. As a result, a feature under `modules/features/` is generally composed into every host. The module name does not select a machine. Use a host condition when the feature should not apply everywhere.
 
@@ -52,7 +56,7 @@ Use `home.packages` for a package that does not need a Home Manager program modu
 }
 ```
 
-`witr` is already configured at `modules/features/apps/witr.nix`. For a new tool, replace `pkgs.witr` with a package attribute that exists in this repository's locked nixpkgs input.
+`witr` is already configured at `modules/features/cli/witr.nix`. For a new tool, replace `pkgs.witr` with a package attribute that exists in this repository's locked nixpkgs input.
 
 ## Home Manager: configure a program
 
@@ -76,26 +80,28 @@ Git is already configured in `modules/features/dev/git.nix`; this example shows 
 
 ## Browser: host condition and persistent settings
 
-The existing Brave feature is configured for non-WSL machines. It also keeps the browser profile under `/persist` when impermanence is enabled:
+The existing LibreWolf feature is configured for non-WSL machines, sets `stylix.targets.librewolf.profileNames`, and keeps the browser profile under `/persist` when impermanence is enabled:
 
 ```nix
 {
-  flake.modules.homeManager.brave-origin =
-    { osConfig, lib, pkgs, ... }:
+  flake.modules.homeManager.librewolf =
+    { osConfig, lib, ... }:
     lib.mkIf (!osConfig.dendrix.isWSL) {
-      programs.brave-origin = {
+      stylix.targets.librewolf.profileNames = [ "default" ];
+
+      programs.librewolf = {
         enable = true;
-        dictionaries = [ pkgs.hunspellDictsChromium.en_US ];
+        profiles.default.isDefault = true;
       };
 
       home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
-        directories = [ ".config/BraveSoftware" ];
+        directories = [ ".librewolf" ];
       };
     };
 }
 ```
 
-This feature already exists in `modules/features/apps/brave-origin.nix`. For another browser, use that application's actual program options and profile path. Persistence entries are relative to the user's home directory; persist the data the app needs, not caches by default.
+This feature already exists in `modules/features/apps/librewolf.nix`. For another browser, use that application's actual program options and profile path. Persistence entries are relative to the user's home directory; persist the data the app needs, not caches by default.
 
 ## Development: conditionally configure an editor
 
@@ -121,32 +127,29 @@ The VSCodium feature is skipped on WSL and saves its configuration on impermanen
 
 See `modules/features/dev/vscodium.nix` for the current module. In Home Manager, use `osConfig` to read host options from the surrounding NixOS configuration. Only add a condition when there is a real host requirement.
 
-## Desktop & wrappers: wrap a flake package
+## Desktop: import a flake Home Manager module
 
-Desktop and CLI applications can also be configured as standalone wrapped derivations using `nix-wrapper-modules` (`flake.wrappers.<name>`). Noctalia is one example in this repository:
+When an upstream flake provides its own Home Manager or NixOS module, import it inside the corresponding `flake.modules.*` attribute. Noctalia is one example in this repository:
 
 ```nix
-{ inputs, self, ... }:
+{ inputs, ... }:
 {
-  flake.wrappers.noctalia =
-    { pkgs, wlib, ... }:
-    {
-      imports = [ wlib.wrapperModules.noctalia ];
-      package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      settings.theme.mode = "dark";
-    };
-
   flake.modules.homeManager.noctalia =
-    { osConfig, lib, pkgs, ... }:
-    lib.mkIf (!osConfig.dendrix.isWSL) {
-      home.packages = [
-        self.packages.${pkgs.stdenv.hostPlatform.system}.noctalia
-      ];
+    { osConfig, lib, ... }:
+    {
+      imports = [ inputs.noctalia.homeModules.default ];
+
+      config = lib.mkIf (!osConfig.dendrix.isWSL) {
+        programs.noctalia = {
+          enable = true;
+          settings.theme.mode = "dark";
+        };
+      };
     };
 }
 ```
 
-This requires the `noctalia` input and `inputs.wrappers.flakeModules.wrappers` (imported in `modules/wrappers.nix`). The full configuration is in `modules/features/desktop/noctalia.nix`; see [Writing Wrapper Modules](wrappers.md) for pre-built, custom, and per-host wrapper patterns.
+The full configuration is in `modules/features/desktop/noctalia.nix`. For custom apps that are not automatically themed by Stylix, read `config.lib.stylix.colors` (or `config.lib.stylix.colors.withHashtag`) directly, as in `modules/features/desktop/wlr-which-key.nix` and `modules/features/shell/starship.nix`.
 
 ## NixOS: system package or service
 
@@ -176,7 +179,7 @@ This is an example, not a service currently configured by this repository. Check
 
 ## Host options
 
-Host options are defined in `modules/_lib/dendrix-options.nix` and set for each machine in `modules/hosts.nix`. Existing examples include `dendrix.isWSL`, `dendrix.hasImpermanence`, `dendrix.hasNvidia`, and `dendrix.hasIntel`.
+Host options are defined in `modules/_lib/dendrix-options.nix` and set for each machine in `modules/flake/hosts.nix`. Existing examples include `dendrix.isWSL`, `dendrix.hasImpermanence`, `dendrix.hasNvidia`, and `dendrix.hasIntel`.
 
 In NixOS modules, use `config` to read host options. For example:
 
@@ -206,4 +209,4 @@ just test
 just eval-host umbreon
 ```
 
-`just eval-host` accepts a host configured in `modules/hosts.nix`; this repository currently defines `umbreon` and `winpooter`. Evaluate each host that should receive the feature. Evaluation catches many Nix configuration errors, but it does not determine whether an application or service is appropriate for a particular machine.
+`just eval-host` accepts a host configured in `modules/flake/hosts.nix`; this repository currently defines `umbreon` and `winpooter`. Evaluate each host that should receive the feature. Evaluation catches many Nix configuration errors, but it does not determine whether an application or service is appropriate for a particular machine.
