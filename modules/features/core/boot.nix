@@ -1,4 +1,4 @@
-{
+{inputs, ...}:{
   flake.modules.nixos.boot =
     {
       config,
@@ -30,6 +30,7 @@
           "8bd5ca" # 14 teal         (bright cyan)
           "a5adcb" # 15 subtext0     (bright white)
         ];
+        ttfx = inputs.ttfx.packages.${pkgs.stdenv.hostPlatform.system}.ttfx;
       };
     in
     lib.mkIf (!config.dendrix.isWSL) {

@@ -1,13 +1,12 @@
 {
   lib,
-  callPackage,
   runCommandCC,
   imagemagick,
   rustc,
   colors,
+  ttfx
 }:
 let
-  ttfx = callPackage ./_ttfx-rs.nix { };
   # The console palette is rendered by nick from the same colors as the desktop.
   background = builtins.elemAt colors 0;
   accent = builtins.elemAt colors 2;

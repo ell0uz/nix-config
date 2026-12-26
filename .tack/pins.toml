@@ -1,7 +1,7 @@
 [inputs.apple-emoji-ttf]
 url = "github:samuelngs/apple-emoji-ttf"
 
-[inputs.apple-emoji-ttf.inputs]
+[inputs.apple-emoji-ttf.follows]
 nixpkgs = "nixpkgs"
 flake-parts = "flake-parts"
 
@@ -9,7 +9,7 @@ flake-parts = "flake-parts"
 url = "github:ndfined-crp/ayugram-desktop"
 
 [inputs.cliamp]
-url = "github:bjarneo/cliamp"
+url = "github:bjarneo/cliamp/v3.1.0"
 
 [inputs.cliamp.follows]
 nixpkgs = "nixpkgs"
@@ -40,7 +40,7 @@ url = "github:hercules-ci/flake-parts"
 nixpkgs = "nixpkgs"
 
 [inputs.flea]
-url = "github:thisisgm/flea"
+url = "github:thisisgm/flea/v0.6.1"
 
 [inputs.flea.follows]
 nixpkgs = "nixpkgs"
@@ -129,6 +129,12 @@ url = "github:noctalia-dev/umbriel/cachix"
 url = "github:nix-community/nix-wrapper-modules"
 
 [inputs.wrappers.follows]
+nixpkgs = "nixpkgs"
+
+[inputs.ttfx]
+url = "github:omacom/ttfx/v0.5.1"
+
+[inputs.ttfx.follows]
 nixpkgs = "nixpkgs"
 
 [tack]
