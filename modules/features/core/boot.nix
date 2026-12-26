@@ -11,24 +11,23 @@
       unlockedStatus = "update --status=nick-unlocked";
       timeout = lib.getExe' pkgs.coreutils "timeout";
       theme = pkgs.callPackage ./plymouth/_theme.nix {
-        # TODO: Change later
-        colors = [
-          "24273a" # 0  base         (background)
-          "ed8796" # 1  red
-          "a6da95" # 2  green        (accent)
-          "eed49f" # 3  yellow
-          "8aadf4" # 4  blue
-          "f5bde6" # 5  pink / magenta
-          "8bd5ca" # 6  teal
-          "cad3f5" # 7  text         (foreground)
-          "5b6078" # 8  surface2     (bright black)
-          "ed8796" # 9  red          (bright red)
-          "a6da95" # 10 green        (bright green)
-          "eed49f" # 11 yellow       (bright yellow)
-          "8aadf4" # 12 blue         (bright blue)
-          "f5bde6" # 13 pink         (bright magenta)
-          "8bd5ca" # 14 teal         (bright cyan)
-          "a5adcb" # 15 subtext0     (bright white)
+        colors = with config.dendrix.colors; [
+          base00 # 0  background
+          base08 # 1  red
+          base0B # 2  green
+          base0A # 3  yellow
+          base0D # 4  blue
+          base0E # 5  magenta
+          base0C # 6  cyan
+          base05 # 7  foreground
+          base03 # 8  bright black (gray surface)
+          base08 # 9  bright red
+          base0B # 10 bright green
+          base0A # 11 bright yellow
+          base0D # 12 bright blue
+          base0E # 13 bright magenta
+          base0C # 14 bright cyan
+          base06 # 15 bright white
         ];
         ttfx = inputs.ttfx.packages.${pkgs.stdenv.hostPlatform.system}.ttfx;
       };
