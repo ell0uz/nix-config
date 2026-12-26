@@ -25,6 +25,7 @@
         flea = true;
         cliamp = true;
         eza = true;
+        tealdeer = true;
       };
     };
 }
