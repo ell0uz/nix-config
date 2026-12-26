@@ -16,12 +16,12 @@ on:
 permissions:
   contents: read
 jobs:
-  check-and-format:
+  check-format-build:
     if: >-
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch') && !startsWith(github.event.head_commit.message, 'style: auto-format files with nix fmt')
-    name: Flake Check & Format
+    name: Flake Check, Format & Build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 100
     permissions:
       actions: read
       contents: write
@@ -72,7 +72,6 @@ jobs:
           if [ "${INPUTS_AVAILABLE:-false}" != "true" ]; then
             flake_args=(--override-input mysecrets "path:$RUNNER_TEMP/nix-secrets")
           fi
-
           nix fmt "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file
           nix flake check "${flake_args[@]}" --show-trace --accept-flake-config --no-update-lock-file
       - name: "Check for Concurrent Pushes"
@@ -106,27 +105,6 @@ jobs:
         run: |
           set -euo pipefail
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-  build:
-    needs: check-and-format
-    name: Build & Cache HydraJobs
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - name: "Checkout Repository"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ needs.check-and-format.outputs.head-sha || github.sha }}
-      - name: "Setup Nix & Cachix"
-        id: setup
-        uses: ./.github/actions/setup-nix-env
-        with:
-          cachix-cache: ${{ vars.CACHIX_CACHE }}
-          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-          extra-conf: ${{ env.NIX_EXTRA_CONF }}
       - name: "Build & Push HydraJobs to Cachix ❄️"
         shell: bash
         env:
@@ -136,12 +114,10 @@ jobs:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |-
           set -euo pipefail
-
           extra_args=(--no-update-lock-file)
           if [ "${INPUTS_AVAILABLE:-false}" != "true" ]; then
             extra_args+=(--override-input mysecrets "path:$RUNNER_TEMP/nix-secrets")
           fi
-
           nix_file="$RUNNER_TEMP/collect-hydra-jobs.nix"
           cat <<'EOF' > "$nix_file"
           let
@@ -163,28 +139,26 @@ jobs:
           in
           attrs: builtins.concatStringsSep "\n" (collect "" attrs)
           EOF
-
           mapfile -t targets < <(
             nix eval --raw --accept-flake-config "${extra_args[@]}" .#hydraJobs --apply "$(cat "$nix_file")"
           )
-
           if [ "${#targets[@]}" -eq 0 ]; then
             echo "No derivations found in .#hydraJobs"
             exit 0
           fi
-
           echo "Building ${#targets[@]} targets:"
           printf '  %s\n' "${targets[@]}"
-
-          build_cmd=(
-            nix build -L --no-link --accept-flake-config --keep-going
-            "${extra_args[@]}"
-            "${targets[@]}"
-          )
-
-          if [ "${CACHIX_ENABLED:-false}" = "true" ]; then
-            : "${CACHIX_CACHE:?CACHIX_CACHE must be set when CACHIX_ENABLED is true}"
-            cachix watch-exec --watch-mode post-build-hook "$CACHIX_CACHE" -- "${build_cmd[@]}"
-          else
-            "${build_cmd[@]}"
+          nix build -L --no-link --accept-flake-config \
+            "${extra_args[@]}" "${targets[@]}"
+          if [ "${CACHIX_ENABLED:-false}" != "true" ]; then
+            echo "Cachix disabled; skipping push."
+            exit 0
           fi
+          : "${CACHIX_CACHE:?CACHIX_CACHE must be set when CACHIX_ENABLED is true}"
+          mapfile -t outs < <(
+            nix build --no-link --print-out-paths --accept-flake-config \
+              "${extra_args[@]}" "${targets[@]}"
+          )
+          printf 'Pushing %d outputs to %s:\n' "${#outs[@]}" "$CACHIX_CACHE"
+          printf '  %s\n' "${outs[@]}"
+          cachix push "$CACHIX_CACHE" "${outs[@]}"
