@@ -53,17 +53,17 @@ in
 
   flake.modules.homeManager.noctalia =
     { osConfig, lib, ... }:
-    lib.mkIf (!osConfig.dendrix.isWSL) {
+    {
       imports = [ flakeConfig.flake.wrappers.noctalia.install ];
 
-      wrappers.noctalia.enable = true;
+      config = lib.mkIf (!osConfig.dendrix.isWSL) {
+        wrappers.noctalia.enable = true;
 
-      # Config lives in store → nothing to persist for config.
-      # State + cache are under $HOME → persist across reboots.
-      home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
-        directories = [
-          ".cache/noctalia"
-        ];
+        home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
+          directories = [
+            ".cache/noctalia"
+          ];
+        };
       };
     };
 }
