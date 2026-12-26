@@ -50,7 +50,7 @@ in
 
 ### Existing repo examples
 
-- **Nixpkgs package**: [`modules/features/shell/kitty/default.nix`](../modules/features/shell/kitty/default.nix) wraps `pkgs.kitty` via `wlib.wrapperModules.kitty`.
+- **Nixpkgs package**: [`modules/features/shell/kitty.nix`](../modules/features/shell/kitty.nix) wraps `pkgs.kitty` via `wlib.wrapperModules.kitty`.
 - **Flake-input package**: [`modules/features/desktop/noctalia.nix`](../modules/features/desktop/noctalia.nix) sets `package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;` and wraps it via `wlib.wrapperModules.noctalia`.
 
 ---
