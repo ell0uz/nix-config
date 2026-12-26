@@ -23,7 +23,8 @@ let
   commonNixosModules = [
     dendrixOptionsModule
     determinate.nixosModules.default
-    nixpkgs.nixosModules.notDetected
+    # TODO: Investigate why this causes error
+    # nixpkgs.nixosModules.notDetected
     home-manager.nixosModules.home-manager
     nur.modules.nixos.default
     sops-nix.nixosModules.sops
