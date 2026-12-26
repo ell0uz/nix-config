@@ -1,6 +1,5 @@
 {
   "$declared": {
-    "apple-emoji-ttf": "github:samuelngs/apple-emoji-ttf",
     "ayugram-desktop": "github:ndfined-crp/ayugram-desktop",
     "cliamp": "github:bjarneo/cliamp/v3.1.0",
     "determinate": "https://flakehub.com/f/DeterminateSystems/determinate/*",
@@ -21,20 +20,10 @@
     "nur": "github:nix-community/nur",
     "rust-overlay": "github:oxalica/rust-overlay",
     "sops-nix": "github:Mic92/sops-nix",
-    "stylix": "github:nix-community/stylix",
     "treefmt-nix": "github:numtide/treefmt-nix",
     "ttfx": "github:omacom/ttfx/v0.5.1",
     "umbriel": "github:noctalia-dev/umbriel/cachix",
     "wrappers": "github:nix-community/nix-wrapper-modules"
-  },
-  "apple-emoji-ttf": {
-    "type": "github",
-    "owner": "samuelngs",
-    "repo": "apple-emoji-ttf",
-    "rev": "484daf4e13942437e083d881cae39fbc92d837e1",
-    "narHash": "sha256-5iKMG6cX51ULPeKf/47jhhkyNh+rNk3KuuOg3CfK7xA=",
-    "lastModified": 1784586794,
-    "public": true
   },
   "ayugram-desktop": {
     "type": "github",
@@ -214,15 +203,6 @@
     "rev": "031cadb3ecf121a36c6808fd920bc7475e4215e7",
     "narHash": "sha256-aE8NIdGrZ/b9c6htSyYU7kl9tEXyLayCduCYMewX1Yw=",
     "lastModified": 1796704025,
-    "public": true
-  },
-  "stylix": {
-    "type": "github",
-    "owner": "nix-community",
-    "repo": "stylix",
-    "rev": "a8619dc492ca595b21330e3b0b0ff2bc6fe1a5a8",
-    "narHash": "sha256-zd/L+cAfFntSCH21UnCclwcpSAkP8e6x6fn4SF0v+38=",
-    "lastModified": 1798241621,
     "public": true
   },
   "treefmt-nix": {

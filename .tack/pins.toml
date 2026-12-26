@@ -1,9 +1,3 @@
-[inputs.apple-emoji-ttf]
-url = "github:samuelngs/apple-emoji-ttf"
-
-[inputs.apple-emoji-ttf.follows]
-nixpkgs = "nixpkgs"
-flake-parts = "flake-parts"
 
 [inputs.ayugram-desktop]
 url = "github:ndfined-crp/ayugram-desktop"
@@ -108,12 +102,6 @@ nixpkgs = "nixpkgs"
 url = "github:Mic92/sops-nix"
 
 [inputs.sops-nix.follows]
-nixpkgs = "nixpkgs"
-
-[inputs.stylix]
-url = "github:nix-community/stylix"
-
-[inputs.stylix.follows]
 nixpkgs = "nixpkgs"
 
 [inputs.treefmt-nix]
