@@ -1,6 +1,40 @@
 { config, ... }:
 let
   flakeConfig = config;
+
+  # kitty wants #RRGGBB (with #). dendrix.colors is RRGGBB without #.
+  renderColors =
+    c:
+    let
+      h = n: "#${c.${n}}";
+    in
+    {
+      foreground = h "base05";
+      background = h "base00";
+
+      color0 = h "base00"; # black
+      color1 = h "base08"; # red
+      color2 = h "base0B"; # green
+      color3 = h "base0A"; # yellow
+      color4 = h "base0D"; # blue
+      color5 = h "base0E"; # magenta
+      color6 = h "base0C"; # cyan
+      color7 = h "base05"; # white
+
+      color8 = h "base03"; # bright black
+      color9 = h "base08"; # bright red
+      color10 = h "base0B"; # bright green
+      color11 = h "base0A"; # bright yellow
+      color12 = h "base0D"; # bright blue
+      color13 = h "base0E"; # bright magenta
+      color14 = h "base0C"; # bright cyan
+      color15 = h "base07"; # bright white
+
+      cursor = h "base05";
+      cursor_text_color = h "base00";
+      selection_foreground = h "base00";
+      selection_background = h "base05";
+    };
 in
 {
   flake.wrappers.kitty =
@@ -13,24 +47,12 @@ in
     let
       wrappedFishPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish;
       wrappedFish = lib.getExe' wrappedFishPkg "fish";
-      kittenBin = lib.getExe' pkgs.kitty "kitten";
 
       fontsConf = pkgs.makeFontsConf {
         fontDirectories = [
           pkgs.nerd-fonts.jetbrains-mono
         ];
       };
-
-      kittySearch = pkgs.linkFarm "kitty-search" [
-        {
-          name = "search.py";
-          path = ./search.py;
-        }
-        {
-          name = "scroll_mark.py";
-          path = ./scroll_mark.py;
-        }
-      ];
     in
     {
       imports = [ wlib.wrapperModules.kitty ];
@@ -44,7 +66,7 @@ in
         FONTCONFIG_FILE = "${fontsConf}";
       };
 
-      settings = {
+      settings = renderColors config.dendrix.colors // {
         background_opacity = 0.82;
         inactive_text_alpha = 0.85;
         cursor_shape = "beam";
@@ -57,10 +79,6 @@ in
 
       keybindings = {
         "ctrl+c" = "copy_or_interrupt";
-        "ctrl+f" =
-          "launch --location=hsplit --allow-remote-control ${kittenBin} ${kittySearch}/search.py @active-kitty-window-id";
-        "kitty_mod+f" =
-          "launch --location=hsplit --allow-remote-control ${kittenBin} ${kittySearch}/search.py @active-kitty-window-id";
         "page_up" = "scroll_page_up";
         "page_down" = "scroll_page_down";
         "ctrl+plus" = "change_font_size all +1";
@@ -78,6 +96,7 @@ in
     {
       osConfig,
       lib,
+      pkgs,
       ...
     }:
     {
@@ -87,6 +106,18 @@ in
 
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
         wrappers.kitty.enable = true;
+
+        # Font from dendrix.fonts — flake wrapper hardcodes JetBrainsMono 11.0.
+        wrappers.kitty.font.name = lib.mkForce osConfig.dendrix.fonts.monospace.name;
+        wrappers.kitty.font.size = lib.mkForce osConfig.dendrix.fonts.sizes.terminal;
+
+        # Per-host font package for fontconfig.
+        wrappers.kitty.environment.FONTCONFIG_FILE = lib.mkForce "${pkgs.makeFontsConf {
+          fontDirectories = [ osConfig.dendrix.fonts.monospace.package ];
+        }}";
+
+        # Terminal opacity follows dendrix.opacity.terminal.
+        wrappers.kitty.settings.background_opacity = lib.mkForce osConfig.dendrix.opacity.terminal;
       };
     };
 }

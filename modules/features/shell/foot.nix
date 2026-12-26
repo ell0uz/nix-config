@@ -1,6 +1,35 @@
 { config, ... }:
 let
   flakeConfig = config;
+
+  renderColors =
+    c:
+    let
+      # foot wants RRGGBB without #; dendrix.colors already is that format.
+      h = n: c.${n};
+    in
+    {
+      foreground = h "base05";
+      background = h "base00";
+
+      regular0 = h "base00"; # black
+      regular1 = h "base08"; # red
+      regular2 = h "base0B"; # green
+      regular3 = h "base0A"; # yellow
+      regular4 = h "base0D"; # blue
+      regular5 = h "base0E"; # magenta
+      regular6 = h "base0C"; # cyan
+      regular7 = h "base05"; # white
+
+      bright0 = h "base03";
+      bright1 = h "base08";
+      bright2 = h "base0B";
+      bright3 = h "base0A";
+      bright4 = h "base0D";
+      bright5 = h "base0E";
+      bright6 = h "base0C";
+      bright7 = h "base07";
+    };
 in
 {
   flake.wrappers.foot =
@@ -15,9 +44,7 @@ in
       wrappedFish = lib.getExe' wrappedFishPkg "fish";
 
       fontsConf = pkgs.makeFontsConf {
-        fontDirectories = [
-          pkgs.nerd-fonts.jetbrains-mono
-        ];
+        fontDirectories = [ pkgs.nerd-fonts.jetbrains-mono ];
       };
     in
     {
@@ -39,13 +66,11 @@ in
           bold-text-in-bright = "no";
         };
 
-        colors-dark = {
+        colors-dark = renderColors config.dendrix.colors // {
           alpha = 0.82;
         };
-
-        colors-light = {
+        colors-light = renderColors config.dendrix.colors // {
           alpha = 0.82;
-          # TODO: implement stylix and stuff
         };
 
         scrollback = {
@@ -86,15 +111,25 @@ in
     {
       osConfig,
       lib,
+      pkgs,
       ...
     }:
     {
-      imports = [
-        flakeConfig.flake.wrappers.foot.install
-      ];
+      imports = [ flakeConfig.flake.wrappers.foot.install ];
 
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
         wrappers.foot.enable = true;
+
+        wrappers.foot.settings.main.font =
+          lib.mkForce "${osConfig.dendrix.fonts.monospace.name}:size=${toString osConfig.dendrix.fonts.sizes.terminal}";
+
+        wrappers.foot.env.FONTCONFIG_FILE = lib.mkForce "${pkgs.makeFontsConf {
+          fontDirectories = [ osConfig.dendrix.fonts.monospace.package ];
+        }}";
+
+        # Terminal opacity follows dendrix.opacity.terminal.
+        wrappers.foot.settings.colors-dark.alpha = lib.mkForce osConfig.dendrix.opacity.terminal;
+        wrappers.foot.settings.colors-light.alpha = lib.mkForce osConfig.dendrix.opacity.terminal;
       };
     };
 }

@@ -45,7 +45,10 @@ in
   extraModules ? [ ],
 }:
 nixpkgs.lib.nixosSystem {
-  specialArgs = { inherit inputs; };
+  specialArgs = {
+    inherit inputs;
+    theme = config.dendrix;
+  };
 
   modules =
     commonNixosModules

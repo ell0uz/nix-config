@@ -1,26 +1,21 @@
 {
-  # flake.modules.homeManager.icons =
-  #   {
-  #     osConfig,
-  #     lib,
-  #     pkgs,
-  #     ...
-  #   }:
-  #   let
-  #     iconPackage = pkgs.gruvbox-plus-icons;
-  #     darkName = "Gruvbox-Plus-Dark";
-  #     lightName = "Gruvbox-Plus-Light";
-  #   in
-  #   lib.mkIf (!osConfig.dendrix.isWSL) {
-  #     stylix.icons = {
-  #       enable = true;
-  #       package = iconPackage;
-  #       dark = darkName;
-  #       light = lightName;
-  #     };
+  flake.modules.nixos.icons =
+    { lib, pkgs, ... }:
+    {
+      dendrix.icons = lib.mkDefault {
+        package = pkgs.gruvbox-plus-icons;
+        name = "Gruvbox-Plus-Dark";
+      };
+    };
 
-  #     # Keep dconf in sync for GTK4/libadwaita if Stylix doesn't already set it
-  #     dconf.settings."org/gnome/desktop/interface".icon-theme = lib.mkDefault darkName;
-  #   };
-  # Dropkick stylix and TODO: make our own definition
+  flake.modules.homeManager.icons =
+    { osConfig, lib, ... }:
+    lib.mkIf (!osConfig.dendrix.isWSL) {
+      gtk.iconTheme = {
+        package = osConfig.dendrix.icons.package;
+        name = osConfig.dendrix.icons.name;
+      };
+
+      dconf.settings."org/gnome/desktop/interface".icon-theme = lib.mkDefault osConfig.dendrix.icons.name;
+    };
 }

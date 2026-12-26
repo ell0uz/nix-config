@@ -1,4 +1,15 @@
-{ lib, ... }: {
+{ lib, ... }:
+let
+  fontEntry = lib.types.submodule {
+    options = {
+      package = lib.mkOption { type = lib.types.package; };
+      name = lib.mkOption { type = lib.types.str; };
+    };
+  };
+
+  unitFloat = lib.types.addCheck lib.types.float (x: x >= 0.0 && x <= 1.0);
+in
+{
   options.dendrix = {
     hostname = lib.mkOption {
       type = lib.types.str;
@@ -53,6 +64,89 @@
     homeStateVersion = lib.mkOption {
       type = lib.types.str;
       description = "Home Manager state version for this host";
+    };
+
+    colors = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      description = "Resolved base16/base24 palette.";
+    };
+
+    colorsSemantic = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      description = "Semantic aliases of dendrix.colors (background, foreground, red, ...).";
+    };
+
+    base24Meta = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = { };
+      description = "Scheme metadata + resolved polarity (name, author, variant, system, polarity).";
+    };
+    fonts = lib.mkOption {
+      description = "Fonts. No defaults: every host must set all fields.";
+      type = lib.types.submodule {
+        options = {
+          serif = lib.mkOption { type = fontEntry; };
+          sansSerif = lib.mkOption { type = fontEntry; };
+          monospace = lib.mkOption { type = fontEntry; };
+          emoji = lib.mkOption { type = fontEntry; };
+
+          packages = lib.mkOption {
+            type = lib.types.listOf lib.types.package;
+          };
+
+          sizes = lib.mkOption {
+            type = lib.types.submodule {
+              options = {
+                applications = lib.mkOption { type = lib.types.int; };
+                terminal = lib.mkOption { type = lib.types.int; };
+                popups = lib.mkOption { type = lib.types.int; };
+                desktop = lib.mkOption { type = lib.types.int; };
+              };
+            };
+          };
+        };
+      };
+    };
+
+    icons = lib.mkOption {
+      description = "Icon theme. No defaults: every host must set both fields.";
+      type = lib.types.submodule {
+        options = {
+          package = lib.mkOption { type = lib.types.package; };
+          name = lib.mkOption { type = lib.types.str; };
+        };
+      };
+    };
+
+    cursor = lib.mkOption {
+      description = "Cursor theme. No defaults: every host must set all fields.";
+      type = lib.types.submodule {
+        options = {
+          package = lib.mkOption { type = lib.types.package; };
+          name = lib.mkOption { type = lib.types.str; };
+          size = lib.mkOption { type = lib.types.int; };
+        };
+      };
+    };
+
+    opacity = lib.mkOption {
+      description = "Per-surface opacity (0.0-1.0). No defaults; hosts must set all fields.";
+      type = lib.types.submodule {
+        options = {
+          applications = lib.mkOption { type = unitFloat; };
+          terminal = lib.mkOption { type = unitFloat; };
+          desktop = lib.mkOption { type = unitFloat; };
+          popups = lib.mkOption { type = unitFloat; };
+        };
+      };
+    };
+
+    image = lib.mkOption {
+      description = "Wallpaper path or package, or null.";
+      type = lib.types.nullOr (lib.types.either lib.types.path lib.types.package);
+      default = null;
     };
   };
 }

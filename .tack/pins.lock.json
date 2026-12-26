@@ -20,6 +20,7 @@
     "nur": "github:nix-community/nur",
     "rust-overlay": "github:oxalica/rust-overlay",
     "sops-nix": "github:Mic92/sops-nix",
+    "tinted-theming": "github:tinted-theming/schemes/spec-0.11",
     "treefmt-nix": "github:numtide/treefmt-nix",
     "ttfx": "github:omacom/ttfx/v0.5.1",
     "umbriel": "github:noctalia-dev/umbriel/cachix",
@@ -203,6 +204,15 @@
     "rev": "031cadb3ecf121a36c6808fd920bc7475e4215e7",
     "narHash": "sha256-aE8NIdGrZ/b9c6htSyYU7kl9tEXyLayCduCYMewX1Yw=",
     "lastModified": 1796704025,
+    "public": true
+  },
+  "tinted-theming": {
+    "type": "github",
+    "owner": "tinted-theming",
+    "repo": "schemes",
+    "rev": "6f92e2d42f1ecff784a7a7b2e1dc9da00a97b8b6",
+    "narHash": "sha256-aN2/dKjE+lLJN/2z+igmUU17+df9ayfnqeqQqQsw80E=",
+    "lastModified": 1796070747,
     "public": true
   },
   "treefmt-nix": {

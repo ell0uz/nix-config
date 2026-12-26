@@ -2,6 +2,36 @@
 let
   flakeConfig = config;
   clearSeq = "printf '\\033[2J\\033[3J\\033[1;1H'";
+
+  # fish syntax + pager colors from dendrix palette.
+  # fish accepts #RRGGBB in fish_color_* since 3.x.
+  renderFishColors =
+    c:
+    let
+      h = n: "#${c.${n}}";
+    in
+    ''
+      set -g fish_color_normal ${h "base05"}
+      set -g fish_color_command ${h "base0B"}
+      set -g fish_color_param ${h "base0D"}
+      set -g fish_color_comment ${h "base03"}
+      set -g fish_color_keyword ${h "base0E"}
+      set -g fish_color_quote ${h "base0A"}
+      set -g fish_color_redirection ${h "base0C"}
+      set -g fish_color_end ${h "base0E"}
+      set -g fish_color_error ${h "base08"}
+      set -g fish_color_escape ${h "base0C"}
+      set -g fish_color_operator ${h "base0C"}
+      set -g fish_color_autosuggestion ${h "base03"}
+      set -g fish_color_selection --background=${h "base02"}
+      set -g fish_color_search_match --background=${h "base02"}
+      set -g fish_color_cwd ${h "base0D"}
+      set -g fish_color_history_current --bold
+      set -g fish_pager_color_prefix ${h "base0D"}
+      set -g fish_pager_color_completion ${h "base05"}
+      set -g fish_pager_color_description ${h "base03"}
+      set -g fish_pager_color_selected_background --background=${h "base02"}
+    '';
 in
 {
   flake.wrappers.fish =
@@ -25,7 +55,6 @@ in
 
       runtimePkgs = [ pkgs.zoxide ];
 
-      # Keep normal config/completion discovery active alongside --init-command
       flags."--no-config" = false;
 
       shellAliases = {
@@ -36,6 +65,8 @@ in
         # fish
         ''
           if status is-interactive
+            ${renderFishColors config.dendrix.colors}
+
             function fish_greeting
               if test "$TERM" != "linux"
                 ${krabbyBin} random --no-title --no-mega --no-gmax

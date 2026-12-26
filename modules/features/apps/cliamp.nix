@@ -38,7 +38,7 @@ in
 
               theme = lib.mkOption {
                 type = lib.types.nullOr lib.types.str;
-                default = null;
+                default = "terminal";
                 description = "Theme name (empty string uses default theme).";
               };
 
@@ -88,6 +88,16 @@ in
 
       config = {
         package = lib.mkDefault inputs.cliamp.packages.${pkgs.stdenv.hostPlatform.system}.default;
+
+        settings = {
+          visualizer = "YinYang";
+          theme = "terminal";
+          provider = "cliamp";
+          initial_directory = "~/Music";
+
+          downloads.directory = "~/Downloads";
+          podcast.country = "uz";
+        };
       };
     };
 
@@ -116,27 +126,8 @@ in
         flakeConfig.flake.wrappers.cliamp.install
       ];
 
-      wrappers.cliamp = {
-        enable = true;
-        settings = {
-          visualizer = lib.mkDefault "YinYang";
-          theme = lib.mkDefault "";
-          provider = lib.mkDefault "cliamp";
-          initial_directory = lib.mkDefault "~/Music";
+      wrappers.cliamp.enable = true;
 
-          downloads = {
-            directory = lib.mkDefault "";
-          };
-
-          podcast = {
-            country = lib.mkDefault "uz";
-          };
-        };
-      };
-
-      # Write config.toml via Home Manager instead of pointing CLIAMP_CONFIG_DIR
-      # at a read-only store path, since cliamp writes history.toml, cliamp.log,
-      # bookmarks_migrated, and *.lock files in the same directory.
       xdg.configFile."cliamp/config.toml" = lib.mkIf (resolvedConfig != null) {
         source = resolvedConfig;
       };

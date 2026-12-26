@@ -1,14 +1,33 @@
 {
-  # flake.modules.homeManager.cursor =
-  #   { pkgs, ... }:
-  #   {
-  #     stylix.cursor = {
-  #       enable = true;
-  #       package = pkgs.bibata-cursors;
-  #       name = "Bibata-Modern-Classic";
-  #       size = 24;
-  #     };
-  #   };
+  flake.modules.nixos.cursor =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    {
+      dendrix.cursor = lib.mkDefault {
+        package = pkgs.bibata-cursors;
+        name = "Bibata-Modern-Classic";
+        size = 24;
+      };
 
-  # TODO: Make sure to implement our own variables and dropkick stylix
+      environment.sessionVariables = {
+        XCURSOR_THEME = config.dendrix.cursor.name;
+        XCURSOR_SIZE = toString config.dendrix.cursor.size;
+      };
+    };
+
+  flake.modules.homeManager.cursor =
+    { osConfig, ... }:
+    {
+      home.pointerCursor = {
+        package = osConfig.dendrix.cursor.package;
+        name = osConfig.dendrix.cursor.name;
+        size = osConfig.dendrix.cursor.size;
+        gtk.enable = true;
+        x11.enable = true;
+      };
+    };
 }
