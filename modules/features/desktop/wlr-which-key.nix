@@ -1,4 +1,7 @@
-{ self, ... }:
+{ config, self, ... }:
+let
+  flakeConfig = config;
+in
 {
   flake.wrappers.wlr-which-key =
     {
@@ -13,6 +16,10 @@
       yamlFormat = pkgs.formats.yaml { };
       kittyExe = lib.getExe' self.packages.${system}.kitty "kitty";
       noctaliaExe = lib.getExe' self.packages.${system}.noctalia "noctalia";
+
+      # dendrix palette (flake-level), #RRGGBB — wlr-which-key accepts
+      # #RRGGBB and #RRGGBBAA; alpha e6 = ~90%.
+      c = flakeConfig.dendrix.colors;
 
       mainConfig = yamlFormat.generate "wlr-which-key-config.yaml" config.settings;
 
@@ -89,10 +96,9 @@
 
         settings = {
           font = lib.mkDefault "JetBrainsMono Nerd Font 12";
-          # Somehow integrate stylix
-          background = lib.mkDefault "#181825e6";
-          color = lib.mkDefault "#cdd6f4";
-          border = lib.mkDefault "#89b4fa";
+          background = lib.mkDefault "#${c.base00}e6";
+          color = lib.mkDefault "#${c.base05}";
+          border = lib.mkDefault "#${c.base0D}";
           separator = lib.mkDefault " ➜ ";
           border_width = lib.mkDefault 2;
           corner_r = lib.mkDefault 15;
