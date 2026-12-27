@@ -26,6 +26,8 @@
         cliamp = true;
         eza = true;
         tealdeer = true;
+        fastfetch = true;
+        cava = true;
       };
     };
 }

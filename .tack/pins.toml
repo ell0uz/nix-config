@@ -105,6 +105,9 @@ url = "github:oxalica/rust-overlay"
 [inputs.rust-overlay.follows]
 nixpkgs = "nixpkgs"
 
+[inputs.skwd-wall]
+url = "github:liixini/skwd-wall/nix"
+
 [inputs.sops-nix]
 url = "github:Mic92/sops-nix"
 

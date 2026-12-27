@@ -20,10 +20,10 @@
         };
 
         programs.nixcord = {
-          enable = true;
+          enable = false;
           discord.electron.enable = false;
           discord.phoenix = {
-            enable = true;
+            enable = false;
             clientMod = "sunbird";
           };
 

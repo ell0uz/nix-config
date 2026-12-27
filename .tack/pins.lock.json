@@ -21,6 +21,7 @@
     "noctalia-plugins": "github:noctalia-dev/official-plugins",
     "nur": "github:nix-community/nur",
     "rust-overlay": "github:oxalica/rust-overlay",
+    "skwd-wall": "github:liixini/skwd-wall/nix",
     "sops-nix": "github:Mic92/sops-nix",
     "tinted-theming": "github:tinted-theming/schemes/spec-0.11",
     "treefmt-nix": "github:numtide/treefmt-nix",
@@ -215,6 +216,15 @@
     "rev": "88bc42d9c5909c2ef279c8231f6f128805dae3a8",
     "narHash": "sha256-oU9IMC79Amgv5Jl6PtP6srMdS56c/ApC9rKzVBIEIxg=",
     "lastModified": 1798273644,
+    "public": true
+  },
+  "skwd-wall": {
+    "type": "github",
+    "owner": "liixini",
+    "repo": "skwd-wall",
+    "rev": "3f80b1922aa6674065970dc6b78fc948960e84d5",
+    "narHash": "sha256-iXWuCKOidcaAEg6sbnJRGrNfEPjNkcDYmoiW+YJZ74g=",
+    "lastModified": 1792102657,
     "public": true
   },
   "sops-nix": {

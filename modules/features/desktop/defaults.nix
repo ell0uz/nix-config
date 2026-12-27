@@ -13,10 +13,23 @@
         "text/plain" = "codium.desktop";
         "x-scheme-handler/vscode" = "codium-url-handler.desktop";
         "x-scheme-handler/tg" = "com.ayugram.desktop.desktop";
+
+        # Fallback for apps that check x-scheme-handler/terminal
+        "x-scheme-handler/terminal" = "footclient.desktop";
       };
       associations.added = {
         "application/pdf" = [ "librewolf.desktop" ];
       };
+    };
+
+    # Standard way for Wayland/XDG portals to pick the default terminal
+    xdg.configFile."xdg-terminals.list".text = ''
+      footclient.desktop
+    '';
+
+    # Fallback environment variable for older scripts/programs
+    home.sessionVariables = {
+      TERMINAL = "footclient";
     };
   };
 }
