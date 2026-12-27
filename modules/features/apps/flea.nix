@@ -80,6 +80,33 @@ in
           }
         );
 
+        colors = lib.mkDefault (
+          lib.optionalAttrs (flakeConfig ? dendrix && flakeConfig.dendrix ? colors) (
+            let
+              c = flakeConfig.dendrix.colors;
+            in
+            {
+              background = "#${c.base00}";
+              surface = "#${c.base01}";
+              foreground = "#${c.base05}";
+              muted = "#${c.base04}";
+              border = "#${c.base02}";
+              accent = "#${c.base09}";
+              selection_bg = "#${c.base02}";
+              selection_fg = "#${c.base06}";
+              error = "#${c.base12}";
+            }
+          )
+        );
+
+        appearance = lib.mkDefault {
+          theme = "dark";
+          font_family = "Inter";
+          mono_font_family = "JetBrainsMono Nerd Font";
+          font_size = 13;
+          show_hidden = false;
+        };
+
         env = {
           FONTCONFIG_FILE = "${fontsConf}";
         };
