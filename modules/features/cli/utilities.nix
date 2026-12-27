@@ -15,6 +15,9 @@ _: {
       p7zip
       unzip
       nvtop
+      jq
+      ffmpeg
+      duf
     ];
   };
 }

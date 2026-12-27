@@ -8,7 +8,6 @@
         "x-scheme-handler/https" = "librewolf.desktop";
         "x-scheme-handler/about" = "librewolf.desktop";
         "x-scheme-handler/unknown" = "librewolf.desktop";
-        "application/pdf" = "librewolf.desktop";
 
         "text/plain" = "codium.desktop";
         "x-scheme-handler/vscode" = "codium-url-handler.desktop";
@@ -16,9 +15,6 @@
 
         # Fallback for apps that check x-scheme-handler/terminal
         "x-scheme-handler/terminal" = "footclient.desktop";
-      };
-      associations.added = {
-        "application/pdf" = [ "librewolf.desktop" ];
       };
     };
 

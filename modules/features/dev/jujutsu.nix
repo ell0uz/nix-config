@@ -6,15 +6,29 @@ in
 {
   flake.wrappers.jujutsu =
     {
+      pkgs,
       wlib,
       ...
     }:
     {
       imports = [ wlib.wrapperModules.jujutsu ];
 
+      runtimePkgs = [ pkgs.delta ];
+
       settings = {
         user = {
           inherit (git) name email;
+        };
+        ui = {
+          diff-formatter = ":git";
+          pager = [
+            "delta"
+            "--side-by-side"
+            "--line-numbers"
+            "--navigate"
+            "--hyperlinks"
+            "--syntax-theme=base16"
+          ];
         };
       };
     };

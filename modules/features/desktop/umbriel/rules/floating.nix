@@ -58,6 +58,51 @@
         default_focused = false;
         default_pinned = true;
       }
+      {
+        match = {
+          app_id = "^com\\.dec05eba\\.gpu_screen_recorder$";
+        };
+        default_floating = true;
+        default_floating_size_px = {
+          width = 760;
+          height = 560;
+        };
+        blur = false;
+      }
+      {
+        match = {
+          app_id = "^gpu-screen-recorder-notification$";
+        };
+        default_floating = true;
+        default_focused = false;
+        default_pinned = true;
+        blur = false;
+        default_position = {
+          x = 16;
+          y = 16;
+          anchor = "top_right";
+        };
+      }
+      {
+        match = {
+          app_id = "^com\\.gabm\\.satty$";
+        };
+        default_floating = true;
+        default_floating_size_px = {
+          width = 1280;
+          height = 800;
+        };
+      }
+      {
+        match = {
+          app_id = "^org\\.localsend\\.localsend_app$";
+        };
+        default_floating = true;
+        default_floating_size_px = {
+          width = 900;
+          height = 640;
+        };
+      }
     ];
   };
 }
