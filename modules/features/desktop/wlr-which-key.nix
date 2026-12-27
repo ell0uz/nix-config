@@ -124,7 +124,6 @@ in
         );
 
         settings = {
-          namespace = lib.mkDefault "wlr_which_key";
           font = lib.mkDefault "JetBrainsMono Nerd Font 12";
           background = lib.mkDefault "#${c.base00}cc";
           color = lib.mkDefault "#${c.base05}";
@@ -373,7 +372,7 @@ in
             }
             {
               key = "x";
-              desc = "System & TUIs";
+              desc = "System / TUIs";
               submenu = [
                 {
                   key = "n";
