@@ -197,12 +197,10 @@ in
             }
           ];
         }
-        (lib.optionalAttrs (flakeConfig ? dendrix && flakeConfig.dendrix ? colors) (
-          mkThemeSettings {
-            colors = flakeConfig.dendrix.colors;
-            wrap = lib.mkDefault;
-          }
-        ))
+        (lib.optionalAttrs (flakeConfig ? dendrix && flakeConfig.dendrix ? colors) (mkThemeSettings {
+          colors = flakeConfig.dendrix.colors;
+          wrap = lib.mkDefault;
+        }))
       ];
     };
 
