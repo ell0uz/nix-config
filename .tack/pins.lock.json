@@ -12,6 +12,7 @@
     "impermanence": "github:nix-community/impermanence",
     "import-tree": "github:denful/import-tree",
     "mysecrets": "git+ssh://git@github.com/ell0uz/nix-secrets.git?shallow=1",
+    "nix-flatpak": "github:gmodena/nix-flatpak/v0.8.0",
     "nix-index-database": "github:nix-community/nix-index-database",
     "nixcord": "github:4evy/nixcord",
     "nixos-wsl": "github:nix-community/nixos-wsl",
@@ -136,6 +137,15 @@
     "rev": "dfc6eab6f1f1a4154d3dc5e18c71e480c58ff508",
     "narHash": "sha256-OpI/hkZw7/AIpYzixsXOAFhp6sYNhLj2nJwh1WIjfiQ=",
     "lastModified": 1797981359
+  },
+  "nix-flatpak": {
+    "type": "github",
+    "owner": "gmodena",
+    "repo": "nix-flatpak",
+    "rev": "7c7c1739cf476c2f85642f441f967cd91f479d2c",
+    "narHash": "sha256-nw4/Nzl13+A45km82FF4rXo9O7fGfXNk98UqyTRozog=",
+    "lastModified": 1791644091,
+    "public": true
   },
   "nix-index-database": {
     "type": "github",
