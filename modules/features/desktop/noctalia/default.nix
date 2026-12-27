@@ -130,17 +130,7 @@ in
         home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
           directories = [
             ".cache/noctalia"
-            ".local/state/noctalia/clipboard"
-            ".local/state/noctalia/community-palettes"
-            ".local/state/noctalia/mpvpaper"
-            ".local/state/noctalia/plugins"
-          ];
-          files = [
-            ".local/state/noctalia/notification_history.enc"
-            ".local/state/noctalia/recently_used.json"
-            ".local/state/noctalia/screen_time.json"
-            ".local/state/noctalia/state.toml"
-            ".local/state/noctalia/usage_counts.json"
+            ".local/state/noctalia"
           ];
         };
       };
