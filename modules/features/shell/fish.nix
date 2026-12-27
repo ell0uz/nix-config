@@ -68,24 +68,28 @@ in
             ${renderFishColors config.dendrix.colors}
 
             function fish_greeting
-              # Skip on TTY, dumb terminals, SSH, multiplexers, or IDE subshells
               if test "$TERM" = "linux" -o "$TERM" = "dumb"
-                or set -q SSH_CONNECTION
-                or set -q TMUX
-                or set -q ZELLIJ
-                or test "$TERM_PROGRAM" = "vscode"
                 return
               end
-
-              # Safely handle unset $COLUMNS (defaults to 80 if missing)
-              set -l cols (set -q COLUMNS; and echo $COLUMNS; or echo 80)
-
-              if test "$cols" -ge 115
+            
+              # Query actual terminal pty dimensions (fallback to 0 if uninitialized)
+              set -l cols (tput cols 2>/dev/null; or echo 0)
+              set -l lines (tput lines 2>/dev/null; or echo 0)
+            
+              # 1. Too small for even text-only fastfetch (e.g., short horizontal split or uninitialized pty)
+              if test "$cols" -lt 60 -o "$lines" -lt 18
+                return
+              end
+            
+              # 2. Full logo only when both width >= 115 AND height >= 28 (and outside Zellij if Kitty logo is used)
+              if test "$cols" -ge 115 -a "$lines" -ge 28; and not set -q ZELLIJ
                 ${fastfetchExe}
               else
+                # 3. Medium pane or inside Zellij: compact text-only output
                 ${fastfetchExe} --logo none
               end
             end
+
 
             # Ensure NixOS system and user profile completions are discovered
             for dir in /run/current-system/sw/share/fish/vendor_completions.d /etc/profiles/per-user/$USER/share/fish/vendor_completions.d
