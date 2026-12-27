@@ -36,19 +36,22 @@ let
 
   fastfetch =
     {
-      osConfig ? config,
+      config,
       lib,
       ...
-    }:
+    }@args:
+    let
+      sysConfig = args.osConfig or config;
+    in
     {
       imports = [
         flakeConfig.flake.wrappers.fastfetch.install
       ];
 
-      config = lib.mkIf (!(osConfig.dendrix.isWSL or false)) {
+      config = lib.mkIf (!(sysConfig.dendrix.isWSL or false)) {
         wrappers.fastfetch = {
           enable = true;
-          settings = renderColors osConfig.dendrix.colors;
+          settings = renderColors sysConfig.dendrix.colors;
         };
       };
     };
@@ -79,7 +82,7 @@ in
             brightColor = false;
             key = {
               type = "both";
-              width = 14;
+              width = 20;
             };
             bar = {
               width = 10;
@@ -106,6 +109,13 @@ in
             "host"
             "kernel"
             "uptime"
+            {
+              type = "disk";
+              key = "OS Age";
+              keyIcon = "";
+              folders = "/nix"; # More reliable on NixOS setups with ephemeral root
+              format = "{days} days";
+            }
             "packages"
             "shell"
             "wm"

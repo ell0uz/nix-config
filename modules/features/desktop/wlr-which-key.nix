@@ -27,6 +27,7 @@ in
         lib.getExe' inputs.ayugram-desktop.packages.${pkgs.stdenv.hostPlatform.system}.ayugram-desktop
           "AyuGram";
       fleaExe = lib.getExe' self.packages.${system}.flea "flea";
+      skwdWallExe = lib.getExe' inputs.skwd-wall.packages.${pkgs.stdenv.hostPlatform.system}.skwd-wall-v2 "skwd-wall-v2";
 
       # dendrix palette (flake-level), #RRGGBB — wlr-which-key accepts
       # #RRGGBB and #RRGGBBAA; alpha e6 = ~90%.
@@ -232,27 +233,22 @@ in
                 {
                   key = "l";
                   desc = "Wallpaper Panel";
-                  cmd = "${noctaliaExe} msg panel-toggle wallpaper";
+                  cmd = "${skwdWallExe}";
                 }
                 {
                   key = "n";
                   desc = "Next Wallpaper";
-                  cmd = "${noctaliaExe} msg wallpaper-next";
+                  cmd = "${skwdWallExe} next";
                 }
                 {
                   key = "p";
                   desc = "Previous Wallpaper";
-                  cmd = "${noctaliaExe} msg wallpaper-previous";
+                  cmd = "${skwdWallExe} prev";
                 }
                 {
                   key = "r";
                   desc = "Random Wallpaper";
-                  cmd = "${noctaliaExe} msg wallpaper-random";
-                }
-                {
-                  key = "v";
-                  desc = "Video Wallpaper (mpvpaper)";
-                  cmd = "${noctaliaExe} msg panel-toggle noctalia/mpvpaper:picker";
+                  cmd = "${skwdWallExe} random";
                 }
               ];
             }

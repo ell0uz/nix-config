@@ -46,7 +46,7 @@ in
       starshipBin = lib.getExe' starshipPkg "starship";
       ezaPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.eza;
       ezaBin = lib.getExe' ezaPkg "eza";
-      krabbyBin = lib.getExe pkgs.krabby;
+      fastfetchExe = lib.getExe flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fastfetch;
       nixYourShellBin = lib.getExe pkgs.nix-your-shell;
       zoxideBin = lib.getExe pkgs.zoxide;
     in
@@ -69,7 +69,7 @@ in
 
             function fish_greeting
               if test "$TERM" != "linux"
-                ${krabbyBin} random --no-title --no-mega --no-gmax
+                ${fastfetchExe}
               end
             end
 

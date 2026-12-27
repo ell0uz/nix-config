@@ -284,7 +284,7 @@
 
           # Session / power chooser (replace with your menu/script if you want a GUI prompt)
           "Mod+Escape" = {
-            action = "spawn ${noctaliaExe} msg session menu";
+            action = "spawn ${noctaliaExe} msg panel-toggle session";
             repeat = false;
           };
         };

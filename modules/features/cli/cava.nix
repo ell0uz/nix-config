@@ -23,20 +23,22 @@ let
 
   cava =
     {
-      osConfig ? config,
+      config,
       lib,
       ...
-    }:
+    }@args:
+    let
+      sysConfig = args.osConfig or config;
+    in
     {
       imports = [
         flakeConfig.flake.wrappers.cava.install
       ];
 
-      config = lib.mkIf (!(osConfig.dendrix.isWSL or false)) {
+      config = lib.mkIf (!(sysConfig.dendrix.isWSL or false)) {
         wrappers.cava = {
           enable = true;
-          # Overrides the leaf defaults cleanly
-          settings = renderColors osConfig.dendrix.colors;
+          settings = renderColors sysConfig.dendrix.colors;
         };
       };
     };
