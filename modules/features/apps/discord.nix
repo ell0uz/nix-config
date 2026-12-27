@@ -20,12 +20,10 @@
         };
 
         programs.nixcord = {
-          # TODO: Temporarily donate a leg to run the wheel
-          enable = false;
+          enable = true;
           discord.electron.enable = false;
           discord.phoenix = {
-            # TODO: Temporarily donate a leg to run the wheel
-            enable = false;
+            enable = true;
             clientMod = "sunbird";
           };
 

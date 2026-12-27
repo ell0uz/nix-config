@@ -1,4 +1,9 @@
-{ config, self, ... }:
+{
+  inputs,
+  config,
+  self,
+  ...
+}:
 let
   flakeConfig = config;
 in
@@ -16,6 +21,12 @@ in
       yamlFormat = pkgs.formats.yaml { };
       kittyExe = lib.getExe' self.packages.${system}.kitty "kitty";
       noctaliaExe = lib.getExe' self.packages.${system}.noctalia "noctalia";
+      footclientExe = lib.getExe' self.packages.${system}.foot "footclient";
+      librewolfExe = lib.getExe' pkgs.librewolf "librewolf";
+      ayugramExe =
+        lib.getExe' inputs.ayugram-desktop.packages.${pkgs.stdenv.hostPlatform.system}.ayugram-desktop
+          "AyuGram";
+      fleaExe = lib.getExe' self.packages.${system}.flea "flea";
 
       # dendrix palette (flake-level), #RRGGBB — wlr-which-key accepts
       # #RRGGBB and #RRGGBBAA; alpha e6 = ~90%.
@@ -178,9 +189,34 @@ in
                   cmd = "${noctaliaExe} msg panel-toggle control-center";
                 }
                 {
+                  key = "n";
+                  desc = "Network Panel";
+                  cmd = "${noctaliaExe} msg panel-toggle control-center network";
+                }
+                {
+                  key = "w";
+                  desc = "Toggle Wi-Fi";
+                  cmd = "${noctaliaExe} msg wifi-toggle";
+                }
+                {
                   key = "a";
                   desc = "Audio Controls";
                   cmd = "${noctaliaExe} msg panel-toggle control-center audio";
+                }
+                {
+                  key = "b";
+                  desc = "Bluetooth Panel";
+                  cmd = "${noctaliaExe} msg panel-toggle control-center bluetooth";
+                }
+                {
+                  key = "t";
+                  desc = "Toggle Dark/Light";
+                  cmd = "${noctaliaExe} msg theme-mode-toggle";
+                }
+                {
+                  key = "p";
+                  desc = "Color Picker";
+                  cmd = "${noctaliaExe} msg color-pick";
                 }
                 {
                   key = "x";
@@ -190,18 +226,69 @@ in
               ];
             }
             {
+              key = "w";
+              desc = "Wallpapers";
+              submenu = [
+                {
+                  key = "l";
+                  desc = "Wallpaper Panel";
+                  cmd = "${noctaliaExe} msg panel-toggle wallpaper";
+                }
+                {
+                  key = "n";
+                  desc = "Next Wallpaper";
+                  cmd = "${noctaliaExe} msg wallpaper-next";
+                }
+                {
+                  key = "p";
+                  desc = "Previous Wallpaper";
+                  cmd = "${noctaliaExe} msg wallpaper-previous";
+                }
+                {
+                  key = "r";
+                  desc = "Random Wallpaper";
+                  cmd = "${noctaliaExe} msg wallpaper-random";
+                }
+                {
+                  key = "v";
+                  desc = "Video Wallpaper (mpvpaper)";
+                  cmd = "${noctaliaExe} msg panel-toggle noctalia/mpvpaper:picker";
+                }
+              ];
+            }
+            {
               key = "a";
               desc = "Apps";
               submenu = [
                 {
                   key = "t";
-                  desc = "Terminal (Kitty)";
-                  cmd = kittyExe;
+                  desc = "Terminal (footclient)";
+                  cmd = footclientExe;
+                }
+                {
+                  key = "b";
+                  desc = "Browser (LibreWolf)";
+                  cmd = librewolfExe;
                 }
                 {
                   key = "m";
+                  desc = "Messages (AyuGram)";
+                  cmd = ayugramExe;
+                }
+                {
+                  key = "f";
+                  desc = "Files (Flea)";
+                  cmd = fleaExe;
+                }
+                {
+                  key = "s";
                   desc = "System Monitor (btop)";
-                  cmd = "${kittyExe} -e ${lib.getExe pkgs.btop}";
+                  cmd = "${footclientExe} -e ${lib.getExe pkgs.btop}";
+                }
+                {
+                  key = "k";
+                  desc = "Terminal (Kitty)";
+                  cmd = kittyExe;
                 }
               ];
             }

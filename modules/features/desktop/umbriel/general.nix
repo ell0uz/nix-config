@@ -5,6 +5,7 @@
     { pkgs, ... }:
     let
       noctaliaExe = lib.getExe' self.packages.${pkgs.stdenv.hostPlatform.system}.noctalia "noctalia";
+      footExe = (lib.getExe' self.packages.${pkgs.stdenv.hostPlatform.system}.foot "foot") + " -s";
     in
     {
       includeOptional = [
@@ -14,7 +15,10 @@
 
       # https://docs.noctalia.dev/umbriel/general
       settings.general = {
-        autostart = [ noctaliaExe ];
+        autostart = [
+          noctaliaExe
+          footExe
+        ];
         show_cheatsheet = false;
         xwayland = true;
         xwayland_xsettings = true;

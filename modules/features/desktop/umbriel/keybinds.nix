@@ -4,7 +4,7 @@
     { pkgs, ... }:
     let
       inherit (pkgs.stdenv.hostPlatform) system;
-      footExe = lib.getExe' self.packages.${system}.foot "foot";
+      footclientExe = lib.getExe' self.packages.${system}.foot "footclient";
       noctaliaExe = lib.getExe' self.packages.${system}.noctalia "noctalia";
       wlrWhichKeyExe = lib.getExe' self.packages.${system}.wlr-which-key "wlr-which-key";
     in
@@ -13,7 +13,7 @@
         keybinds = {
           # Applications, session, and quick menus
           "Mod+Return" = {
-            action = "spawn ${footExe}";
+            action = "spawn ${footclientExe}";
             repeat = false;
           };
           "Mod" = "spawn ${noctaliaExe} msg panel-toggle launcher";
@@ -25,14 +25,20 @@
             action = "spawn ${wlrWhichKeyExe} --initial-keys p";
             repeat = false;
           };
+          "Mod+N" = "spawn ${wlrWhichKeyExe} --initial-keys n";
+          "Mod+A" = "spawn ${wlrWhichKeyExe} --initial-keys a";
           "Mod+Q" = {
             action = "window-close";
             repeat = false;
           };
-          "Mod+Escape" = "session-quit";
+          "Mod+Alt+Escape" = "session-quit";
           "Mod+Shift+Escape" = {
             action = "shortcuts-inhibit-toggle";
             allow_when_inhibited = true;
+            repeat = false;
+          };
+          "Mod+Shift+S" = {
+            action = "screenshot-region";
             repeat = false;
           };
           "Print" = {
@@ -54,19 +60,19 @@
             repeat = false;
           };
           "Mod+Ctrl+A" = {
-            action = "spawn ${noctaliaExe} msg panel-toggle audio";
+            action = "spawn ${noctaliaExe} msg panel-toggle control-center audio";
             repeat = false;
           };
           "Mod+Ctrl+B" = {
-            action = "spawn ${noctaliaExe} msg panel-toggle bluetooth";
+            action = "spawn ${noctaliaExe} msg panel-toggle control-center bluetooth";
             repeat = false;
           };
           "Mod+Ctrl+N" = {
-            action = "spawn ${noctaliaExe} msg panel-toggle network";
+            action = "spawn ${noctaliaExe} msg panel-toggle control-center network";
             repeat = false;
           };
           "Mod+Ctrl+P" = {
-            action = "spawn ${noctaliaExe} msg panel-toggle power";
+            action = "spawn ${noctaliaExe} msg panel-toggle session";
             repeat = false;
           };
 
@@ -271,6 +277,16 @@
           "Mod+Ctrl+Shift+Right" = "column-move-to-output-right";
           "Mod+Ctrl+Up" = "column-move-to-workspace-previous";
           "Mod+Ctrl+Down" = "column-move-to-workspace-next";
+          "Mod+V" = {
+            action = "spawn ${noctaliaExe} msg panel-toggle clipboard";
+            repeat = false;
+          };
+
+          # Session / power chooser (replace with your menu/script if you want a GUI prompt)
+          "Mod+Escape" = {
+            action = "spawn ${noctaliaExe} msg session menu";
+            repeat = false;
+          };
         };
       };
     };

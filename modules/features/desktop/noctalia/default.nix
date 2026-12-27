@@ -49,29 +49,29 @@ in
           version = 2;
 
           dark = {
-            primary = "#${c.base0D}";
+            primary = "#${c.base0B}";
             on_primary = "#${c.base00}";
-            secondary = "#${c.base0E}";
+            secondary = "#${c.base09}";
             on_secondary = "#${c.base00}";
             tertiary = "#${c.base0C}";
             on_tertiary = "#${c.base00}";
             error = "#${c.base08}";
-            on_error = "#${c.base00}";
+            on_error = "#${c.base07}";
             surface = "#${c.base00}";
             on_surface = "#${c.base05}";
-            surface_container = "#${c.base01}";
-            on_surface_variant = "#${c.base03}";
-            outline_variant = "#${c.base03}";
-            hover = "#${c.base02}";
-            on_hover = "#${c.base05}";
+            surface_container = "#${c.base10}";
+            on_surface_variant = "#${c.base04}";
+            outline_variant = "#${c.base02}";
+            hover = "#${c.base01}";
+            on_hover = "#${c.base06}";
 
             terminal = {
               background = "#${c.base00}";
               foreground = "#${c.base05}";
-              cursor = "#${c.base05}";
+              cursor = "#${c.base0B}";
               cursor_text = "#${c.base00}";
-              selection_bg = "#${c.base03}";
-              selection_fg = "#${c.base05}";
+              selection_bg = "#${c.base02}";
+              selection_fg = "#${c.base06}";
 
               normal = {
                 black = "#${c.base00}";
@@ -86,12 +86,12 @@ in
 
               bright = {
                 black = "#${c.base03}";
-                red = "#${c.base08}";
-                green = "#${c.base0B}";
-                yellow = "#${c.base0A}";
-                blue = "#${c.base0D}";
-                magenta = "#${c.base0E}";
-                cyan = "#${c.base0C}";
+                red = "#${c.base12}";
+                green = "#${c.base14}";
+                yellow = "#${c.base13}";
+                blue = "#${c.base16}";
+                magenta = "#${c.base17}";
+                cyan = "#${c.base15}";
                 white = "#${c.base07}";
               };
             };
