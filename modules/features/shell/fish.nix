@@ -68,8 +68,22 @@ in
             ${renderFishColors config.dendrix.colors}
 
             function fish_greeting
-              if test "$TERM" != "linux"
+              # Skip on TTY, dumb terminals, SSH, multiplexers, or IDE subshells
+              if test "$TERM" = "linux" -o "$TERM" = "dumb"
+                or set -q SSH_CONNECTION
+                or set -q TMUX
+                or set -q ZELLIJ
+                or test "$TERM_PROGRAM" = "vscode"
+                return
+              end
+
+              # Safely handle unset $COLUMNS (defaults to 80 if missing)
+              set -l cols (set -q COLUMNS; and echo $COLUMNS; or echo 80)
+
+              if test "$cols" -ge 115
                 ${fastfetchExe}
+              else
+                ${fastfetchExe} --logo none
               end
             end
 
