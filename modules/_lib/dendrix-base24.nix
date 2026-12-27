@@ -75,10 +75,7 @@ let
         let
           m = builtins.match "[[:space:]]*(base[0-9A-Fa-f]{2})[[:space:]]*:[[:space:]]*[\"']?#?([0-9A-Fa-f]{6})[\"']?[[:space:]]*(#.*)?$" line;
         in
-        if m == null then
-          null
-        else
-          lib.nameValuePair (builtins.elemAt m 0) (builtins.elemAt m 1);
+        if m == null then null else lib.nameValuePair (builtins.elemAt m 0) (builtins.elemAt m 1);
 
       matchMeta =
         line:
@@ -117,13 +114,7 @@ let
 
   hasAnyBase =
     x:
-    builtins.isAttrs x
-    && lib.any (k: builtins.match "base[0-9A-Fa-f]{2}" k != null) (lib.attrNames x);
-
-  validateHex =
-    k: v:
-    lib.assertMsg (builtins.match "[0-9A-Fa-f]{6}" v != null)
-      "dendrix.base24: invalid hex color for ${k}: '${v}'";
+    builtins.isAttrs x && lib.any (k: builtins.match "base[0-9A-Fa-f]{2}" k != null) (lib.attrNames x);
 
   # scheme -> { palette; meta }
   resolve =
@@ -155,11 +146,14 @@ let
       normalized = normalizePalette afterOverride;
       filled = fillBase24 normalized;
 
-      checked = lib.mapAttrs (k: v: lib.warnIf (builtins.match "[0-9A-Fa-f]{6}" v == null)
-        "dendrix.base24: non-6-digit hex for ${k}: '${v}'" v) filled;
+      checked = lib.mapAttrs (
+        k: v:
+        lib.warnIf (
+          builtins.match "[0-9A-Fa-f]{6}" v == null
+        ) "dendrix.base24: non-6-digit hex for ${k}: '${v}'" v
+      ) filled;
 
-      system =
-        meta.system or (if lib.all (s: rawPalette ? ${s}) base24Extra then "base24" else "base16");
+      system = meta.system or (if lib.all (s: rawPalette ? ${s}) base24Extra then "base24" else "base16");
     in
     {
       palette = checked;
