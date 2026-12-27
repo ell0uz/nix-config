@@ -1,4 +1,4 @@
-# Kanata kernel-level keyboard remapper (Caps Lock -> Esc, toggleable Alt -> M1 gaming layer)
+# Kanata kernel-level keyboard remapper (Caps Lock -> Esc, Right Alt tap=M1 / hold=RAlt)
 {
   flake.modules.nixos.kanata =
     { config, lib, ... }:
@@ -9,17 +9,16 @@
           extraDefCfg = "process-unmapped-keys yes";
           config = ''
             (defsrc
-              caps lalt ralt
+              caps ralt
             )
 
-            ;; Default layer: Caps Lock -> Esc, normal Left Alt, Right Alt toggles gaming mode
+            (defalias
+              ;; Tap Right Alt -> M1 (left click); hold (or press another key) -> normal Right Alt
+              ralt-m1 (tap-hold-press 180 180 mlft ralt)
+            )
+
             (deflayer base
-              esc  lalt (layer-switch gaming)
-            )
-
-            ;; Gaming layer: Left Alt -> M1 (left click), Right Alt returns to base layer
-            (deflayer gaming
-              esc  mlft (layer-switch base)
+              esc  @ralt-m1
             )
           '';
         };
