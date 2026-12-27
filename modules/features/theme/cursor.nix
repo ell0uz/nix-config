@@ -23,6 +23,7 @@
     { osConfig, ... }:
     {
       home.pointerCursor = {
+        enable = true;
         package = osConfig.dendrix.cursor.package;
         name = osConfig.dendrix.cursor.name;
         size = osConfig.dendrix.cursor.size;

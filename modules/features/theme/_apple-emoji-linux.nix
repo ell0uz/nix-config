@@ -10,7 +10,7 @@ stdenvNoCC.mkDerivation rec {
 
   src = fetchurl {
     url = "https://github.com/samuelngs/apple-emoji-ttf/releases/download/${version}/AppleColorEmoji-Linux.ttf";
-    hash = lib.fakeHash;
+    hash = "sha256-43x69iZaxKCvbVe8ZehhCad22ZZug0MzRVf2PaSCUW8=";
   };
 
   dontUnpack = true;
@@ -23,7 +23,7 @@ stdenvNoCC.mkDerivation rec {
 
   meta = with lib; {
     description = "Apple Color Emoji font built for Linux";
-    homepage = "https://github.com";
+    homepage = "https://github.com/samuelngs/apple-emoji-ttf";
     license = licenses.unfree;
     platforms = platforms.linux;
   };

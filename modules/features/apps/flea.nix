@@ -13,6 +13,7 @@ in
     let
       tomlFormat = pkgs.formats.toml { };
 
+      # TODO:
       # Mirror system font families from modules/features/core/fonts.nix so the
       # standalone wrapper remains portable (1:1) without losing UI, CJK, or emoji fallbacks.
       fontsConf = pkgs.makeFontsConf {

@@ -17,6 +17,8 @@
     "nixos-wsl": "github:nix-community/nixos-wsl",
     "nixpkgs": "github:nixos/nixpkgs/nixos-unstable",
     "noctalia": "github:noctalia-dev/noctalia/cachix",
+    "noctalia-community-plugins": "github:noctalia-dev/community-plugins",
+    "noctalia-plugins": "github:noctalia-dev/official-plugins",
     "nur": "github:nix-community/nur",
     "rust-overlay": "github:oxalica/rust-overlay",
     "sops-nix": "github:Mic92/sops-nix",
@@ -147,9 +149,9 @@
     "type": "github",
     "owner": "4evy",
     "repo": "nixcord",
-    "rev": "e017ef63ca4a765602dd0b98a7d23ae950aa32a2",
-    "narHash": "sha256-JZeV/ySnR5VQDVfNfnFTtXc10e3CJ2dfUx5ZlQAGON8=",
-    "lastModified": 1798281707,
+    "rev": "7fb7a91c220aa816a7773d47befdc1a8248a12ff",
+    "narHash": "sha256-paYjmSgHtejCwZmpvrOuEHS9N8tn4TqvTAMpiw5Uj7Q=",
+    "lastModified": 1798324025,
     "public": true
   },
   "nixos-wsl": {
@@ -179,13 +181,31 @@
     "lastModified": 1798276497,
     "public": true
   },
+  "noctalia-community-plugins": {
+    "type": "github",
+    "owner": "noctalia-dev",
+    "repo": "community-plugins",
+    "rev": "2aa247e8fcfee57e520048e02eca3e33dfebfe67",
+    "narHash": "sha256-cJDeFpjLFszUTJ5JPPT2T3RWjtG10Vxiuc1Yy/8shgM=",
+    "lastModified": 1797431404,
+    "public": true
+  },
+  "noctalia-plugins": {
+    "type": "github",
+    "owner": "noctalia-dev",
+    "repo": "official-plugins",
+    "rev": "0f2a361af7d3e9fc3f7c23215ac7df2cfbcf9196",
+    "narHash": "sha256-YusIGAgoCIaLmRJ54q4bW4uJXnNrUALJ0D95wdgw9Hw=",
+    "lastModified": 1798023243,
+    "public": true
+  },
   "nur": {
     "type": "github",
     "owner": "nix-community",
     "repo": "nur",
-    "rev": "e6297ce6bb53e1d8cd1fec4d7b139229c62b5235",
-    "narHash": "sha256-fPyfg+q+Q0uPtCym6KsaDCPxQVNXv8J3O78nDOxO4z4=",
-    "lastModified": 1798289117,
+    "rev": "8498d9c9c4112847eb7d3fedd23178e88af67adf",
+    "narHash": "sha256-YnPN5wdEwCP720S9iUdn0Y0xj+5PfbMGvzK1baI/vT0=",
+    "lastModified": 1798326843,
     "public": true
   },
   "rust-overlay": {
