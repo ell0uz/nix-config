@@ -55,15 +55,15 @@
             repeat = false;
           };
           "Mod+Shift+S" = {
-            action = "screenshot-region";
+            action = "spawn ${noctaliaExe} msg screenshot-region";
             repeat = false;
           };
           "Print" = {
-            action = "screenshot-region";
+            action = "spawn ${noctaliaExe} msg screenshot-region";
             repeat = false;
           };
           "Shift+Print" = {
-            action = "screenshot-window";
+            action = "spawn ${noctaliaExe} msg screenshot-window";
             repeat = false;
           };
           "Alt+Print" = {
