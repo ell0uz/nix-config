@@ -10,6 +10,10 @@ in
       wlib,
       ...
     }:
+    let
+      c = flakeConfig.dendrix.colors;
+      polarity = flakeConfig.dendrix.base24Meta.polarity or "dark";
+    in
     {
       imports = [ wlib.wrapperModules.jujutsu ];
 
@@ -23,11 +27,24 @@ in
           diff-formatter = ":git";
           pager = [
             "delta"
+            (if polarity == "light" then "--light" else "--dark")
             "--side-by-side"
             "--line-numbers"
             "--navigate"
             "--hyperlinks"
             "--syntax-theme=base16"
+            "--file-style=bold #${c.base0D}"
+            "--file-decoration-style=#${c.base0D} ul"
+            "--hunk-header-style=file line-number syntax"
+            "--hunk-header-decoration-style=#${c.base02} box"
+            "--line-numbers-left-style=#${c.base03}"
+            "--line-numbers-right-style=#${c.base03}"
+            "--line-numbers-minus-style=#${c.base08}"
+            "--line-numbers-plus-style=#${c.base0B}"
+            "--line-numbers-zero-style=#${c.base03}"
+            "--minus-emph-style=bold #${c.base00} #${c.base08}"
+            "--plus-emph-style=bold #${c.base00} #${c.base0B}"
+            "--whitespace-error-style=#${c.base00} #${c.base08}"
           ];
         };
       };

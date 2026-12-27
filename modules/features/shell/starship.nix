@@ -137,9 +137,12 @@ in
 
   flake.modules.nixos.starship = starship;
 
-  flake.modules.homeManager.starship = starship // {
-    home.persistence."/persist" = {
-      directories = [ ".cache/starship" ];
+  flake.modules.homeManager.starship =
+    { lib, osConfig, ... }:
+    starship
+    // {
+      home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
+        directories = [ ".cache/starship" ];
+      };
     };
-  };
 }
