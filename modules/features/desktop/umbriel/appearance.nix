@@ -18,11 +18,10 @@ in
           optimized = true;
           passes = 3;
           radius = 10;
-          # TODO: Try different noise values
-          noise = 0.05;
+          noise = 0.008;
           brightness = 1.0;
           saturation = 1.1;
-          contrast = 0.89;
+          contrast = 1;
         };
         shadow = {
           enabled = true;

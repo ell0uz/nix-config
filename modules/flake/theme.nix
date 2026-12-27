@@ -97,7 +97,7 @@ in
 
   config = {
     dendrix = {
-      scheme = "${inputs.tinted-theming}/base24/gruvbox-dark.yaml";
+      scheme = "${inputs.tinted-theming}/base16/nord.yaml";
       colors = palette;
       colorsSemantic = b24.semantic palette;
       base24Meta = resolved.meta // {
