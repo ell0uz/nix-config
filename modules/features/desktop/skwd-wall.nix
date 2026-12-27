@@ -1,6 +1,11 @@
 { inputs, ... }: {
   flake.modules.nixos.skwd-wall =
-    { lib, config, pkgs, ... }:
+    {
+      lib,
+      config,
+      pkgs,
+      ...
+    }:
     let
       sleepTargets = [
         "suspend.target"
