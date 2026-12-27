@@ -10,6 +10,7 @@
         enableFishIntegration = false;
 
         settings = {
+          show_startup_tips = false;
           theme = "dendrix";
           themes.dendrix = {
             fg = "#${c.base05}";
