@@ -7,6 +7,7 @@
       footclientExe = lib.getExe' self.packages.${system}.foot "footclient";
       noctaliaExe = lib.getExe' self.packages.${system}.noctalia "noctalia";
       wlrWhichKeyExe = lib.getExe' self.packages.${system}.wlr-which-key "wlr-which-key";
+      gsrUiCliExe = lib.getExe' pkgs.gpu-screen-recorder-ui "gsr-ui-cli";
     in
     {
       settings = {
@@ -27,6 +28,18 @@
           };
           "Mod+N" = "spawn ${wlrWhichKeyExe} --initial-keys n";
           "Mod+A" = "spawn ${wlrWhichKeyExe} --initial-keys a";
+          "Mod+Shift+W" = {
+            action = "spawn ${wlrWhichKeyExe} --initial-keys w";
+            repeat = false;
+          };
+          "Mod+Shift+C" = {
+            action = "spawn ${wlrWhichKeyExe} --initial-keys s";
+            repeat = false;
+          };
+          "Mod+X" = {
+            action = "spawn ${wlrWhichKeyExe} --initial-keys x";
+            repeat = false;
+          };
           "Mod+Q" = {
             action = "window-close";
             repeat = false;
@@ -35,6 +48,10 @@
           "Mod+Shift+Escape" = {
             action = "shortcuts-inhibit-toggle";
             allow_when_inhibited = true;
+            repeat = false;
+          };
+          "Alt+Z" = {
+            action = "spawn ${gsrUiCliExe} toggle-show";
             repeat = false;
           };
           "Mod+Shift+S" = {

@@ -19,20 +19,35 @@ in
     let
       inherit (pkgs.stdenv.hostPlatform) system;
       yamlFormat = pkgs.formats.yaml { };
+
       kittyExe = lib.getExe' self.packages.${system}.kitty "kitty";
       noctaliaExe = lib.getExe' self.packages.${system}.noctalia "noctalia";
       footclientExe = lib.getExe' self.packages.${system}.foot "footclient";
-      librewolfExe = lib.getExe' pkgs.librewolf "librewolf";
-      ayugramExe =
-        lib.getExe' inputs.ayugram-desktop.packages.${pkgs.stdenv.hostPlatform.system}.ayugram-desktop
-          "AyuGram";
       fleaExe = lib.getExe' self.packages.${system}.flea "flea";
-      skwdWallExe =
-        lib.getExe' inputs.skwd-wall.packages.${pkgs.stdenv.hostPlatform.system}.skwd-wall-v2
-          "skwd-wall-v2";
+      btopExe = lib.getExe' self.packages.${system}.btop "btop";
+      cliampExe = lib.getExe' self.packages.${system}.cliamp "cliamp";
+      cavaExe = lib.getExe' self.packages.${system}.cava "cava";
+      nhExe = lib.getExe' self.packages.${system}.nh "nh";
+      nickExe = lib.getExe' self.packages.${system}.nick "nick";
+      aorusFanExe = lib.getExe' self.packages.${system}.aorus-fan "aorus-fan";
+      aorusMuxExe = lib.getExe' self.packages.${system}.aorus-mux "aorus-mux";
+
+      librewolfExe = lib.getExe' pkgs.librewolf "librewolf";
+      ayugramExe = lib.getExe' inputs.ayugram-desktop.packages.${system}.ayugram-desktop "AyuGram";
+      skwdWallExe = lib.getExe' inputs.skwd-wall.packages.${system}.skwd-wall-v2 "skwd-wall-v2";
+      grimExe = lib.getExe pkgs.grim;
+      slurpExe = lib.getExe pkgs.slurp;
+      gsrUiCliExe = lib.getExe' pkgs.gpu-screen-recorder-ui "gsr-ui-cli";
+      obsidianExe = lib.getExe pkgs.obsidian;
+      onlyofficeExe = lib.getExe pkgs.onlyoffice-desktopeditors;
+      vlcExe = lib.getExe pkgs.vlc;
+      nomacsExe = lib.getExe pkgs.nomacs;
+      zathuraExe = lib.getExe pkgs.zathura;
+      localsendExe = lib.getExe pkgs.localsend;
+      qbittorrentExe = lib.getExe pkgs.qbittorrent;
 
       # dendrix palette (flake-level), #RRGGBB — wlr-which-key accepts
-      # #RRGGBB and #RRGGBBAA; alpha e6 = ~90%.
+      # #RRGGBB and #RRGGBBAA; alpha cc = 80% to pair with Umbriel layer blur.
       c = flakeConfig.dendrix.colors;
 
       mainConfig = yamlFormat.generate "wlr-which-key-config.yaml" config.settings;
@@ -109,21 +124,22 @@ in
         );
 
         settings = {
+          namespace = lib.mkDefault "wlr_which_key";
           font = lib.mkDefault "JetBrainsMono Nerd Font 12";
-          background = lib.mkDefault "#${c.base00}e6";
+          background = lib.mkDefault "#${c.base00}cc";
           color = lib.mkDefault "#${c.base05}";
           border = lib.mkDefault "#${c.base0D}";
           separator = lib.mkDefault " ➜ ";
-          border_width = lib.mkDefault 2;
-          corner_r = lib.mkDefault 15;
-          padding = lib.mkDefault 15;
-          rows_per_column = lib.mkDefault 5;
-          column_padding = lib.mkDefault 25;
+          border_width = lib.mkDefault 1;
+          corner_r = lib.mkDefault 0;
+          padding = lib.mkDefault 18;
+          rows_per_column = lib.mkDefault 8;
+          column_padding = lib.mkDefault 28;
 
           anchor = lib.mkDefault "bottom-right";
-          margin_right = lib.mkDefault 0;
-          margin_bottom = lib.mkDefault 5;
-          margin_left = lib.mkDefault 5;
+          margin_right = lib.mkDefault 8;
+          margin_bottom = lib.mkDefault 8;
+          margin_left = lib.mkDefault 8;
           margin_top = lib.mkDefault 0;
 
           inhibit_compositor_keyboard_shortcuts = lib.mkDefault true;
@@ -145,6 +161,11 @@ in
                   cmd = "${noctaliaExe} msg session lock-and-suspend";
                 }
                 {
+                  key = "h";
+                  desc = "Hibernate";
+                  cmd = "systemctl hibernate";
+                }
+                {
                   key = "m";
                   desc = "Session Menu";
                   cmd = "${noctaliaExe} msg panel-toggle session";
@@ -163,17 +184,32 @@ in
             }
             {
               key = "s";
-              desc = "Screenshot";
+              desc = "Capture";
               submenu = [
                 {
                   key = "r";
-                  desc = "Region";
+                  desc = "Region Screenshot";
                   cmd = "${noctaliaExe} msg screenshot-region";
                 }
                 {
                   key = "f";
-                  desc = "Fullscreen";
+                  desc = "Fullscreen Screenshot";
                   cmd = "${noctaliaExe} msg screenshot-fullscreen";
+                }
+                {
+                  key = "a";
+                  desc = "Annotate Region (satty)";
+                  cmd = ''${grimExe} -g "$(${slurpExe})" - | satty -f -'';
+                }
+                {
+                  key = "g";
+                  desc = "Record Overlay (gsr-ui)";
+                  cmd = "${gsrUiCliExe} toggle-show";
+                }
+                {
+                  key = "c";
+                  desc = "Color Picker";
+                  cmd = "${noctaliaExe} msg color-pick";
                 }
               ];
             }
@@ -222,6 +258,11 @@ in
                   cmd = "${noctaliaExe} msg color-pick";
                 }
                 {
+                  key = "v";
+                  desc = "Clipboard";
+                  cmd = "${noctaliaExe} msg panel-toggle clipboard";
+                }
+                {
                   key = "x";
                   desc = "Clear Clipboard";
                   cmd = "${noctaliaExe} msg clipboard-clear";
@@ -264,6 +305,11 @@ in
                   cmd = footclientExe;
                 }
                 {
+                  key = "k";
+                  desc = "Terminal (Kitty)";
+                  cmd = kittyExe;
+                }
+                {
                   key = "b";
                   desc = "Browser (LibreWolf)";
                   cmd = librewolfExe;
@@ -279,14 +325,95 @@ in
                   cmd = fleaExe;
                 }
                 {
-                  key = "s";
-                  desc = "System Monitor (btop)";
-                  cmd = "${footclientExe} -e ${lib.getExe pkgs.btop}";
+                  key = "c";
+                  desc = "Code (VSCodium)";
+                  cmd = "codium";
                 }
                 {
-                  key = "k";
-                  desc = "Terminal (Kitty)";
-                  cmd = kittyExe;
+                  key = "o";
+                  desc = "Obsidian";
+                  cmd = obsidianExe;
+                }
+                {
+                  key = "d";
+                  desc = "Office (OnlyOffice)";
+                  cmd = onlyofficeExe;
+                }
+                {
+                  key = "v";
+                  desc = "Video (VLC)";
+                  cmd = vlcExe;
+                }
+                {
+                  key = "i";
+                  desc = "Images (nomacs)";
+                  cmd = nomacsExe;
+                }
+                {
+                  key = "p";
+                  desc = "PDF (Zathura)";
+                  cmd = zathuraExe;
+                }
+                {
+                  key = "l";
+                  desc = "LocalSend";
+                  cmd = localsendExe;
+                }
+                {
+                  key = "q";
+                  desc = "qBittorrent";
+                  cmd = qbittorrentExe;
+                }
+                {
+                  key = "r";
+                  desc = "Sober (Roblox)";
+                  cmd = "flatpak run org.vinegarhq.Sober";
+                }
+              ];
+            }
+            {
+              key = "x";
+              desc = "System & TUIs";
+              submenu = [
+                {
+                  key = "n";
+                  desc = "Nick (Nix Console)";
+                  cmd = "${footclientExe} -e ${nickExe}";
+                }
+                {
+                  key = "s";
+                  desc = "System Monitor (btop)";
+                  cmd = "${footclientExe} -e ${btopExe}";
+                }
+                {
+                  key = "f";
+                  desc = "Fan Control (aorus-fan)";
+                  cmd = "${footclientExe} -e ${aorusFanExe}";
+                }
+                {
+                  key = "g";
+                  desc = "GPU Mux (aorus-mux)";
+                  cmd = "${footclientExe} -e ${aorusMuxExe}";
+                }
+                {
+                  key = "m";
+                  desc = "Music (cliamp)";
+                  cmd = "${footclientExe} -e ${cliampExe}";
+                }
+                {
+                  key = "v";
+                  desc = "Visualizer (cava)";
+                  cmd = "${footclientExe} -e ${cavaExe}";
+                }
+                {
+                  key = "u";
+                  desc = "Rebuild (nh os switch)";
+                  cmd = ''${footclientExe} -e sh -c '${nhExe} os switch; echo; read -n 1 -r -s -p "Press any key..."' '';
+                }
+                {
+                  key = "c";
+                  desc = "Clean Store (nh clean)";
+                  cmd = ''${footclientExe} -e sh -c '${nhExe} clean all; echo; read -n 1 -r -s -p "Press any key..."' '';
                 }
               ];
             }

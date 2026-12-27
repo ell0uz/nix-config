@@ -16,6 +16,14 @@
       ];
     };
 
+  flake.wrappers.umbriel =
+    { lib, pkgs, ... }:
+    {
+      settings.general.autostart = [
+        "${lib.getExe' pkgs.gpu-screen-recorder-ui "gsr-ui"} launch-daemon"
+      ];
+    };
+
   flake.modules.homeManager.gpu-screen-recorder =
     { osConfig, lib, ... }:
     lib.mkIf (!osConfig.dendrix.isWSL && osConfig.dendrix.hasImpermanence) {

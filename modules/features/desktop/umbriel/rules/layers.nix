@@ -16,6 +16,14 @@
         };
         blur_optimized = false;
       }
+      {
+        match = {
+          namespace = "^wlr_which_key$";
+        };
+        blur = true;
+        blur_ignore_alpha = 0.4;
+        blur_optimized = false;
+      }
     ];
   };
 }
