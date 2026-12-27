@@ -2,10 +2,18 @@
 let
   flakeConfig = config;
 
-  renderColors =
-    c:
+  mkThemeSettings =
+    {
+      colors,
+      wrap ? lib.id,
+    }:
     let
-      h = n: "#${c.${n}}";
+      h = name: wrap "#${colors.${name}}";
+      thresholds = {
+        green = h "base0B";
+        yellow = h "base0A";
+        red = h "base08";
+      };
     in
     {
       logo.color = {
@@ -19,6 +27,7 @@ let
         "8" = h "base05"; # foreground
         "9" = h "base03"; # muted
       };
+
       display = {
         color = {
           keys = h "base0D"; # blue
@@ -26,32 +35,44 @@ let
           output = h "base05"; # foreground
           separator = h "base03"; # muted/comment
         };
-        percent.color = {
-          green = h "base0B"; # green
-          yellow = h "base0A"; # yellow
-          red = h "base08"; # red
+        bar.color = {
+          elapsed = h "base0D"; # single cohesive accent; percentage numbers still show thresholds
+          total = h "base03";
         };
+        percent.color = thresholds;
+        temp.color = thresholds;
       };
     };
 
-  fastfetch =
+  fastfetchModule =
     {
       config,
       lib,
       ...
     }@args:
     let
-      sysConfig = args.osConfig or config;
+      osCfg = args.osConfig or null;
+      osDendrix = if osCfg != null then (osCfg.dendrix or { }) else { };
+      localDendrix = config.dendrix or { };
+
+      isWSL = (osDendrix.isWSL or false) || (localDendrix.isWSL or false);
+      colors =
+        if (localDendrix.colors or null) != null then
+          localDendrix.colors
+        else if (osDendrix.colors or null) != null then
+          osDendrix.colors
+        else
+          flakeConfig.dendrix.colors;
     in
     {
       imports = [
         flakeConfig.flake.wrappers.fastfetch.install
       ];
 
-      config = lib.mkIf (!(sysConfig.dendrix.isWSL or false)) {
+      config = lib.mkIf (!isWSL) {
         wrappers.fastfetch = {
-          enable = true;
-          settings = renderColors sysConfig.dendrix.colors;
+          enable = lib.mkDefault true;
+          settings = mkThemeSettings { inherit colors; };
         };
       };
     };
@@ -78,113 +99,113 @@ in
           };
 
           display = {
-            separator = " ";
+            separator = "";
             brightColor = false;
             key = {
-              type = "icon"; # Shows icons only instead of text keys
+              type = "both";
+              width = 19;
+            };
+            size = {
+              binaryPrefix = "iec";
+              ndigits = 1;
+            };
+            temp = {
+              unit = "C";
+              ndigits = 0;
+            };
+            bar = {
+              width = 10;
+              char = {
+                elapsed = "■";
+                total = "─";
+              };
+              border = {
+                left = "";
+                right = "";
+              };
             };
             percent = {
               type = [
                 "num"
+                "bar"
                 "num-color"
               ];
+              ndigits = 0;
             };
           };
 
           modules = [
-            # --- HARDWARE BOX ---
             {
-              type = "custom";
-              format = "╭──────────────────────────────Hardware──────────────────────────────╮";
+              type = "title";
+              color = {
+                user = "title";
+                at = "separator";
+                host = "keys";
+              };
             }
             {
-              type = "host";
-              key = "PC";
-              format = "{name}";
+              type = "separator";
+              string = "─";
+              outputColor = "separator";
             }
-            "cpu"
-            "gpu"
-            "display"
+            "os"
+            "host"
+            "kernel"
+            "uptime"
             {
               type = "disk";
-              folders = "/";
-              format = "{size-used} / {size-total} ({size-percentage}) - {filesystem}";
+              key = "OS Age";
+              keyIcon = "";
+              folders = "/nix";
+              format = "{days} days";
             }
-            {
-              type = "memory";
-              format = "{used} / {total} ({percentage})";
-            }
-            "swap"
-            {
-              type = "custom";
-              format = "╰────────────────────────────────────────────────────────────────────╯";
-            }
-            "break"
-
-            # --- SOFTWARE BOX ---
-            {
-              type = "custom";
-              format = "╭──────────────────────────────Software──────────────────────────────╮";
-            }
-            {
-              type = "os";
-              key = "OS";
-              format = "{pretty-name}";
-            }
-            "kernel"
+            "packages"
+            "shell"
+            "de"
             "wm"
             {
               type = "terminal";
               format = "{pretty-name}";
             }
-
-            "packages"
-            {
-              type = "colors";
-              key = "Colors";
-              symbol = "circle";
-            }
             "terminalfont"
             {
-              type = "custom";
-              format = "╰────────────────────────────────────────────────────────────────────╯";
+              type = "display";
+              compactType = "original-with-refresh-rate";
             }
-            "break"
-
-            # --- AGE / UPTIME / UPDATE BOX ---
             {
-              type = "custom";
-              format = "╭────────────────────────Age / Uptime / Update───────────────────────╮";
+              type = "cpu";
+              temp = true;
             }
+            {
+              type = "gpu";
+              temp = true;
+            }
+            "memory"
+            "swap"
             {
               type = "disk";
-              key = "OS Age";
-              keyIcon = "  ";
-              folders = "/nix";
-              format = "OS Age: {days} days";
+              folders = "/";
             }
             {
-              type = "uptime";
-              format = "Uptime: {formatted}";
+              type = "battery";
+              key = "Battery";
             }
+            "break"
             {
-              type = "command";
-              key = "Update";
-              keyIcon = "  ";
-              # Reads the last modification date of your NixOS system profile
-              text = "date -r /nix/var/nix/profiles/system '+%A %d %B %Y at %H:%M'";
-              format = "Update: {result}";
-            }
-            {
-              type = "custom";
-              format = "╰────────────────────────────────────────────────────────────────────╯";
+              type = "colors";
+              symbol = "circle";
             }
           ];
         }
-        (lib.mapAttrsRecursive (_: lib.mkDefault) (renderColors config.dendrix.colors))
+        (lib.optionalAttrs (flakeConfig ? dendrix && flakeConfig.dendrix ? colors) (
+          mkThemeSettings {
+            colors = flakeConfig.dendrix.colors;
+            wrap = lib.mkDefault;
+          }
+        ))
       ];
     };
 
-  flake.modules.nixos.fastfetch = fastfetch;
-  flake.modules.homeManager.fastfetch = fastfetch;
+  flake.modules.nixos.fastfetch = fastfetchModule;
+  flake.modules.homeManager.fastfetch = fastfetchModule;
 }
