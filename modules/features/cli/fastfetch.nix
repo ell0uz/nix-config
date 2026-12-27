@@ -78,18 +78,10 @@ in
           };
 
           display = {
-            separator = "  ";
+            separator = " ";
             brightColor = false;
             key = {
-              type = "both";
-              width = 20;
-            };
-            bar = {
-              width = 10;
-              char = {
-                elapsed = "■";
-                total = "─";
-              };
+              type = "icon"; # Shows icons only instead of text keys
             };
             percent = {
               type = [
@@ -100,41 +92,92 @@ in
           };
 
           modules = [
-            "title"
+            # --- HARDWARE BOX ---
             {
-              type = "separator";
-              string = "─";
+              type = "custom";
+              format = "╭──────────────────────────────Hardware──────────────────────────────╮";
             }
-            "os"
-            "host"
-            "kernel"
-            "uptime"
             {
-              type = "disk";
-              key = "OS Age";
-              keyIcon = "";
-              folders = "/nix"; # More reliable on NixOS setups with ephemeral root
-              format = "{days} days";
+              type = "host";
+              key = "PC";
+              format = "{name}";
             }
-            "packages"
-            "shell"
-            "wm"
-            "terminal"
-            "terminalfont"
             "cpu"
             "gpu"
+            "display"
+            {
+              type = "disk";
+              folders = "/";
+              format = "{size-used} / {size-total} ({size-percentage}) - {filesystem}";
+            }
             {
               type = "memory";
               format = "{used} / {total} ({percentage})";
             }
+            "swap"
             {
-              type = "disk";
-              folders = "/";
+              type = "custom";
+              format = "╰────────────────────────────────────────────────────────────────────╯";
             }
             "break"
+
+            # --- SOFTWARE BOX ---
+            {
+              type = "custom";
+              format = "╭──────────────────────────────Software──────────────────────────────╮";
+            }
+            {
+              type = "os";
+              key = "OS";
+              format = "{pretty-name}";
+            }
+            "kernel"
+            "wm"
+            {
+              type = "terminal";
+              format = "{pretty-name}";
+            }
+
+            "packages"
             {
               type = "colors";
+              key = "Colors";
               symbol = "circle";
+            }
+            "terminalfont"
+            {
+              type = "custom";
+              format = "╰────────────────────────────────────────────────────────────────────╯";
+            }
+            "break"
+
+            # --- AGE / UPTIME / UPDATE BOX ---
+            {
+              type = "custom";
+              format = "╭────────────────────────Age / Uptime / Update───────────────────────╮";
+            }
+            {
+              type = "disk";
+              key = "OS Age";
+              keyIcon = "  ";
+              folders = "/nix";
+              format = "OS Age: {days} days";
+            }
+            {
+              type = "uptime";
+              format = "Uptime: {formatted}";
+            }
+            {
+              type = "command";
+              key = "Update";
+              keyIcon = "  ";
+              # Reads the last modification date of your NixOS system profile
+              text = "date -r /nix/var/nix/profiles/system '+%A %d %B %Y at %H:%M'";
+              format = "Update: {result}";
+            }
+            {
+              type = "custom";
+              format = "╰────────────────────────────────────────────────────────────────────╯";
             }
           ];
         }
