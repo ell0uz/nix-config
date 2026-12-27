@@ -1,3 +1,7 @@
+{ config, ... }:
+let
+  inherit (config.identity.git) email;
+in
 {
   flake.modules.homeManager.rbw =
     {
@@ -8,10 +12,11 @@
     }:
     lib.mkIf (!osConfig.dendrix.isWSL) {
       # Unofficial Rust Bitwarden client with background agent (rbw-agent).
-      # Set your Bitwarden email below (or run `rbw config set email <you>` once).
+      # Uses identity.git.email by default; override if your Bitwarden email differs.
       programs.rbw = {
         enable = true;
         settings = {
+          inherit email;
           pinentry = pkgs.pinentry-qt;
           lock_timeout = 3600;
           sync_interval = 3600;
