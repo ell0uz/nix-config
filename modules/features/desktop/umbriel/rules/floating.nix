@@ -60,13 +60,10 @@
       }
       {
         match = {
-          app_id = "^com\\.dec05eba\\.gpu_screen_recorder$";
+          app_id = "^com\\.dec05eba\\.gpu_screen_recorder_ui$";
         };
         default_floating = true;
-        default_floating_size_px = {
-          width = 760;
-          height = 560;
-        };
+        default_maximize = false;
         blur = false;
       }
       {

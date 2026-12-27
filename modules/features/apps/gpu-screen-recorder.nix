@@ -11,6 +11,7 @@
       programs.gpu-screen-recorder.enable = true;
 
       environment.systemPackages = with pkgs; [
+        gpu-screen-recorder-ui
         gpu-screen-recorder-notification
       ];
     };
