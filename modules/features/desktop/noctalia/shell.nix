@@ -30,6 +30,8 @@
       polkit_agent = true;
       screen_time_enabled = true;
       screenshot.directory = "/home/${config.identity.userName}/Pictures/Screenshots";
+      pipe_command = "satty -f -";
+      pipe_to_command = true;
       settings_expand_all_groups = true;
       umbriel_audio_provider_enabled = true;
       umbriel_overview_type_to_launch_enabled = true;
