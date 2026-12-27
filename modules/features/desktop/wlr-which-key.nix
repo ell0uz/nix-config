@@ -27,7 +27,9 @@ in
         lib.getExe' inputs.ayugram-desktop.packages.${pkgs.stdenv.hostPlatform.system}.ayugram-desktop
           "AyuGram";
       fleaExe = lib.getExe' self.packages.${system}.flea "flea";
-      skwdWallExe = lib.getExe' inputs.skwd-wall.packages.${pkgs.stdenv.hostPlatform.system}.skwd-wall-v2 "skwd-wall-v2";
+      skwdWallExe =
+        lib.getExe' inputs.skwd-wall.packages.${pkgs.stdenv.hostPlatform.system}.skwd-wall-v2
+          "skwd-wall-v2";
 
       # dendrix palette (flake-level), #RRGGBB — wlr-which-key accepts
       # #RRGGBB and #RRGGBBAA; alpha e6 = ~90%.
