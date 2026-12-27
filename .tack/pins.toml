@@ -84,6 +84,14 @@ url = "github:nixos/nixpkgs/nixos-unstable"
 [inputs.noctalia]
 url = "github:noctalia-dev/noctalia/cachix"
 
+[inputs.noctalia-community-plugins]
+url = "github:noctalia-dev/community-plugins"
+flake = false
+
+[inputs.noctalia-plugins]
+url = "github:noctalia-dev/official-plugins"
+flake = false
+
 [inputs.nur]
 url = "github:nix-community/nur"
 
@@ -127,14 +135,6 @@ url = "github:nix-community/nix-wrapper-modules"
 
 [inputs.wrappers.follows]
 nixpkgs = "nixpkgs"
-
-[inputs.noctalia-plugins]
-url = "github:noctalia-dev/official-plugins"
-flake = false
-
-[inputs.noctalia-community-plugins]
-url = "github:noctalia-dev/community-plugins"
-flake = false
 
 [tack]
 recomposable = true

@@ -44,7 +44,6 @@
         show_glyph = false;
       };
       network = {
-        capsule = false;
         scale = 0.75;
         show_label = false;
       };

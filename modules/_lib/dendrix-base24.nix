@@ -29,43 +29,42 @@ let
     "base17"
   ];
 
-  # base16 → base24 mirror: base10..17 default to base08..0F
+  # Standard Base24 fallback mapping:
+  # base10..11 are dark background/surface extras; base12..17 are bright/extra accents.
   mirror = {
-    base10 = "base08";
-    base11 = "base09";
-    base12 = "base0A";
-    base13 = "base0B";
-    base14 = "base0C";
-    base15 = "base0D";
-    base16 = "base0E";
-    base17 = "base0F";
+    base10 = "base00";
+    base11 = "base01";
+    base12 = "base08";
+    base13 = "base0A";
+    base14 = "base0B";
+    base15 = "base0C";
+    base16 = "base0D";
+    base17 = "base0E";
   };
 
-  # Perceived luminance of a 6-char hex (no #). Defensive against garbage.
+  # Perceived luminance of a 6-char hex (no #). Defensive against invalid input.
   luminance =
     hex:
     if builtins.stringLength hex != 6 then
       0.5
     else
       let
-        r = lib.fromHexString (lib.substring 0 2 hex) / 255.0;
-        g = lib.fromHexString (lib.substring 2 2 hex) / 255.0;
-        b = lib.fromHexString (lib.substring 4 2 hex) / 255.0;
+        r = (lib.fromHexString (lib.substring 0 2 hex)) / 255.0;
+        g = (lib.fromHexString (lib.substring 2 2 hex)) / 255.0;
+        b = (lib.fromHexString (lib.substring 4 2 hex)) / 255.0;
       in
       0.299 * r + 0.587 * g + 0.114 * b;
 
   normalizeHex =
     v:
     let
-      v' = lib.removePrefix "#" v;
+      v' = lib.removePrefix "#" (lib.trim (toString v));
     in
     lib.toUpper v';
 
   normalizePalette = raw: lib.mapAttrs (_: normalizeHex) raw;
 
-  # Line scanner for tinted-theming YAML. Not a YAML parser — doesn't need to be.
-  # Handles quoted/unquoted values, optional leading #, optional trailing comment.
-  # Extracts baseXX lines plus system/name/author/variant metadata.
+  # Line scanner for tinted-theming YAML.
   scanYaml =
     text:
     let
@@ -74,14 +73,26 @@ let
       matchPalette =
         line:
         let
-          m = builtins.match "[[:space:]]*(base[0-9A-Fa-f]{2})[[:space:]]*:[[:space:]]*[\"']?#?([0-9A-Fa-f]{6})[\"']?[[:space:]]*(#.*)?" line;
+          m = builtins.match "[[:space:]]*(base[0-9A-Fa-f]{2})[[:space:]]*:[[:space:]]*[\"']?#?([0-9A-Fa-f]{6})[\"']?[[:space:]]*(#.*)?$" line;
         in
-        if m == null then null else lib.nameValuePair (builtins.elemAt m 0) (builtins.elemAt m 1);
+        if m == null then
+          null
+        else
+          lib.nameValuePair (builtins.elemAt m 0) (builtins.elemAt m 1);
 
       matchMeta =
         line:
         let
-          m = builtins.match "[[:space:]]*(system|name|author|variant)[[:space:]]*:[[:space:]]*[\"']?([^\"'\n]+?)[\"']?[[:space:]]*(#.*)?" line;
+          quoted = builtins.match "[[:space:]]*(system|name|author|variant)[[:space:]]*:[[:space:]]*\"([^\"]*)\"[[:space:]]*(#.*)?$" line;
+          singleQuoted = builtins.match "[[:space:]]*(system|name|author|variant)[[:space:]]*:[[:space:]]*'([^']*)'[[:space:]]*(#.*)?$" line;
+          unquoted = builtins.match "[[:space:]]*(system|name|author|variant)[[:space:]]*:[[:space:]]*([^#]+)$" line;
+          m =
+            if quoted != null then
+              quoted
+            else if singleQuoted != null then
+              singleQuoted
+            else
+              unquoted;
         in
         if m == null then
           null
@@ -96,20 +107,25 @@ let
       meta = lib.listToAttrs metaPairs;
     };
 
-  # Fill missing base10..17 from base08..0F. No-op for real base24 schemes.
+  # Fill missing base10..17 from mirror slots only when those source slots exist.
   fillBase24 =
-    pal: pal // lib.genAttrs (lib.filter (s: !(pal ? ${s})) base24Extra) (s: pal.${mirror.${s}});
+    pal:
+    let
+      missing = lib.filter (s: !(pal ? ${s}) && (pal ? ${mirror.${s}})) base24Extra;
+    in
+    pal // lib.genAttrs missing (s: pal.${mirror.${s}});
 
   hasAnyBase =
     x:
-    builtins.isAttrs x && lib.any (k: builtins.match "base[0-9A-Fa-f]{2}" k != null) (lib.attrNames x);
+    builtins.isAttrs x
+    && lib.any (k: builtins.match "base[0-9A-Fa-f]{2}" k != null) (lib.attrNames x);
 
-  # scheme → { palette; meta }
-  # Accepts:
-  #   - path (Nix path or string) to YAML
-  #   - flat attrset    { base00 = "hex"; ... }
-  #   - full attrset    { palette = {...}; variant = "dark"; system = "base24";
-  #                       name = "..."; author = "..."; }
+  validateHex =
+    k: v:
+    lib.assertMsg (builtins.match "[0-9A-Fa-f]{6}" v != null)
+      "dendrix.base24: invalid hex color for ${k}: '${v}'";
+
+  # scheme -> { palette; meta }
   resolve =
     {
       scheme,
@@ -135,15 +151,18 @@ let
       rawPalette = parsed.palette;
       inherit (parsed) meta;
 
-      # Apply override before fill so a base08 override also updates mirrored base10
       afterOverride = rawPalette // override;
       normalized = normalizePalette afterOverride;
       filled = fillBase24 normalized;
 
-      system = meta.system or (if lib.all (s: rawPalette ? ${s}) base24Extra then "base24" else "base16");
+      checked = lib.mapAttrs (k: v: lib.warnIf (builtins.match "[0-9A-Fa-f]{6}" v == null)
+        "dendrix.base24: non-6-digit hex for ${k}: '${v}'" v) filled;
+
+      system =
+        meta.system or (if lib.all (s: rawPalette ? ${s}) base24Extra then "base24" else "base16");
     in
     {
-      palette = filled;
+      palette = checked;
       meta = {
         inherit system;
         variant = meta.variant or null;
@@ -152,7 +171,7 @@ let
       };
     };
 
-  # Named accessors for features that don't want to remember which base0X is what
+  # Named accessors for features that don't want to remember which base0X is what.
   semantic = c: {
     background = c.base00;
     foreground = c.base05;
@@ -164,14 +183,14 @@ let
     blue = c.base0D;
     purple = c.base0E;
     brown = c.base0F;
-    accent1 = c.base10;
-    accent2 = c.base11;
-    accent3 = c.base12;
-    accent4 = c.base13;
-    accent5 = c.base14;
-    accent6 = c.base15;
-    accent7 = c.base16;
-    accent8 = c.base17;
+    surfaceDark = c.base10;
+    surfaceAlt = c.base11;
+    brightRed = c.base12;
+    brightYellow = c.base13;
+    brightGreen = c.base14;
+    brightCyan = c.base15;
+    brightBlue = c.base16;
+    brightPurple = c.base17;
   };
 in
 {
