@@ -159,12 +159,12 @@
                 foreground = fg;
                 brightBackground = bgBright;
                 brightForeground = fgBright;
-                branding = "NICKEL";
               };
               interface = {
                 brandingColor = accent;
                 helpColor = muted;
                 helpColorBright = fgBright;
+                branding = "NICKEL";
               };
             };
           };
