@@ -10,7 +10,7 @@ in
     let
       nixosConfigShim = pkgs.writeText "nixos-config-shim.nix" ''
         let
-          flake = builtins.getFlake "github:${flakeConfig.identity.userName}/nix-config";
+          flake = builtins.getFlake "github:${flakeConfig.identity.git.name}/nix-config";
           host = flake.nixosConfigurations.${config.networking.hostName};
         in
         host.config
