@@ -55,7 +55,7 @@ in
       settings = lib.mkMerge [
         {
           general = {
-            framerate = 60;
+            framerate = 120;
             bars = 0;
             bar_width = 2;
             bar_spacing = 1;
@@ -70,12 +70,6 @@ in
             method = "noncurses";
             orientation = "horizontal"; # Bars grow up & down from the center
             channels = "stereo";
-          };
-
-          smoothing = {
-            monstercat = 0; # Disable monstercat wave for sharper individual peaks
-            waves = 0;
-            noise_reduction = 65; # Lower = snappier, faster reaction
           };
         }
         # Applies mkDefault to each leaf value so [color] is never dropped!
