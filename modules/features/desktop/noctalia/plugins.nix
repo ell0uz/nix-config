@@ -20,6 +20,9 @@
         country = "UZ";
         twelveHourFormat = true;
       };
+      "weinguyen/procmon" = {
+        panel_position = "auto";
+      };
     };
   };
 }
