@@ -1,4 +1,5 @@
-{ inputs, ... }: {
+{ inputs, ... }:
+{
   flake.modules.nixos.boot =
     {
       config,
@@ -10,6 +11,45 @@
       plymouth = lib.getExe' config.boot.plymouth.package "plymouth";
       unlockedStatus = "update --status=nick-unlocked";
       timeout = lib.getExe' pkgs.coreutils "timeout";
+
+      c = config.dendrix.colors;
+
+      stripHash = hex: lib.toUpper (lib.removePrefix "#" hex);
+
+      # Fallback contrast helper if your module doesn't import dendrix.base24 directly.
+
+      # Returns RRGGBB (no '#') to match limine.style.* options.
+
+      bg = stripHash c.base00;
+      bgBright = stripHash (c.base01 or c.base00);
+      fg = stripHash c.base05;
+      fgBright = stripHash c.base06;
+      accent = stripHash c.base0D;
+      muted = stripHash c.base04;
+
+      # Semicolon-separated 8-color RRGGBB palettes for Limine's graphical terminal.
+      palette = lib.concatStringsSep ";" [
+        (stripHash c.base00) # 0 black
+        (stripHash c.base08) # 1 red
+        (stripHash c.base0B) # 2 green
+        (stripHash c.base0A) # 3 yellow / brown
+        (stripHash c.base0D) # 4 blue
+        (stripHash c.base0E) # 5 magenta
+        (stripHash c.base0C) # 6 cyan
+        (stripHash c.base05) # 7 gray / white
+      ];
+
+      brightPalette = lib.concatStringsSep ";" [
+        (stripHash c.base03) # 8  bright black
+        (stripHash c.base08) # 9  bright red
+        (stripHash c.base0B) # 10 bright green
+        (stripHash c.base0A) # 11 bright yellow
+        (stripHash c.base0D) # 12 bright blue
+        (stripHash c.base0E) # 13 bright magenta
+        (stripHash c.base0C) # 14 bright cyan
+        (stripHash c.base06) # 15 bright white
+      ];
+
       theme = pkgs.callPackage ./plymouth/_theme.nix {
         colors = with config.dendrix.colors; [
           base00 # 0  background
@@ -108,6 +148,23 @@
             panicOnChecksumMismatch = true;
             # Flip to `true` AFTER creating and enrolling keys
             secureBoot.enable = lib.mkDefault false;
+
+            # Keep wallpapers/backdrop unset here; theme the graphical terminal and UI chrome.
+            style = {
+              graphicalTerminal = {
+                enable = true;
+                inherit palette brightPalette;
+                background = bg;
+                foreground = fg;
+                brightBackground = bgBright;
+                brightForeground = fgBright;
+              };
+              interface = {
+                brandingColor = accent;
+                helpColor = muted;
+                helpColorBright = fgBright;
+              };
+            };
           };
           timeout = 2;
           efi.canTouchEfiVariables = true;
