@@ -102,12 +102,6 @@ url = "github:nix-community/nur"
 flake-parts = "flake-parts"
 nixpkgs = "nixpkgs"
 
-[inputs.rbw-enhanced]
-url = "github:rylos/rbw/enhanced"
-# [inputs.rbw-enhanced.follows]
-nixpkgs = "nixpkgs"
-rust-overlay = "rust-overlay"
-
 [inputs.rust-overlay]
 url = "github:oxalica/rust-overlay"
 

@@ -46,7 +46,7 @@ in
       localsendExe = lib.getExe pkgs.localsend;
       qbittorrentExe = lib.getExe pkgs.qbittorrent;
       spotifyExe = lib.getExe' self.packages.${system}.spotify "spotify";
-      rbwEnhancedTuiExe = (lib.getExe' inputs.rbw-enhanced.packages.${system}.default "rbw") + " tui";
+      bitwardenExe = lib.getExe' pkgs.bitwarden-desktop "bitwarden";
 
       # dendrix palette (flake-level), #RRGGBB — wlr-which-key accepts
       # #RRGGBB and #RRGGBBAA; alpha cc = 80% to pair with Umbriel layer blur.
@@ -270,8 +270,8 @@ in
                 }
                 {
                   key = "z";
-                  desc = "rbw-enhanced Panel";
-                  cmd = "${noctaliaExe} msg panel-toggle rylos/rbw-enhanced:panel";
+                  desc = "Bitwarden";
+                  cmd = "${noctaliaExe} msg panel-toggle launcher \"/bw\"";
                 }
                 {
                   key = "m";
@@ -392,8 +392,8 @@ in
                 }
                 {
                   key = "z";
-                  desc = "rbw-enhanced TUI (BitWarden)";
-                  cmd = rbwEnhancedTuiExe;
+                  desc = "BitWarden";
+                  cmd = bitwardenExe;
                 }
               ];
             }

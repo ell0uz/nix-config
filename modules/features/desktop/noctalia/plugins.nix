@@ -4,12 +4,12 @@
       auto_update = "none";
       enabled = [
         "noctalia/kaomoji"
+        "noctalia/bitwarden"
         "ycf/mawaqit"
         "aristides/udiskie"
         "imkruma/cookie-clock"
         "tjswysqh-afk/zellij-provider"
         "dotnetrob/cat"
-        "rylos/rbw-enhanced"
         "weinguyen/procmon"
       ];
     };
