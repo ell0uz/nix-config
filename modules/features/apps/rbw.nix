@@ -18,7 +18,6 @@ in
         package = inputs.rbw-enhanced.packages.${pkgs.stdenv.hostPlatform.system}.default;
         settings = {
           inherit email;
-          base_url = "https://vault.bitwarden.eu";
           system_auth = true;
           persistent_login = true;
           pinentry = pkgs.pinentry-qt;
