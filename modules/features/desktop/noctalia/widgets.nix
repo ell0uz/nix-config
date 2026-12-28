@@ -35,6 +35,10 @@
         capsule_fill = "secondary";
         color = "on_primary";
         icon_color = "on_primary";
+        actions = {
+          left = "panel-open launcher";
+          right = "panel-open control-center";
+        };
       };
       media = {
         capsule_fill = "tertiary";
