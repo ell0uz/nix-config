@@ -104,8 +104,7 @@ nixpkgs = "nixpkgs"
 
 [inputs.rbw-enhanced]
 url = "github:rylos/rbw/enhanced"
-
-#[inputs.rbw-enhanced.follows]
+# [inputs.rbw-enhanced.follows]
 nixpkgs = "nixpkgs"
 rust-overlay = "rust-overlay"
 
