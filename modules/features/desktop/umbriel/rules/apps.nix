@@ -9,7 +9,7 @@
       }
       {
         match = {
-          app_id = "^(Spotify)$"
+          app_id = "^(Spotify)$";
         };
         opacity = 0.9;
       }
