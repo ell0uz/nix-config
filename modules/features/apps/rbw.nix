@@ -19,6 +19,8 @@ in
         settings = {
           inherit email;
           base_url = "https://vault.bitwarden.eu";
+          system_auth = true;
+          persistant_login = true;
           pinentry = pkgs.pinentry-qt;
           lock_timeout = 3600;
           sync_interval = 3600;
