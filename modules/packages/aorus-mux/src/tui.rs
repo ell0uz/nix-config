@@ -12,12 +12,12 @@ use ratatui::{
 };
 
 use crate::config::AppConfig;
-use crate::mux::{GpuMode, MuxState, collect_state, reboot_now, write_mux_mode};
+use crate::mux::{CmosStatus, GpuMode, MuxState, collect_state, reboot_now, write_mux_mode};
 use crate::theme::Theme;
 
 const MIN_COLS: u16 = 36;
 const MIN_ROWS: u16 = 8;
-const STATUS_TIMEOUT: Duration = Duration::from_secs(1);
+const STATUS_TIMEOUT: Duration = Duration::from_secs(3);
 
 pub struct MuxTui {
     cfg: AppConfig,
@@ -26,6 +26,7 @@ pub struct MuxTui {
     selected: usize,
     confirm_target: Option<GpuMode>,
     show_help: bool,
+    show_debug: bool,
     status_msg: Option<(String, Instant)>,
 }
 
@@ -40,6 +41,7 @@ impl MuxTui {
             selected,
             confirm_target: None,
             show_help: false,
+            show_debug: false,
             status_msg: None,
         }
     }
@@ -101,10 +103,16 @@ impl MuxTui {
             return false;
         }
 
+        if self.show_debug && matches!(code, KeyCode::Esc | KeyCode::Char('q')) {
+            self.show_debug = false;
+            return false;
+        }
+
         match code {
             KeyCode::Char('q') => return true,
             KeyCode::Char('c') if mods.contains(KeyModifiers::CONTROL) => return true,
             KeyCode::Char('?') => self.show_help = true,
+            KeyCode::Char('d') => self.show_debug = !self.show_debug,
             KeyCode::Down | KeyCode::Char('j') | KeyCode::Up | KeyCode::Char('k') => {
                 self.selected = 1 - self.selected;
             }
@@ -177,6 +185,13 @@ impl MuxTui {
         ])
         .areas(area);
 
+        let cmos_display = match self.state.cmos_status {
+            CmosStatus::Ok => self.state.cmos_hex.as_str(),
+            CmosStatus::Unavailable => "unavailable",
+            CmosStatus::LockError => "lock_err",
+            CmosStatus::AcpiError => "acpi_err",
+        };
+
         let header = Line::from(vec![
             Span::styled("mux: ", Style::default().fg(theme.dim)),
             Span::styled("AORUS 15P KC", Style::default().fg(theme.ok)),
@@ -186,14 +201,7 @@ impl MuxTui {
                 Style::default().fg(theme.info),
             ),
             Span::styled(" · cmos ", Style::default().fg(theme.dim)),
-            Span::styled(
-                if self.state.cmos_hex.is_empty() {
-                    "unavailable"
-                } else {
-                    &self.state.cmos_hex
-                },
-                Style::default().fg(theme.accent),
-            ),
+            Span::styled(cmos_display, Style::default().fg(theme.accent)),
             Span::styled(" · reboot ", Style::default().fg(theme.dim)),
             Span::styled(
                 self.cfg.mux.reboot_policy.label(),
@@ -269,8 +277,13 @@ impl MuxTui {
             ]));
         }
 
+        lines.push(Line::from(""));
+        lines.push(Line::from(Span::styled(
+            format!(" {}", self.state.booted_report.summary_line()),
+            Style::default().fg(theme.dim),
+        )));
+
         if self.state.reboot_required {
-            lines.push(Line::from(""));
             lines.push(Line::from(Span::styled(
                 " ! pending CMOS differs from booted GPU — reboot (not power off) to apply",
                 Style::default().fg(theme.warn),
@@ -282,6 +295,8 @@ impl MuxTui {
             ("reboot req", theme.warn)
         } else if !self.state.acpi_available {
             ("no acpi", theme.err)
+        } else if self.state.cmos_status != CmosStatus::Ok {
+            ("cmos err", theme.err)
         } else {
             ("synced", theme.ok)
         };
@@ -299,7 +314,8 @@ impl MuxTui {
                 &[
                     ("↑↓", "select"),
                     ("enter", "switch"),
-                    ("p", "reboot policy"),
+                    ("d", "debug"),
+                    ("p", "policy"),
                     ("s", "save"),
                     ("r", "refresh"),
                     ("?", "help"),
@@ -312,6 +328,8 @@ impl MuxTui {
             self.render_confirm(frame, target, &theme);
         } else if self.show_help {
             self.render_help(frame, &theme);
+        } else if self.show_debug {
+            self.render_debug(frame, &theme);
         }
     }
 
@@ -321,6 +339,7 @@ impl MuxTui {
         let label = match target {
             GpuMode::Intel => &self.cfg.labels.intel,
             GpuMode::Nvidia => &self.cfg.labels.nvidia,
+            GpuMode::HybridActive => "hybrid-active",
             GpuMode::Unknown => "unknown",
         };
         let lines = vec![
@@ -343,8 +362,25 @@ impl MuxTui {
         );
     }
 
+    fn render_debug(&self, frame: &mut Frame, theme: &Theme) {
+        let area = centered_rect(82, 18, frame.area());
+        frame.render_widget(Clear, area);
+        let dump = self.state.booted_report.debug_dump();
+        let mut lines: Vec<Line> = dump.lines().map(|l| Line::from(format!(" {l}"))).collect();
+        lines.push(Line::from(Span::styled(
+            " esc / d / q to close",
+            Style::default().fg(theme.dim),
+        )));
+        frame.render_widget(
+            Paragraph::new(lines)
+                .wrap(Wrap { trim: false })
+                .style(Style::default().bg(theme.row_highlight).fg(theme.fg)),
+            area,
+        );
+    }
+
     fn render_help(&self, frame: &mut Frame, theme: &Theme) {
-        let area = centered_rect(50, 9, frame.area());
+        let area = centered_rect(50, 10, frame.area());
         frame.render_widget(Clear, area);
         let lines = vec![
             Line::from(Span::styled(
@@ -356,6 +392,7 @@ impl MuxTui {
             Line::from(""),
             Line::from("  ↑/↓ or j/k   select Intel / NVIDIA"),
             Line::from("  enter        switch CMOS GPU routing"),
+            Line::from("  d            toggle PCI/DRM debug dump"),
             Line::from("  p            cycle reboot policy (prompt/auto/never)"),
             Line::from("  s / t        save TOML config / cycle theme preset"),
             Line::from("  r / q        refresh / quit"),

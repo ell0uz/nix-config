@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
 use crate::config::AppConfig;
-use crate::mux::{GpuMode, collect_state, reboot_now, write_mux_mode};
+use crate::mux::{CmosStatus, GpuMode, collect_state, reboot_now, write_mux_mode};
 use crate::tui::MuxTui;
 
 #[derive(Parser)]
@@ -36,6 +36,8 @@ enum Commands {
     Status {
         #[arg(long)]
         json: bool,
+        #[arg(long)]
+        debug: bool,
     },
     /// Switch CMOS routing to Intel MSHybrid (0x00).
     Intel {
@@ -93,7 +95,7 @@ fn main() -> Result<()> {
             let mut app = MuxTui::new(cfg, cfg_path);
             ratatui::run(|terminal| app.run(terminal))?;
         }
-        Commands::Status { json } => {
+        Commands::Status { json, debug } => {
             let state = collect_state(&cfg);
             if json {
                 println!("{}", serde_json::to_string_pretty(&state)?);
@@ -101,10 +103,18 @@ fn main() -> Result<()> {
                 println!(
                     "booted: {} | cmos: {} ({}) | reboot_required: {}",
                     state.booted_gpu.as_str(),
-                    state.cmos_hex,
+                    if state.cmos_hex.is_empty() {
+                        "unavailable"
+                    } else {
+                        &state.cmos_hex
+                    },
                     state.pending_label,
                     state.reboot_required
                 );
+                println!("{}", state.booted_report.summary_line());
+                if debug {
+                    print!("{}", state.booted_report.debug_dump());
+                }
             }
         }
         Commands::Intel { reboot } => {
@@ -123,6 +133,9 @@ fn main() -> Result<()> {
         }
         Commands::Toggle => {
             let state = collect_state(&cfg);
+            if state.cmos_status == CmosStatus::LockError {
+                anyhow::bail!("cannot toggle CMOS while ACPI lock is unavailable");
+            }
             let next = match state.pending_gpu {
                 GpuMode::Intel => GpuMode::Nvidia,
                 _ => GpuMode::Intel,
