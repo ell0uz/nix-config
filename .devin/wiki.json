@@ -1,7 +1,7 @@
 {
   "repo_notes": [
     {
-      "content": ""
+      "content": "Make sure that the wiki is easy to read and understandable, use structured generation rather than walkthrough"
     }
   ],
   "pages": [
@@ -10,7 +10,7 @@
       "purpose": "What this repo is: a personal NixOS + Home Manager flake for hosts umbreon (bare metal AORUS laptop) and winpooter (WSL). High-level architecture and links to child pages.",
       "page_notes": [
         {
-          "content": "The project is open for egeryone and anyone fan use it!"
+          "content": "The project is open for egeryone and anyone can use it!"
         }
       ]
     },
