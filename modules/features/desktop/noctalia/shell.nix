@@ -30,6 +30,7 @@
       polkit_agent = true;
       screen_time_enabled = true;
       screenshot.directory = "/home/${config.identity.userName}/Pictures/Screenshots";
+      avatar_path = "/home/${config.identity.userName}/.face.png";
       pipe_command = "satty -f -";
       pipe_to_command = true;
       settings_expand_all_groups = true;
