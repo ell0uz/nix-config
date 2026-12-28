@@ -8,6 +8,7 @@
       noctaliaExe = lib.getExe' self.packages.${system}.noctalia "noctalia";
       wlrWhichKeyExe = lib.getExe' self.packages.${system}.wlr-which-key "wlr-which-key";
       gsrUiCliExe = lib.getExe' pkgs.gpu-screen-recorder-ui "gsr-ui-cli";
+      fleaExe = lib.getExe' self.packages.${system}.flea "flea";
     in
     {
       settings = {
@@ -302,6 +303,10 @@
           # Session / power chooser (replace with your menu/script if you want a GUI prompt)
           "Mod+Escape" = {
             action = "spawn ${noctaliaExe} msg panel-toggle session";
+            repeat = false;
+          };
+          "Mod+E" = {
+            action = "spawn ${fleaExe}";
             repeat = false;
           };
         };
