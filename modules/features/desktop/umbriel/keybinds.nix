@@ -313,6 +313,8 @@
             action = "window-close";
             repeat = false;
           };
+          "Alt+Tab" = "spawn ${noctaliaExe} window-switcher hold";
+          "Alt+Shift+Tab" = "spawn ${noctaliaExe} window-switcher hold reverse";
         };
       };
     };
