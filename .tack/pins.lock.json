@@ -22,6 +22,7 @@
     "noctalia-plugins": "github:noctalia-dev/official-plugins",
     "nur": "github:nix-community/nur",
     "rust-overlay": "github:oxalica/rust-overlay",
+    "silentSDDM": "github:uiriansan/SilentSDDM",
     "skwd-wall": "github:liixini/skwd-wall/nix",
     "sops-nix": "github:Mic92/sops-nix",
     "spicetify-nix": "github:Gerg-L/spicetify-nix",
@@ -227,6 +228,15 @@
     "rev": "571aca634c15edf0765a67167a4aa999f04324fe",
     "narHash": "sha256-o/hgIfdzx63lANwiyxBLifR23vVS6jK6mreNfvka6Fo=",
     "lastModified": 1798360360,
+    "public": true
+  },
+  "silentSDDM": {
+    "type": "github",
+    "owner": "uiriansan",
+    "repo": "SilentSDDM",
+    "rev": "8ba4a082409a65465b7221903e91cd4205cceb9c",
+    "narHash": "sha256-5vhyAbMpoBmaIejPlXJYcfsQq4PQutbad9qeMzSyRM0=",
+    "lastModified": 1797189133,
     "public": true
   },
   "skwd-wall": {

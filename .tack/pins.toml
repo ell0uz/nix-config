@@ -108,6 +108,12 @@ url = "github:oxalica/rust-overlay"
 [inputs.rust-overlay.follows]
 nixpkgs = "nixpkgs"
 
+[inputs.silentSDDM]
+url = "github:uiriansan/SilentSDDM"
+
+[inputs.silentSDDM.follows]
+nixpkgs = "nixpkgs"
+
 [inputs.skwd-wall]
 url = "github:liixini/skwd-wall/nix"
 
