@@ -151,6 +151,7 @@
 
             # Keep wallpapers/backdrop unset here; theme the graphical terminal and UI chrome.
             style = {
+              wallpapers = [ ];
               graphicalTerminal = {
                 enable = true;
                 inherit palette brightPalette;
@@ -158,6 +159,7 @@
                 foreground = fg;
                 brightBackground = bgBright;
                 brightForeground = fgBright;
+                branding = "NICKEL";
               };
               interface = {
                 brandingColor = accent;
