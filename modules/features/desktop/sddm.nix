@@ -11,7 +11,7 @@
         };
         programs.silentSDDM = {
           enable = true;
-          theme = "rei";
+          theme = "ken";
           settings = {
             wayland.compositor = "weston";
           };
