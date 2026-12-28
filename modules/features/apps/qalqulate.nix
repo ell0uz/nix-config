@@ -1,7 +1,8 @@
 {
-  flake.modules.homeManager.qalculate = {
+  flake.modules.homeManager.qalculate = { pkgs, ... }: {
     programs.qalculate = {
       enable = true;
+      package = pkgs.qalculate-qt;
       settings = {
         General = {
           colorize = 1;
