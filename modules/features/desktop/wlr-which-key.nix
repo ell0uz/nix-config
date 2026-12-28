@@ -273,6 +273,16 @@ in
                   desc = "rbw-enhanced Panel";
                   cmd = "${noctaliaExe} msg panel-toggle rylos/rbw-enhanced:panel";
                 }
+                {
+                  key = "m";
+                  desc = "Media Controls";
+                  cmd = "${noctaliaExe} msg panel-toggle control-center media";
+                }
+                {
+                  key = "o";
+                  desc = "Procmon";
+                  cmd = "${noctaliaExe} msg panel-toggle weinguyen/procmon:panel";
+                }
               ];
             }
             {
