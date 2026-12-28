@@ -309,6 +309,10 @@
             action = "spawn ${fleaExe}";
             repeat = false;
           };
+          "Alt+F4" = {
+            action = "window-close";
+            repeat = false;
+          };
         };
       };
     };
