@@ -46,6 +46,7 @@ in
       localsendExe = lib.getExe pkgs.localsend;
       qbittorrentExe = lib.getExe pkgs.qbittorrent;
       spotifyExe = lib.getExe' self.packages.${system}.spotify "spotify";
+      rbwEnhancedTuiExe = (lib.getExe' inputs.rbw-enhanced.packages.${system}.default "rbw") + " tui";
 
       # dendrix palette (flake-level), #RRGGBB — wlr-which-key accepts
       # #RRGGBB and #RRGGBBAA; alpha cc = 80% to pair with Umbriel layer blur.
@@ -267,6 +268,11 @@ in
                   desc = "Clear Clipboard";
                   cmd = "${noctaliaExe} msg clipboard-clear";
                 }
+                {
+                  key = "z";
+                  desc = "rbw-enhanced Panel";
+                  cmd = "${noctaliaExe} msg panel-toggle rylos/rbw-enhanced:panel";
+                }
               ];
             }
             {
@@ -373,6 +379,11 @@ in
                   key = "s";
                   desc = "Spotify";
                   cmd = spotifyExe;
+                }
+                {
+                  key = "z";
+                  desc = "rbw-enhanced TUI (BitWarden)";
+                  cmd = rbwEnhancedTuiExe;
                 }
               ];
             }

@@ -21,6 +21,7 @@
     "noctalia-community-plugins": "github:noctalia-dev/community-plugins",
     "noctalia-plugins": "github:noctalia-dev/official-plugins",
     "nur": "github:nix-community/nur",
+    "rbw-enhanced": "github:rylos/rbw/enhanced",
     "rust-overlay": "github:oxalica/rust-overlay",
     "skwd-wall": "github:liixini/skwd-wall/nix",
     "sops-nix": "github:Mic92/sops-nix",
@@ -218,6 +219,15 @@
     "rev": "c6c3d320a594881b4890e3e93942b484a087d33e",
     "narHash": "sha256-kC0BMp6MeUml0daNZ0gOuZlr81e9sril0ZZaPpsS5/0=",
     "lastModified": 1798370262,
+    "public": true
+  },
+  "rbw-enhanced": {
+    "type": "github",
+    "owner": "rylos",
+    "repo": "rbw",
+    "rev": "1240647f1c05ad047f9142b887273babe15fefde",
+    "narHash": "sha256-/YXICjBLSaUUqULmiPaTAT/Ld8EXSNAxt3qULkLJXqg=",
+    "lastModified": 1798052366,
     "public": true
   },
   "rust-overlay": {

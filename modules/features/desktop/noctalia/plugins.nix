@@ -10,6 +10,7 @@
         "imkruma/cookie-clock"
         "tjswysqh-afk/zellij-provider"
         "dotnetrob/cat"
+        "rylos/rbw-enhanced"
       ];
     };
 

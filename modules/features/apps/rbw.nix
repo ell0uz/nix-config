@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, inputs, ... }:
 let
   inherit (config.identity.git) email;
 in
@@ -15,6 +15,7 @@ in
       # Uses identity.git.email by default; override if your Bitwarden email differs.
       programs.rbw = {
         enable = true;
+        package = inputs.rbw-enhanced.packages.${pkgs.stdenv.hostPlatform.system}.default;
         settings = {
           inherit email;
           pinentry = pkgs.pinentry-qt;
