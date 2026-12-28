@@ -12,7 +12,9 @@
         programs.silentSDDM = {
           enable = true;
           theme = "rei";
-          # settings = {};
+          settings = {
+            wayland.compositor = "weston";
+          };
         };
         services.displayManager.autoLogin = {
           enable = true;
