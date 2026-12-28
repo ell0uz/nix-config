@@ -1,8 +1,10 @@
-{ ... }:
+{ config, ... }:
+let
+  flakeConfig = config;
+in
 {
   flake.modules.homeManager.face =
     {
-      config,
       lib,
       osConfig,
       pkgs,
@@ -10,7 +12,7 @@
     }:
     let
       d = osConfig.dendrix;
-      username = d.git.name;
+      username = flakeConfig.identity.git.name;
 
       # Replace with the SRI hash for https://github.com/<username>.png
       # (nix store prefetch-file https://github.com/<username>.png)
