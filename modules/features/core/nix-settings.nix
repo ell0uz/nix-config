@@ -13,7 +13,9 @@ in
           flake = builtins.getFlake "github:${flakeConfig.identity.git.name}/nix-config";
           host = flake.nixosConfigurations.${config.networking.hostName};
         in
-        host.config
+        {
+          config = host.config;
+        }
       '';
     in
     {
