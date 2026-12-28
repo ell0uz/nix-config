@@ -372,6 +372,12 @@
             force = true;
             packages = with pkgs.nur.repos.rycee.firefox-addons; [
               ublock-origin
+              bitwarden
+              tampermonkey
+              sponsorblock
+              stylus
+              clearurls
+              # TODO: Install gemini-voyager and somehow legally add bypass paywalls and ad
             ];
             settings."uBlock0@raymondhill.net".settings = {
               selectedFilterLists = [
@@ -382,6 +388,7 @@
                 "ublock-quick-fixes"
               ];
             };
+            # TODO: Add Tampermonkey settings
           };
           settings = lib.mkMerge [
             betterfoxSettings
