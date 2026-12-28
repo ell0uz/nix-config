@@ -46,7 +46,6 @@ in
       localsendExe = lib.getExe pkgs.localsend;
       qbittorrentExe = lib.getExe pkgs.qbittorrent;
       spotifyExe = lib.getExe' self.packages.${system}.spotify "spotify";
-      bitwardenExe = lib.getExe' pkgs.bitwarden-desktop "bitwarden";
 
       # dendrix palette (flake-level), #RRGGBB — wlr-which-key accepts
       # #RRGGBB and #RRGGBBAA; alpha cc = 80% to pair with Umbriel layer blur.
@@ -389,11 +388,6 @@ in
                   key = "s";
                   desc = "Spotify";
                   cmd = spotifyExe;
-                }
-                {
-                  key = "z";
-                  desc = "BitWarden";
-                  cmd = bitwardenExe;
                 }
               ];
             }
