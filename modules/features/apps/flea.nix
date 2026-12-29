@@ -100,7 +100,7 @@ in
         );
 
         appearance = lib.mkDefault {
-          theme = "dark";
+          theme = flakeConfig.dendrix.base24Meta.polarity or "dark";
           font_family = "Inter";
           mono_font_family = "JetBrainsMono Nerd Font";
           font_size = 13;
@@ -168,7 +168,31 @@ in
       ];
 
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
-        wrappers.flea.enable = true;
+        wrappers.flea = {
+          enable = true;
+          colors =
+            let
+              c = osConfig.dendrix.colors;
+            in
+            {
+              background = "#${c.base00}";
+              surface = "#${c.base01}";
+              foreground = "#${c.base05}";
+              muted = "#${c.base04}";
+              border = "#${c.base02}";
+              accent = "#${c.base09}";
+              selection_bg = "#${c.base02}";
+              selection_fg = "#${c.base06}";
+              error = "#${c.base12}";
+            };
+          appearance = {
+            theme = osConfig.dendrix.base24Meta.polarity or "dark";
+            font_family = osConfig.dendrix.fonts.sansSerif.name;
+            mono_font_family = osConfig.dendrix.fonts.monospace.name;
+            font_size = 13;
+            show_hidden = false;
+          };
+        };
 
         xdg = {
           configFile = {

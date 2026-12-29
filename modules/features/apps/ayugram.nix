@@ -64,7 +64,7 @@
         menuBgOver: #${c.base02};
         menuFg: #${c.base05};
         menuFgDisabled: #${c.base04};
-        tooltipBg: ${tooltipBg};
+        tooltipBg: #${tooltipBg};
         tooltipFg: ${tooltipInk};
         tooltipBorderFg: #${c.base03};
         dialogsBg: #${c.base00};

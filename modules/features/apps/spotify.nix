@@ -2,18 +2,15 @@
 { config, inputs, ... }:
 let
   flakeConfig = config;
-in
-{
-  flake.wrappers.spotify =
+
+  mkSpotifyPkg =
     {
       lib,
       pkgs,
-      wlib,
-      ...
+      c,
     }:
     let
       spicePkgs = inputs.spicetify-nix.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-      c = flakeConfig.dendrix.colors;
       base24 = inputs.self.lib.base24 or null;
 
       hexLum =
@@ -46,58 +43,80 @@ in
       errorInk = pickInk errorBg c.base00 c.base07;
       shadowBg = c.base10 or c.base00;
     in
+    inputs.spicetify-nix.lib.mkSpicetify pkgs {
+      theme = spicePkgs.themes.sleek;
+      colorScheme = "custom";
+      customColorScheme = {
+        text = c.base05;
+        subtext = c.base04;
+        sidebar-text = c.base05;
+        main = c.base00;
+        sidebar = c.base01;
+        player = c.base01;
+        card = c.base01;
+        shadow = shadowBg;
+        selected-row = c.base02;
+        button = accent;
+        button-active = c.base0C;
+        button-disabled = c.base04;
+        button-text = accentInk;
+        tab-active = accent;
+        notification = accent;
+        notification-error = errorBg;
+        notification-text = accentInk;
+        notification-error-text = errorInk;
+        misc = c.base02;
+      };
+
+      enabledExtensions = with spicePkgs.extensions; [
+        adblockify
+        hidePodcasts
+        shuffle
+        powerBar
+        keyboardShortcut
+        beautifulLyrics
+        queueTime
+        playNext
+        volumePercentage
+        aiBandBlocker
+        copyToClipboard
+      ];
+    };
+in
+{
+  flake.wrappers.spotify =
+    {
+      lib,
+      pkgs,
+      wlib,
+      ...
+    }:
     {
       imports = [ wlib.modules.default ];
 
-      package = lib.mkDefault (
-        inputs.spicetify-nix.lib.mkSpicetify pkgs {
-          theme = spicePkgs.themes.sleek;
-          colorScheme = "custom";
-          customColorScheme = {
-            text = c.base05;
-            subtext = c.base04;
-            sidebar-text = c.base05;
-            main = c.base00;
-            sidebar = c.base01;
-            player = c.base01;
-            card = c.base01;
-            shadow = shadowBg;
-            selected-row = c.base02;
-            button = accent;
-            button-active = c.base0C;
-            button-disabled = c.base04;
-            button-text = accentInk;
-            tab-active = accent;
-            notification = accent;
-            notification-error = errorBg;
-            notification-text = accentInk;
-            notification-error-text = errorInk;
-            misc = c.base02;
-          };
-
-          enabledExtensions = with spicePkgs.extensions; [
-            adblockify
-            hidePodcasts
-            shuffle
-            powerBar
-            keyboardShortcut
-            beautifulLyrics
-            queueTime
-            playNext
-            volumePercentage
-            aiBandBlocker
-            copyToClipboard
-          ];
-        }
-      );
+      package = lib.mkDefault (mkSpotifyPkg {
+        inherit lib pkgs;
+        c = flakeConfig.dendrix.colors;
+      });
     };
 
   flake.modules.homeManager.spotify =
-    { lib, osConfig, ... }:
+    {
+      lib,
+      osConfig,
+      pkgs,
+      ...
+    }:
     {
       imports = [ flakeConfig.flake.wrappers.spotify.install ];
 
-      wrappers.spotify.enable = lib.mkIf (!osConfig.dendrix.isWSL) true;
+      wrappers.spotify = lib.mkIf (!osConfig.dendrix.isWSL) {
+        enable = true;
+        package = mkSpotifyPkg {
+          inherit lib pkgs;
+          c = osConfig.dendrix.colors;
+        };
+      };
 
       home.persistence."/persist" =
         lib.mkIf (!osConfig.dendrix.isWSL && osConfig.dendrix.hasImpermanence)

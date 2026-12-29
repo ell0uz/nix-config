@@ -1,5 +1,5 @@
 # Satty screenshot annotation aspect
-{ config, ... }:
+{ config, lib, ... }:
 let
   flakeConfig = config;
   renderPalette =
@@ -41,7 +41,7 @@ in
         };
 
         color-palette = {
-          palette = renderPalette flakeConfig.dendrix.colors;
+          palette = lib.mkDefault (renderPalette flakeConfig.dendrix.colors);
         };
       };
     };
@@ -51,6 +51,9 @@ in
     {
       imports = [ flakeConfig.flake.wrappers.satty.install ];
 
-      wrappers.satty.enable = lib.mkIf (!osConfig.dendrix.isWSL) true;
+      wrappers.satty = lib.mkIf (!osConfig.dendrix.isWSL) {
+        enable = true;
+        settings.color-palette.palette = renderPalette osConfig.dendrix.colors;
+      };
     };
 }
