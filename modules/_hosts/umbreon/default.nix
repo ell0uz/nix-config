@@ -73,21 +73,94 @@
     services.easyeffects = {
       preset = "my-preset";
       extraPresets = {
-        my-preset = {
+        macbook-alc255 = {
+          # INPUT: Clean, studio-like MacBook mic array feel on the ALC255
           input = {
             blocklist = [ ];
             "plugins_order" = [
               "rnnoise#0"
+              "equalizer#0"
+              "maximizer#0"
             ];
             "rnnoise#0" = {
               bypass = false;
-              "enable-vad" = true; # Mutes the ALC255 mic when you aren't speaking
+              "enable-vad" = true;
               "input-gain" = 0.0;
               "model-path" = "";
-              "output-gain" = 2.0; # Slight boost since ALC255 internal mics run quiet
-              release = 150.0; # Prevents clipping the ends of your words in Discord
-              "vad-thres" = 55.0; # Filters out AORUS fan hum without cutting your voice
+              "output-gain" = 1.5;
+              release = 180.0;
+              "vad-thres" = 52.0;
               wet = 0.0;
+            };
+            "equalizer#0" = {
+              bypass = false;
+              mode = "IIR";
+              "num-bands" = 3;
+              "input-gain" = 0.0;
+              "output-gain" = 0.0;
+              left = {
+                band0 = { frequency = 90.0; gain = 0.0; mode = "RLC (BT)"; type = "Hi-pass"; q = 0.7; };
+                band1 = { frequency = 220.0; gain = 2.0; mode = "RLC (BT)"; type = "Bell"; q = 1.2; };
+                band2 = { frequency = 3500.0; gain = 2.5; mode = "RLC (BT)"; type = "Bell"; q = 1.4; };
+              };
+              right = {
+                band0 = { frequency = 90.0; gain = 0.0; mode = "RLC (BT)"; type = "Hi-pass"; q = 0.7; };
+                band1 = { frequency = 220.0; gain = 2.0; mode = "RLC (BT)"; type = "Bell"; q = 1.2; };
+                band2 = { frequency = 3500.0; gain = 2.5; mode = "RLC (BT)"; type = "Bell"; q = 1.4; };
+              };
+            };
+            "maximizer#0" = {
+              bypass = false;
+              "input-gain" = 2.0;
+              "output-gain" = 0.0;
+              release = 100.0;
+              threshold = -3.0;
+            };
+          };
+
+          # OUTPUT: "Cupertino" MacBook speaker DSP philosophy for ALC255 2W drivers
+          output = {
+            blocklist = [ ];
+            "plugins_order" = [
+              "bass_enhancer#0"
+              "equalizer#0"
+              "maximizer#0"
+            ];
+            "bass_enhancer#0" = {
+              bypass = false;
+              amount = 4.0;
+              harmonics = 8.5;
+              scope = 110.0;
+              floor = 75.0;
+              "floor-active" = true;
+            };
+            "equalizer#0" = {
+              bypass = false;
+              mode = "IIR";
+              "num-bands" = 5;
+              "input-gain" = 0.0;
+              "output-gain" = 0.0;
+              left = {
+                band0 = { frequency = 80.0; gain = 0.0; mode = "RLC (BT)"; type = "Hi-pass"; q = 0.7; };
+                band1 = { frequency = 165.0; gain = 3.0; mode = "RLC (BT)"; type = "Bell"; q = 1.1; };
+                band2 = { frequency = 450.0; gain = -2.0; mode = "RLC (BT)"; type = "Bell"; q = 1.4; }; # Cuts plastic laptop boxiness
+                band3 = { frequency = 2800.0; gain = 2.5; mode = "RLC (BT)"; type = "Bell"; q = 1.3; }; # Vocal presence
+                band4 = { frequency = 9500.0; gain = 2.5; mode = "RLC (BT)"; type = "Hi-shelf"; q = 0.7; }; # Air/sparkle
+              };
+              right = {
+                band0 = { frequency = 80.0; gain = 0.0; mode = "RLC (BT)"; type = "Hi-pass"; q = 0.7; };
+                band1 = { frequency = 165.0; gain = 3.0; mode = "RLC (BT)"; type = "Bell"; q = 1.1; };
+                band2 = { frequency = 450.0; gain = -2.0; mode = "RLC (BT)"; type = "Bell"; q = 1.4; }; # Cuts plastic laptop boxiness
+                band3 = { frequency = 2800.0; gain = 2.5; mode = "RLC (BT)"; type = "Bell"; q = 1.3; }; # Vocal presence
+                band4 = { frequency = 9500.0; gain = 2.5; mode = "RLC (BT)"; type = "Hi-shelf"; q = 0.7; }; # Air/sparkle
+              };
+            };
+            "maximizer#0" = {
+              bypass = false;
+              "input-gain" = 2.5;
+              "output-gain" = 0.0;
+              release = 80.0;
+              threshold = -1.5;
             };
           };
         };
