@@ -121,9 +121,10 @@ in
       ...
     }:
     let
-      starshipPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.starship;
-      ezaPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.eza;
-      fastfetchPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fastfetch;
+      inherit (pkgs.stdenv.hostPlatform) system;
+      starshipPkg = flakeConfig.flake.packages.${system}.starship;
+      ezaPkg = flakeConfig.flake.packages.${system}.eza;
+      fastfetchPkg = flakeConfig.flake.packages.${system}.fastfetch;
     in
     {
       imports = [ wlib.wrapperModules.fish ];
@@ -148,23 +149,6 @@ in
 
   flake.modules.nixos.fish =
     { config, pkgs, ... }:
-    let
-      starshipPkg =
-        if config.wrappers ? starship && config.wrappers.starship.enable then
-          config.wrappers.starship.wrapper
-        else
-          flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.starship;
-      ezaPkg =
-        if config.wrappers ? eza && config.wrappers.eza.enable then
-          config.wrappers.eza.wrapper
-        else
-          flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.eza;
-      fastfetchPkg =
-        if config.wrappers ? fastfetch && config.wrappers.fastfetch.enable then
-          config.wrappers.fastfetch.wrapper
-        else
-          flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fastfetch;
-    in
     {
       imports = [
         flakeConfig.flake.wrappers.fish.install
@@ -180,9 +164,9 @@ in
         enable = true;
         configFile.content = mkFishConfig {
           colors = config.dendrix.colors;
-          starshipBin = lib.getExe' starshipPkg "starship";
-          ezaBin = lib.getExe' ezaPkg "eza";
-          fastfetchExe = lib.getExe fastfetchPkg;
+          starshipBin = "starship";
+          ezaBin = "eza";
+          fastfetchExe = "fastfetch";
           nixYourShellBin = lib.getExe pkgs.nix-your-shell;
           zoxideBin = lib.getExe pkgs.zoxide;
         };
@@ -191,29 +175,11 @@ in
 
   flake.modules.homeManager.fish =
     {
-      config,
       osConfig,
       lib,
       pkgs,
       ...
     }:
-    let
-      starshipPkg =
-        if config.wrappers ? starship && config.wrappers.starship.enable then
-          config.wrappers.starship.wrapper
-        else
-          flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.starship;
-      ezaPkg =
-        if config.wrappers ? eza && config.wrappers.eza.enable then
-          config.wrappers.eza.wrapper
-        else
-          flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.eza;
-      fastfetchPkg =
-        if config.wrappers ? fastfetch && config.wrappers.fastfetch.enable then
-          config.wrappers.fastfetch.wrapper
-        else
-          flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fastfetch;
-    in
     {
       imports = [
         flakeConfig.flake.wrappers.fish.install
@@ -223,9 +189,9 @@ in
         enable = true;
         configFile.content = mkFishConfig {
           colors = osConfig.dendrix.colors;
-          starshipBin = lib.getExe' starshipPkg "starship";
-          ezaBin = lib.getExe' ezaPkg "eza";
-          fastfetchExe = lib.getExe fastfetchPkg;
+          starshipBin = "starship";
+          ezaBin = "eza";
+          fastfetchExe = "fastfetch";
           nixYourShellBin = lib.getExe pkgs.nix-your-shell;
           zoxideBin = lib.getExe pkgs.zoxide;
         };

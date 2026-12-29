@@ -1,10 +1,9 @@
 # User account aspect - creates primary user with wheel access
-{ inputs, ... }: {
+{
   flake.modules.nixos.users =
     {
       config,
       lib,
-      pkgs,
       ...
     }:
     {
@@ -17,9 +16,7 @@
           isNormalUser = true;
           group = "users";
           extraGroups = [ "wheel" ];
-          shell =
-            lib.mkIf config.wrappers.fish.enable
-              inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.fish;
+          shell = lib.mkIf config.wrappers.fish.enable config.wrappers.fish.wrapper;
           hashedPasswordFile = config.sops.secrets.user-password.path or null;
         };
       };

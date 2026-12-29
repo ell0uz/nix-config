@@ -1,4 +1,8 @@
-{ lib, self, ... }:
+{
+  lib,
+  self,
+  ...
+}:
 {
   # https://docs.noctalia.dev/umbriel
   flake.wrappers.umbriel =
@@ -14,7 +18,7 @@
 
       # https://docs.noctalia.dev/umbriel/general
       settings.general = {
-        autostart = [
+        autostart = lib.mkDefault [
           noctaliaExe
           footExe
         ];
@@ -27,6 +31,17 @@
         focus_on_activate = true;
         # No dialog finding hassle
         attach_modal_dialogs = true;
+      };
+    };
+
+  flake.modules.nixos.umbriel =
+    { config, ... }:
+    {
+      config = lib.mkIf (!config.dendrix.isWSL) {
+        wrappers.umbriel.settings.general.autostart = [
+          "noctalia"
+          "foot -s"
+        ];
       };
     };
 }

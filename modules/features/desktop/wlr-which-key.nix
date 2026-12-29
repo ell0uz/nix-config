@@ -502,7 +502,6 @@ in
 
   flake.modules.homeManager.wlr-which-key =
     {
-      config,
       osConfig,
       lib,
       pkgs,
@@ -511,14 +510,6 @@ in
     let
       inherit (pkgs.stdenv.hostPlatform) system;
       c = osConfig.dendrix.colors;
-      wrapperOrPkg =
-        name: bin:
-        lib.getExe' (
-          if config.wrappers ? ${name} && config.wrappers.${name}.enable then
-            config.wrappers.${name}.wrapper
-          else
-            self.packages.${system}.${name}
-        ) bin;
     in
     {
       imports = [ flakeConfig.flake.wrappers.wlr-which-key.install ];
@@ -532,18 +523,18 @@ in
             color = "#${c.base05}";
             border = "#${c.base0D}";
             menu = mkMenu {
-              kittyExe = wrapperOrPkg "kitty" "kitty";
-              noctaliaExe = wrapperOrPkg "noctalia" "noctalia";
-              footclientExe = wrapperOrPkg "foot" "footclient";
-              fleaExe = wrapperOrPkg "flea" "flea";
-              btopExe = wrapperOrPkg "btop" "btop";
-              cliampExe = wrapperOrPkg "cliamp" "cliamp";
-              cavaExe = wrapperOrPkg "cava" "cava";
-              nhExe = wrapperOrPkg "nh" "nh";
-              nickExe = wrapperOrPkg "nick" "nick";
-              aorusFanExe = wrapperOrPkg "aorus-fan" "aorus-fan";
-              aorusMuxExe = wrapperOrPkg "aorus-mux" "aorus-mux";
-              spotifyExe = wrapperOrPkg "spotify" "spotify";
+              kittyExe = "kitty";
+              noctaliaExe = "noctalia";
+              footclientExe = "footclient";
+              fleaExe = "flea";
+              btopExe = "btop";
+              cliampExe = "cliamp";
+              cavaExe = "cava";
+              nhExe = "nh";
+              nickExe = "nick";
+              aorusFanExe = "aorus-fan";
+              aorusMuxExe = "aorus-mux";
+              spotifyExe = "spotify";
 
               librewolfExe = lib.getExe' pkgs.librewolf "librewolf";
               ayugramExe = lib.getExe' inputs.ayugram-desktop.packages.${system}.ayugram-desktop "AyuGram";

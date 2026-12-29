@@ -94,19 +94,11 @@ in
 
   flake.modules.homeManager.kitty =
     {
-      config,
       osConfig,
       lib,
       pkgs,
       ...
     }:
-    let
-      fishPkg =
-        if config.wrappers ? fish && config.wrappers.fish.enable then
-          config.wrappers.fish.wrapper
-        else
-          flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish;
-    in
     {
       imports = [
         flakeConfig.flake.wrappers.kitty.install
@@ -127,7 +119,7 @@ in
 
           settings = renderColors osConfig.dendrix.colors // {
             background_opacity = lib.mkForce osConfig.dendrix.opacity.terminal;
-            shell = lib.getExe' fishPkg "fish";
+            shell = "fish";
           };
         };
       };
