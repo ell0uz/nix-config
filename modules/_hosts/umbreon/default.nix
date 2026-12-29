@@ -71,7 +71,7 @@
   # Home Manager stuff here
   home-manager.users.${config.dendrix.userName}.config = {
     services.easyeffects = {
-      preset = "my-preset";
+      preset = "macbook-alc255";
       extraPresets = {
         macbook-alc255 = {
           # INPUT: Clean, studio-like MacBook mic array feel on the ALC255
