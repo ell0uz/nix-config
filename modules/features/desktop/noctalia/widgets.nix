@@ -58,6 +58,7 @@
       tray = {
         capsule_padding = 7;
         colorize_icons = true;
+        peek = true;
       };
       workspaces = {
         focused_color = "secondary_container";
