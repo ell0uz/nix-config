@@ -9,7 +9,6 @@
     in
     {
       includeOptional = [
-        # TODO: Swap with stylix in the future
         "~/.config/umbriel/noctalia.toml"
       ];
 
