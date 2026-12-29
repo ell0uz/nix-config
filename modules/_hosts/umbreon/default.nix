@@ -99,14 +99,50 @@
               "input-gain" = 0.0;
               "output-gain" = 0.0;
               left = {
-                band0 = { frequency = 90.0; gain = 0.0; mode = "RLC (BT)"; type = "Hi-pass"; q = 0.7; };
-                band1 = { frequency = 220.0; gain = 2.0; mode = "RLC (BT)"; type = "Bell"; q = 1.2; };
-                band2 = { frequency = 3500.0; gain = 2.5; mode = "RLC (BT)"; type = "Bell"; q = 1.4; };
+                band0 = {
+                  frequency = 90.0;
+                  gain = 0.0;
+                  mode = "RLC (BT)";
+                  type = "Hi-pass";
+                  q = 0.7;
+                };
+                band1 = {
+                  frequency = 220.0;
+                  gain = 2.0;
+                  mode = "RLC (BT)";
+                  type = "Bell";
+                  q = 1.2;
+                };
+                band2 = {
+                  frequency = 3500.0;
+                  gain = 2.5;
+                  mode = "RLC (BT)";
+                  type = "Bell";
+                  q = 1.4;
+                };
               };
               right = {
-                band0 = { frequency = 90.0; gain = 0.0; mode = "RLC (BT)"; type = "Hi-pass"; q = 0.7; };
-                band1 = { frequency = 220.0; gain = 2.0; mode = "RLC (BT)"; type = "Bell"; q = 1.2; };
-                band2 = { frequency = 3500.0; gain = 2.5; mode = "RLC (BT)"; type = "Bell"; q = 1.4; };
+                band0 = {
+                  frequency = 90.0;
+                  gain = 0.0;
+                  mode = "RLC (BT)";
+                  type = "Hi-pass";
+                  q = 0.7;
+                };
+                band1 = {
+                  frequency = 220.0;
+                  gain = 2.0;
+                  mode = "RLC (BT)";
+                  type = "Bell";
+                  q = 1.2;
+                };
+                band2 = {
+                  frequency = 3500.0;
+                  gain = 2.5;
+                  mode = "RLC (BT)";
+                  type = "Bell";
+                  q = 1.4;
+                };
               };
             };
             "maximizer#0" = {
@@ -141,18 +177,78 @@
               "input-gain" = 0.0;
               "output-gain" = 0.0;
               left = {
-                band0 = { frequency = 80.0; gain = 0.0; mode = "RLC (BT)"; type = "Hi-pass"; q = 0.7; };
-                band1 = { frequency = 165.0; gain = 3.0; mode = "RLC (BT)"; type = "Bell"; q = 1.1; };
-                band2 = { frequency = 450.0; gain = -2.0; mode = "RLC (BT)"; type = "Bell"; q = 1.4; }; # Cuts plastic laptop boxiness
-                band3 = { frequency = 2800.0; gain = 2.5; mode = "RLC (BT)"; type = "Bell"; q = 1.3; }; # Vocal presence
-                band4 = { frequency = 9500.0; gain = 2.5; mode = "RLC (BT)"; type = "Hi-shelf"; q = 0.7; }; # Air/sparkle
+                band0 = {
+                  frequency = 80.0;
+                  gain = 0.0;
+                  mode = "RLC (BT)";
+                  type = "Hi-pass";
+                  q = 0.7;
+                };
+                band1 = {
+                  frequency = 165.0;
+                  gain = 3.0;
+                  mode = "RLC (BT)";
+                  type = "Bell";
+                  q = 1.1;
+                };
+                band2 = {
+                  frequency = 450.0;
+                  gain = -2.0;
+                  mode = "RLC (BT)";
+                  type = "Bell";
+                  q = 1.4;
+                }; # Cuts plastic laptop boxiness
+                band3 = {
+                  frequency = 2800.0;
+                  gain = 2.5;
+                  mode = "RLC (BT)";
+                  type = "Bell";
+                  q = 1.3;
+                }; # Vocal presence
+                band4 = {
+                  frequency = 9500.0;
+                  gain = 2.5;
+                  mode = "RLC (BT)";
+                  type = "Hi-shelf";
+                  q = 0.7;
+                }; # Air/sparkle
               };
               right = {
-                band0 = { frequency = 80.0; gain = 0.0; mode = "RLC (BT)"; type = "Hi-pass"; q = 0.7; };
-                band1 = { frequency = 165.0; gain = 3.0; mode = "RLC (BT)"; type = "Bell"; q = 1.1; };
-                band2 = { frequency = 450.0; gain = -2.0; mode = "RLC (BT)"; type = "Bell"; q = 1.4; }; # Cuts plastic laptop boxiness
-                band3 = { frequency = 2800.0; gain = 2.5; mode = "RLC (BT)"; type = "Bell"; q = 1.3; }; # Vocal presence
-                band4 = { frequency = 9500.0; gain = 2.5; mode = "RLC (BT)"; type = "Hi-shelf"; q = 0.7; }; # Air/sparkle
+                band0 = {
+                  frequency = 80.0;
+                  gain = 0.0;
+                  mode = "RLC (BT)";
+                  type = "Hi-pass";
+                  q = 0.7;
+                };
+                band1 = {
+                  frequency = 165.0;
+                  gain = 3.0;
+                  mode = "RLC (BT)";
+                  type = "Bell";
+                  q = 1.1;
+                };
+                band2 = {
+                  frequency = 450.0;
+                  gain = -2.0;
+                  mode = "RLC (BT)";
+                  type = "Bell";
+                  q = 1.4;
+                }; # Cuts plastic laptop boxiness
+                band3 = {
+                  frequency = 2800.0;
+                  gain = 2.5;
+                  mode = "RLC (BT)";
+                  type = "Bell";
+                  q = 1.3;
+                }; # Vocal presence
+                band4 = {
+                  frequency = 9500.0;
+                  gain = 2.5;
+                  mode = "RLC (BT)";
+                  type = "Hi-shelf";
+                  q = 0.7;
+                }; # Air/sparkle
               };
             };
             "maximizer#0" = {
