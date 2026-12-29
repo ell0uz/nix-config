@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
   flakeConfig = config;
 
@@ -66,16 +66,18 @@ in
         FONTCONFIG_FILE = "${fontsConf}";
       };
 
-      settings = renderColors config.dendrix.colors // {
-        background_opacity = 0.82;
-        inactive_text_alpha = 0.85;
-        cursor_shape = "beam";
-        cursor_trail = 1;
-        window_margin_width = 21.75;
-        confirm_os_window_close = 0;
-        allow_remote_control = "socket-only";
-        shell = wrappedFish;
-      };
+      settings =
+        lib.mapAttrs (_: lib.mkDefault) (renderColors flakeConfig.dendrix.colors)
+        // {
+          background_opacity = lib.mkDefault 0.82;
+          inactive_text_alpha = 0.85;
+          cursor_shape = "beam";
+          cursor_trail = 1;
+          window_margin_width = 21.75;
+          confirm_os_window_close = 0;
+          allow_remote_control = "socket-only";
+          shell = lib.mkDefault wrappedFish;
+        };
 
       keybindings = {
         "ctrl+c" = "copy_or_interrupt";
@@ -94,30 +96,42 @@ in
 
   flake.modules.homeManager.kitty =
     {
+      config,
       osConfig,
       lib,
       pkgs,
       ...
     }:
+    let
+      fishPkg =
+        if config.wrappers ? fish && config.wrappers.fish.enable then
+          config.wrappers.fish.wrapper
+        else
+          flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish;
+    in
     {
       imports = [
         flakeConfig.flake.wrappers.kitty.install
       ];
 
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
-        wrappers.kitty.enable = true;
+        wrappers.kitty = {
+          enable = true;
 
-        # Font from dendrix.fonts — flake wrapper hardcodes JetBrainsMono 11.0.
-        wrappers.kitty.font.name = lib.mkForce osConfig.dendrix.fonts.monospace.name;
-        wrappers.kitty.font.size = lib.mkForce osConfig.dendrix.fonts.sizes.terminal;
+          # Font from dendrix.fonts — flake wrapper hardcodes JetBrainsMono 11.0.
+          font.name = lib.mkForce osConfig.dendrix.fonts.monospace.name;
+          font.size = lib.mkForce osConfig.dendrix.fonts.sizes.terminal;
 
-        # Per-host font package for fontconfig.
-        wrappers.kitty.environment.FONTCONFIG_FILE = lib.mkForce "${pkgs.makeFontsConf {
-          fontDirectories = [ osConfig.dendrix.fonts.monospace.package ];
-        }}";
+          # Per-host font package for fontconfig.
+          environment.FONTCONFIG_FILE = lib.mkForce "${pkgs.makeFontsConf {
+            fontDirectories = [ osConfig.dendrix.fonts.monospace.package ];
+          }}";
 
-        # Terminal opacity follows dendrix.opacity.terminal.
-        wrappers.kitty.settings.background_opacity = lib.mkForce osConfig.dendrix.opacity.terminal;
+          settings = renderColors osConfig.dendrix.colors // {
+            background_opacity = lib.mkForce osConfig.dendrix.opacity.terminal;
+            shell = lib.getExe' fishPkg "fish";
+          };
+        };
       };
     };
 }

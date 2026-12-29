@@ -1,18 +1,26 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
   flakeConfig = config;
 
-  # Map the original ANSI 256 gray codes to dendrix palette slots:
-  #   235 → base00, 240 → base02, 243/244/245 → base03,
-  #   252 → base06, 255 → base07
+  b24 = import ../../_lib/dendrix-base24.nix { inherit lib; };
+
   renderSettings =
     c:
     let
-      g_darkest = "#${c.base00}"; # was fg:235
-      g_dark = "#${c.base02}"; # was fg:240
-      g_mid = "#${c.base03}"; # was fg:243 / fg:244 / fg:245
-      g_light = "#${c.base06}"; # was bg:252
-      g_lightest = "#${c.base07}"; # was bg:255
+      inkOn =
+        bgHex:
+        "#${
+          b24.bestInk bgHex [
+            c.base00
+            c.base05
+            c.base07
+          ]
+        }";
+      g_mid = "#${c.base03}";
+      g_light = "#${c.base06}";
+      g_light_fg = inkOn c.base06;
+      g_lightest = "#${c.base07}";
+      g_lightest_fg = inkOn c.base07;
     in
     {
       add_newline = false;
@@ -38,7 +46,7 @@ let
         symbol = "󰘬";
         truncation_length = 12;
         truncation_symbol = "";
-        format = " 󰜥 [](bold fg:${g_light})[$symbol $branch(:$remote_branch)](fg:${g_darkest} bg:${g_light})[ ](bold fg:${g_light})";
+        format = " 󰜥 [](bold fg:${g_light})[$symbol $branch(:$remote_branch)](fg:${g_light_fg} bg:${g_light})[ ](bold fg:${g_light})";
       };
 
       git_commit = {
@@ -66,7 +74,7 @@ let
 
       hostname = {
         ssh_only = false;
-        format = "[•$hostname](bg:${g_light} bold fg:${g_darkest})[](bold fg:${g_light})";
+        format = "[•$hostname](bg:${g_light} bold fg:${g_light_fg})[](bold fg:${g_light})";
         trim_at = ".companyname.com";
         disabled = false;
       };
@@ -87,7 +95,7 @@ let
       };
 
       username = {
-        style_user = "bold bg:${g_light} fg:${g_darkest}";
+        style_user = "bold bg:${g_light} fg:${g_light_fg}";
         style_root = "red bold";
         format = "[](bold fg:${g_light})[$user]($style)";
         disabled = false;
@@ -97,7 +105,7 @@ let
       directory = {
         home_symbol = " ";
         read_only = "  ";
-        style = "bg:${g_lightest} fg:${g_dark}";
+        style = "bg:${g_lightest} fg:${g_lightest_fg}";
         truncation_length = 2;
         truncation_symbol = ".../";
         format = "[](bold fg:${g_lightest})[󰉋 → $path]($style)[](bold fg:${g_lightest})";
@@ -114,17 +122,25 @@ let
 
       cmd_duration = {
         min_time = 0;
-        format = "[](bold fg:${g_light})[󰪢 $duration](bold bg:${g_light} fg:${g_darkest})[](bold fg:${g_light})";
+        format = "[](bold fg:${g_light})[󰪢 $duration](bold bg:${g_light} fg:${g_light_fg})[](bold fg:${g_light})";
       };
     };
 
-  starship = {
-    imports = [
-      flakeConfig.flake.wrappers.starship.install
-    ];
+  starship =
+    { config, ... }@args:
+    let
+      sysConfig = args.osConfig or config;
+    in
+    {
+      imports = [
+        flakeConfig.flake.wrappers.starship.install
+      ];
 
-    wrappers.starship.enable = true;
-  };
+      wrappers.starship = {
+        enable = true;
+        settings = renderSettings sysConfig.dendrix.colors;
+      };
+    };
 in
 {
   flake.wrappers.starship =
@@ -132,14 +148,19 @@ in
     {
       imports = [ wlib.wrapperModules.starship ];
 
-      settings = renderSettings config.dendrix.colors;
+      settings = lib.mapAttrsRecursive (_: lib.mkDefault) (renderSettings config.dendrix.colors);
     };
 
   flake.modules.nixos.starship = starship;
 
   flake.modules.homeManager.starship =
-    { lib, osConfig, ... }:
-    starship
+    {
+      config,
+      lib,
+      osConfig,
+      ...
+    }@args:
+    (starship args)
     // {
       home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
         directories = [ ".cache/starship" ];

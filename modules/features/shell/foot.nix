@@ -1,6 +1,7 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
   flakeConfig = config;
+  b24 = import ../../_lib/dendrix-base24.nix { inherit lib; };
 
   renderColors =
     c:
@@ -30,6 +31,12 @@ let
       bright6 = h "base0C";
       bright7 = h "base07";
     };
+
+  resolveSchemePalette =
+    scheme: override:
+    (b24.resolve {
+      inherit scheme override;
+    }).palette;
 in
 {
   flake.wrappers.foot =
@@ -46,6 +53,9 @@ in
       fontsConf = pkgs.makeFontsConf {
         fontDirectories = [ pkgs.nerd-fonts.jetbrains-mono ];
       };
+
+      darkColors = resolveSchemePalette flakeConfig.dendrix.schemes.dark flakeConfig.dendrix.override;
+      lightColors = resolveSchemePalette flakeConfig.dendrix.schemes.light flakeConfig.dendrix.override;
     in
     {
       imports = [ wlib.wrapperModules.foot ];
@@ -56,7 +66,7 @@ in
 
       settings = {
         main = {
-          shell = wrappedFish;
+          shell = lib.mkDefault wrappedFish;
           term = "xterm-256color";
           title = "foot";
           font = "JetBrainsMono Nerd Font:size=11";
@@ -64,14 +74,19 @@ in
           dpi-aware = "no";
           pad = "25x25";
           bold-text-in-bright = "no";
+          initial-color-theme = lib.mkDefault (flakeConfig.dendrix.base24Meta.polarity or "dark");
         };
 
-        colors-dark = renderColors config.dendrix.colors // {
-          alpha = 0.82;
-        };
-        colors-light = renderColors config.dendrix.colors // {
-          alpha = 0.82;
-        };
+        colors-dark =
+          lib.mapAttrs (_: lib.mkDefault) (renderColors darkColors)
+          // {
+            alpha = lib.mkDefault 0.82;
+          };
+        colors-light =
+          lib.mapAttrs (_: lib.mkDefault) (renderColors lightColors)
+          // {
+            alpha = lib.mkDefault 0.82;
+          };
 
         scrollback = {
           lines = 10000;
@@ -109,27 +124,47 @@ in
 
   flake.modules.homeManager.foot =
     {
+      config,
       osConfig,
       lib,
       pkgs,
       ...
     }:
+    let
+      darkColors = resolveSchemePalette osConfig.dendrix.schemes.dark osConfig.dendrix.override;
+      lightColors = resolveSchemePalette osConfig.dendrix.schemes.light osConfig.dendrix.override;
+      fishPkg =
+        if config.wrappers ? fish && config.wrappers.fish.enable then
+          config.wrappers.fish.wrapper
+        else
+          flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish;
+    in
     {
       imports = [ flakeConfig.flake.wrappers.foot.install ];
 
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
-        wrappers.foot.enable = true;
+        wrappers.foot = {
+          enable = true;
 
-        wrappers.foot.settings.main.font =
-          lib.mkForce "${osConfig.dendrix.fonts.monospace.name}:size=${toString osConfig.dendrix.fonts.sizes.terminal}";
+          settings = {
+            main = {
+              shell = lib.getExe' fishPkg "fish";
+              font = lib.mkForce "${osConfig.dendrix.fonts.monospace.name}:size=${toString osConfig.dendrix.fonts.sizes.terminal}";
+              initial-color-theme = osConfig.dendrix.base24Meta.polarity or "dark";
+            };
 
-        wrappers.foot.env.FONTCONFIG_FILE = lib.mkForce "${pkgs.makeFontsConf {
-          fontDirectories = [ osConfig.dendrix.fonts.monospace.package ];
-        }}";
+            colors-dark = renderColors darkColors // {
+              alpha = lib.mkForce osConfig.dendrix.opacity.terminal;
+            };
+            colors-light = renderColors lightColors // {
+              alpha = lib.mkForce osConfig.dendrix.opacity.terminal;
+            };
+          };
 
-        # Terminal opacity follows dendrix.opacity.terminal.
-        wrappers.foot.settings.colors-dark.alpha = lib.mkForce osConfig.dendrix.opacity.terminal;
-        wrappers.foot.settings.colors-light.alpha = lib.mkForce osConfig.dendrix.opacity.terminal;
+          env.FONTCONFIG_FILE = lib.mkForce "${pkgs.makeFontsConf {
+            fontDirectories = [ osConfig.dendrix.fonts.monospace.package ];
+          }}";
+        };
       };
     };
 }
