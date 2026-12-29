@@ -25,7 +25,7 @@ in
             "https://cache.nixos.org?priority=40"
             # Seems like local uzbekistan mirror is unreliable for speeds
             # Farovon bor yo'qol
-            # "https://cache.xinux.uz?priority=50"
+            "https://cache.xinux.uz?priority=30"
             "https://nix-community.cachix.org?priority=50"
             "https://numtide.cachix.org?priority=50"
             "https://devenv.cachix.org?priority=50"
@@ -37,6 +37,7 @@ in
           ]
           ++ lib.optional (cachix != null) "https://${cachix.name}.cachix.org?priority=41";
           trusted-public-keys = [
+            "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
             "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
             "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
             "numtide.cachix.org-1:2ps1kLBUWjxIneOy1Ik6cQjb41X0iXVXeHigGmycPPE="

@@ -366,6 +366,9 @@
         # PREF: restrict dynamic storage access
         "privacy.restrict3rdpartystorage.heuristic.navigation" = false;
         "privacy.restrict3rdpartystorage.heuristic.opened_window_after_interaction" = false;
+
+        # PREF: set bookmark visibility in toolbar to never
+        "browser.toolbars.bookmarks.visibility" = "never";
       };
     in
     lib.mkIf (!osConfig.dendrix.isWSL) {
