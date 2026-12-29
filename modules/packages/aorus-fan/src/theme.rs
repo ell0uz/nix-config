@@ -68,8 +68,8 @@ impl Theme {
                 err: Color::Red,
                 pch: Color::Cyan,
                 ssd: Color::LightYellow,
-                row_highlight: Color::Indexed(237),
-                chip_fg: Color::Black,
+                row_highlight: Color::Reset,
+                chip_fg: Color::Reset,
             },
             ThemePreset::Grayscale => Self {
                 fg: Color::Indexed(252),
@@ -101,14 +101,24 @@ impl Theme {
     }
 
     pub fn chip_style(&self, bg: Color) -> Style {
-        Style::default()
-            .fg(self.chip_fg)
-            .bg(bg)
-            .add_modifier(Modifier::BOLD)
+        if self.chip_fg == Color::Reset {
+            Style::default()
+                .fg(bg)
+                .add_modifier(Modifier::REVERSED | Modifier::BOLD)
+        } else {
+            Style::default()
+                .fg(self.chip_fg)
+                .bg(bg)
+                .add_modifier(Modifier::BOLD)
+        }
     }
 
     pub fn selected_row(&self) -> Style {
-        Style::default().bg(self.row_highlight).fg(self.fg)
+        if self.row_highlight == Color::Reset {
+            Style::default().fg(self.fg).add_modifier(Modifier::REVERSED)
+        } else {
+            Style::default().bg(self.row_highlight).fg(self.fg)
+        }
     }
 
     pub fn key_hint_bar<'a>(
