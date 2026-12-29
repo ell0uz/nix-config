@@ -104,7 +104,9 @@ impl Theme {
 
     pub fn selected_row(&self) -> Style {
         if self.row_highlight == Color::Reset {
-            Style::default().fg(self.fg).add_modifier(Modifier::REVERSED)
+            Style::default()
+                .fg(self.fg)
+                .add_modifier(Modifier::REVERSED)
         } else {
             Style::default().bg(self.row_highlight).fg(self.fg)
         }

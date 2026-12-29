@@ -75,14 +75,16 @@ let
       override ? { },
     }:
     let
-      darkPalette = (b24.resolve {
-        scheme = schemes.dark;
-        inherit override;
-      }).palette;
-      lightPalette = (b24.resolve {
-        scheme = schemes.light;
-        inherit override;
-      }).palette;
+      darkPalette =
+        (b24.resolve {
+          scheme = schemes.dark;
+          inherit override;
+        }).palette;
+      lightPalette =
+        (b24.resolve {
+          scheme = schemes.light;
+          inherit override;
+        }).palette;
     in
     builtins.toJSON {
       version = 2;

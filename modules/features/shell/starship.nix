@@ -155,7 +155,6 @@ in
 
   flake.modules.homeManager.starship =
     {
-      config,
       lib,
       osConfig,
       ...

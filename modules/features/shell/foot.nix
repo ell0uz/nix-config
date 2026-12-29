@@ -77,16 +77,12 @@ in
           initial-color-theme = lib.mkDefault (flakeConfig.dendrix.base24Meta.polarity or "dark");
         };
 
-        colors-dark =
-          lib.mapAttrs (_: lib.mkDefault) (renderColors darkColors)
-          // {
-            alpha = lib.mkDefault 0.82;
-          };
-        colors-light =
-          lib.mapAttrs (_: lib.mkDefault) (renderColors lightColors)
-          // {
-            alpha = lib.mkDefault 0.82;
-          };
+        colors-dark = lib.mapAttrs (_: lib.mkDefault) (renderColors darkColors) // {
+          alpha = lib.mkDefault 0.82;
+        };
+        colors-light = lib.mapAttrs (_: lib.mkDefault) (renderColors lightColors) // {
+          alpha = lib.mkDefault 0.82;
+        };
 
         scrollback = {
           lines = 10000;

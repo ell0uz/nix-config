@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, ... }:
 let
   flakeConfig = config;
 
@@ -66,18 +66,16 @@ in
         FONTCONFIG_FILE = "${fontsConf}";
       };
 
-      settings =
-        lib.mapAttrs (_: lib.mkDefault) (renderColors flakeConfig.dendrix.colors)
-        // {
-          background_opacity = lib.mkDefault 0.82;
-          inactive_text_alpha = 0.85;
-          cursor_shape = "beam";
-          cursor_trail = 1;
-          window_margin_width = 21.75;
-          confirm_os_window_close = 0;
-          allow_remote_control = "socket-only";
-          shell = lib.mkDefault wrappedFish;
-        };
+      settings = lib.mapAttrs (_: lib.mkDefault) (renderColors flakeConfig.dendrix.colors) // {
+        background_opacity = lib.mkDefault 0.82;
+        inactive_text_alpha = 0.85;
+        cursor_shape = "beam";
+        cursor_trail = 1;
+        window_margin_width = 21.75;
+        confirm_os_window_close = 0;
+        allow_remote_control = "socket-only";
+        shell = lib.mkDefault wrappedFish;
+      };
 
       keybindings = {
         "ctrl+c" = "copy_or_interrupt";
