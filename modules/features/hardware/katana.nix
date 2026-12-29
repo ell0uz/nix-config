@@ -14,7 +14,7 @@
 
             (defalias
               ;; Tap Right Alt -> M1 (left click); hold (or press another key) -> normal Right Alt
-              ralt-m1 (tap-hold-press 180 180 mlft ralt)
+              ralt-m1 (tap-hold-press 180 1000 mlft ralt)
             )
 
             (deflayer base
