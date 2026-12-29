@@ -325,6 +325,16 @@ let
             desc = "Clean Store (nh clean)";
             cmd = ''${footclientExe} -e sh -c '${nhExe} clean all; echo; read -n 1 -r -s -p "Press any key..."' '';
           }
+          {
+            key = "l";
+            desc = "Rebuild (light mode) (nh os switch)";
+            cmd = ''${footclientExe} -e sh -c '${nhExe} os switch -s light; echo; read -n 1 -r -s -p "Press any key..."' '';
+          }
+          {
+            key = "d";
+            desc = "Rebuild (dark mode) (nh os switch)";
+            cmd = ''${footclientExe} -e sh -c '${nhExe} os switch -s dark; echo; read -n 1 -r -s -p "Press any key..."' '';
+          }
         ];
       }
     ];
