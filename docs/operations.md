@@ -110,7 +110,7 @@ sops-nix decrypts the configured secrets at activation: `user-password` to `/run
 
 On Umbreon with SDDM autologin and **umbriel WM**, `modules/features/security/keyring.nix` persists `~/.local/share/keyrings` (`mode = "0700"`) under `/persist` while configuring `oo7`, `oo7-pam`, `gcr-ssh-agent`, PAM wallet unlock, and LUKS key inheritance (`KeyringMode = "inherit"` and `pam_systemd_loadkey.so`).
 
-For the non-WSL gaming stack, `modules/features/apps/gaming.nix` persists `~/.local/share/Steam`, `~/.steam`, `~/.local/share/lutris`, and `~/.config/heroic`, and `modules/features/hardware/gamemode.nix` (`enableRenice = true`, `renice = 10`) persists `~/.config/MangoHud`, `~/.config/goverlay`, and `~/.config/vkBasalt` as writable directories under `/persist` so GOverlay can save changes interactively.
+For the non-WSL gaming stack, `modules/features/apps/gaming.nix` persists `~/.local/share/Steam`, `~/.steam`, `~/.local/share/lutris`, and `~/.config/heroic`, and `modules/features/hardware/gamemode.nix` (`enableRenice = true`, `renice = 10`) persists `~/.config/MangoHud`, `~/.config/goverlay`, and `~/.config/vkBasalt` as writable directories under `/persist` so GOverlay can save changes interactively. `modules/features/hardware/printing.nix` persists `/var/lib/cups` (leaving NixOS-managed `/etc/cups` symlink intact), and `modules/features/apps/thunderbird.nix` persists `~/.thunderbird`.
 
 Umbreon resets the root Btrfs `@root` subvolume to a snapshot of `@root-blank` on each boot. Its old root is archived below `@old_roots`; the initrd rollback service keeps the 5 newest archived roots and deletes older ones when they are more than 30 days old (`-mtime +30`).
 

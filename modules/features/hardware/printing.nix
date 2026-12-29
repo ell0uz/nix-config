@@ -34,7 +34,6 @@
       environment.persistence."/persist" = lib.mkIf config.dendrix.hasImpermanence {
         directories = [
           "/var/lib/cups"
-          "/etc/cups/ssl"
         ];
       };
     };
