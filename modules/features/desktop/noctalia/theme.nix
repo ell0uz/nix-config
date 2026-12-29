@@ -1,4 +1,4 @@
-{ config,... }: {
+{ config, ... }: {
   flake.wrappers.noctalia = {
     settings.theme = {
       source = "custom";
