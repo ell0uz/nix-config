@@ -18,7 +18,7 @@ permissions:
 jobs:
   check-format-build:
     if: >-
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch') && !startsWith(github.event.head_commit.message, 'style: auto-format files with nix fmt')
+      github.ref == 'refs/heads/main' || github.ref == 'refs/heads/update_flake_lock_action' || github.event_name == 'workflow_dispatch'
     name: Flake Check, Format & Build
     runs-on: ubuntu-latest
     timeout-minutes: 100
