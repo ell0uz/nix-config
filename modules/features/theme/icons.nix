@@ -1,10 +1,18 @@
 {
   flake.modules.nixos.icons =
-    { lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      isDark = (config.dendrix.base24Meta.polarity or "dark") == "dark";
+    in
     {
       dendrix.icons = lib.mkDefault {
         package = pkgs.gruvbox-plus-icons;
-        name = "Gruvbox-Plus-Dark";
+        name = if isDark then "Gruvbox-Plus-Dark" else "Gruvbox-Plus-Light";
       };
     };
 

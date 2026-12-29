@@ -24,8 +24,6 @@
       bgBright = stripHash (c.base01 or c.base00);
       fg = stripHash c.base05;
       fgBright = stripHash c.base06;
-      accent = stripHash c.base0D;
-      muted = stripHash c.base04;
 
       # Semicolon-separated 8-color RRGGBB palettes for Limine's graphical terminal.
       palette = lib.concatStringsSep ";" [
@@ -161,9 +159,10 @@
                 brightForeground = fgBright;
               };
               interface = {
-                brandingColor = accent;
-                helpColor = muted;
-                helpColorBright = fgBright;
+                # Limine interface colors are ANSI palette index strings ("0".."7").
+                brandingColor = "4"; # base0D (blue)
+                helpColor = "7"; # base05 (foreground)
+                helpColorBright = "7"; # base05 (foreground)
                 branding = "NICKEL";
               };
             };

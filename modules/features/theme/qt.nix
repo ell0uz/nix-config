@@ -43,11 +43,15 @@
         qtHex = hex: "#ff${hex}";
         mkRoleList = roles: lib.concatStringsSep ", " (map qtHex roles);
 
+        b24 = import ../../_lib/dendrix-base24.nix { inherit lib; };
         # BrightText must contrast against Dark/Button; use brightest tone on dark themes
         # and darkest tone on light themes so it is never dark-on-dark.
         brightText = if isDark then c.base07 else c.base00;
         # Text drawn over sem.blue (Highlight/Accent) needs high contrast against blue.
-        onAccent = sem.background;
+        onAccent = b24.bestInk sem.blue [
+          c.base00
+          c.base07
+        ];
 
         # QPalette::ColorRole order (indices 0..20 for Qt5; 0..21 for Qt6 with Accent)
         baseActiveRoles = [
@@ -70,7 +74,7 @@
           c.base01 # 16: AlternateBase
           sem.background # 17: NoRole
           c.base02 # 18: ToolTipBase
-          sem.foreground # 19: ToolTipText
+          sem.tooltipFg # 19: ToolTipText
           c.base04 # 20: PlaceholderText
         ];
 
