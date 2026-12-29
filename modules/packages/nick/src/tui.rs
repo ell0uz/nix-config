@@ -14,7 +14,10 @@ use ratatui::{
 };
 
 use crate::config::{AppConfig, CommandDef};
-use crate::repo::{DoctorCheck, HostSummary, discover_hosts, nix_available, run_doctor};
+use crate::repo::{
+    DoctorCheck, HostSummary, SpecialisationSummary, discover_hosts, discover_specialisations,
+    nix_available, run_doctor,
+};
 use crate::theme::Theme;
 
 const MIN_COLS: u16 = 36;
@@ -25,6 +28,7 @@ const STATUS_TIMEOUT: Duration = Duration::from_secs(1);
 enum ActiveView {
     Ops,
     Hosts,
+    Specs,
     Guides,
     Doctor,
 }
@@ -36,13 +40,16 @@ pub struct NickTui {
     view: ActiveView,
     commands: Vec<CommandDef>,
     hosts: Vec<HostSummary>,
+    specs: Vec<SpecialisationSummary>,
     checks: Vec<DoctorCheck>,
     active_host: String,
+    active_spec: String,
     has_nix: bool,
     filter: String,
     filtering: bool,
     selected_op: usize,
     selected_host: usize,
+    selected_spec: usize,
     selected_guide: usize,
     guide_scroll: u16,
     confirm_cmd: Option<CommandDef>,
@@ -61,6 +68,18 @@ impl NickTui {
                 .map(|h| h.name.clone())
                 .unwrap_or_else(|| "umbreon".into())
         };
+        let specs = discover_specialisations(&repo_root);
+        let active_spec = cfg
+            .defaults
+            .specialisation
+            .as_deref()
+            .filter(|s| specs.iter().any(|sp| sp.name == *s))
+            .map(str::to_string)
+            .unwrap_or_else(|| "default".into());
+        let selected_spec = specs
+            .iter()
+            .position(|sp| sp.name == active_spec)
+            .unwrap_or(0);
         let commands = cfg.merged_commands();
         let checks = run_doctor(&repo_root);
         let has_nix = nix_available();
@@ -71,13 +90,16 @@ impl NickTui {
             view: ActiveView::Ops,
             commands,
             hosts,
+            specs,
             checks,
             active_host,
+            active_spec,
             has_nix,
             filter: String::new(),
             filtering: false,
             selected_op: 0,
             selected_host: 0,
+            selected_spec,
             selected_guide: 0,
             guide_scroll: 0,
             confirm_cmd: None,
@@ -182,12 +204,14 @@ impl NickTui {
             KeyCode::Char('?') => self.show_help = true,
             KeyCode::Char('1') => self.view = ActiveView::Ops,
             KeyCode::Char('2') => self.view = ActiveView::Hosts,
-            KeyCode::Char('3') => self.view = ActiveView::Guides,
-            KeyCode::Char('4') => self.view = ActiveView::Doctor,
+            KeyCode::Char('3') => self.view = ActiveView::Specs,
+            KeyCode::Char('4') => self.view = ActiveView::Guides,
+            KeyCode::Char('5') => self.view = ActiveView::Doctor,
             KeyCode::Tab => {
                 self.view = match self.view {
                     ActiveView::Ops => ActiveView::Hosts,
-                    ActiveView::Hosts => ActiveView::Guides,
+                    ActiveView::Hosts => ActiveView::Specs,
+                    ActiveView::Specs => ActiveView::Guides,
                     ActiveView::Guides => ActiveView::Doctor,
                     ActiveView::Doctor => ActiveView::Ops,
                 };
@@ -203,7 +227,27 @@ impl NickTui {
                     .unwrap_or(0);
                 let next = (pos + 1) % self.hosts.len();
                 self.active_host = self.hosts[next].name.clone();
+                self.cfg.defaults.host = self.active_host.clone();
                 self.set_status(format!("target host: {}", self.active_host));
+            }
+            KeyCode::Char('p')
+                if matches!(self.view, ActiveView::Ops | ActiveView::Hosts)
+                    && !self.specs.is_empty() =>
+            {
+                let pos = self
+                    .specs
+                    .iter()
+                    .position(|s| s.name == self.active_spec)
+                    .unwrap_or(0);
+                let next = (pos + 1) % self.specs.len();
+                self.active_spec = self.specs[next].name.clone();
+                self.selected_spec = next;
+                self.cfg.defaults.specialisation = if self.active_spec == "default" {
+                    None
+                } else {
+                    Some(self.active_spec.clone())
+                };
+                self.set_status(format!("target spec: {}", self.active_spec));
             }
             KeyCode::Char('t') => {
                 self.cfg.theme.preset = self.cfg.theme.preset.next();
@@ -235,6 +279,11 @@ impl NickTui {
                         self.selected_host = (self.selected_host + 1).min(self.hosts.len() - 1);
                     }
                 }
+                ActiveView::Specs => {
+                    if !self.specs.is_empty() {
+                        self.selected_spec = (self.selected_spec + 1).min(self.specs.len() - 1);
+                    }
+                }
                 ActiveView::Guides => {
                     self.guide_scroll = self.guide_scroll.saturating_add(1);
                 }
@@ -243,6 +292,7 @@ impl NickTui {
             KeyCode::Up | KeyCode::Char('k') => match self.view {
                 ActiveView::Ops => self.selected_op = self.selected_op.saturating_sub(1),
                 ActiveView::Hosts => self.selected_host = self.selected_host.saturating_sub(1),
+                ActiveView::Specs => self.selected_spec = self.selected_spec.saturating_sub(1),
                 ActiveView::Guides => self.guide_scroll = self.guide_scroll.saturating_sub(1),
                 ActiveView::Doctor => {}
             },
@@ -278,8 +328,21 @@ impl NickTui {
                 ActiveView::Hosts => {
                     if let Some(host) = self.hosts.get(self.selected_host) {
                         self.active_host = host.name.clone();
+                        self.cfg.defaults.host = self.active_host.clone();
                         self.view = ActiveView::Ops;
                         self.set_status(format!("selected host: {}", self.active_host));
+                    }
+                }
+                ActiveView::Specs => {
+                    if let Some(spec) = self.specs.get(self.selected_spec) {
+                        self.active_spec = spec.name.clone();
+                        self.cfg.defaults.specialisation = if self.active_spec == "default" {
+                            None
+                        } else {
+                            Some(self.active_spec.clone())
+                        };
+                        self.view = ActiveView::Ops;
+                        self.set_status(format!("selected spec: {}", self.active_spec));
                     }
                 }
                 ActiveView::Guides => {
@@ -295,6 +358,10 @@ impl NickTui {
     fn reload_state(&mut self) {
         self.commands = self.cfg.merged_commands();
         self.hosts = discover_hosts(&self.repo_root);
+        self.specs = discover_specialisations(&self.repo_root);
+        if !self.specs.iter().any(|s| s.name == self.active_spec) {
+            self.active_spec = "default".into();
+        }
         self.checks = run_doctor(&self.repo_root);
         self.has_nix = nix_available();
     }
@@ -363,7 +430,11 @@ impl NickTui {
         terminal: &mut DefaultTerminal,
         cmd: &CommandDef,
     ) -> Result<()> {
-        let resolved = cmd.resolve(&self.cfg.defaults.flake_ref, &self.active_host);
+        let resolved = cmd.resolve(
+            &self.cfg.defaults.flake_ref,
+            &self.active_host,
+            Some(&self.active_spec),
+        );
         ratatui::restore();
         println!("$ {resolved}");
         let status = Command::new("bash")
@@ -407,6 +478,8 @@ impl NickTui {
             Span::styled(root_label, Style::default().fg(theme.ok)),
             Span::styled(" · host ", Style::default().fg(theme.dim)),
             Span::styled(&self.active_host, Style::default().fg(theme.accent)),
+            Span::styled(" · spec ", Style::default().fg(theme.dim)),
+            Span::styled(&self.active_spec, Style::default().fg(theme.ok)),
             Span::styled(" · config ", Style::default().fg(theme.dim)),
             Span::styled(
                 self.cfg_path
@@ -421,6 +494,7 @@ impl NickTui {
         match self.view {
             ActiveView::Ops => self.render_ops(frame, body, &theme),
             ActiveView::Hosts => self.render_hosts(frame, body, &theme),
+            ActiveView::Specs => self.render_specs(frame, body, &theme),
             ActiveView::Guides => self.render_guides(frame, body, &theme),
             ActiveView::Doctor => self.render_doctor(frame, body, &theme),
         }
@@ -446,7 +520,11 @@ impl NickTui {
             };
             let glyph = if cmd.mutating { "×" } else { "○" };
             let glyph_col = if cmd.mutating { theme.warn } else { theme.ok };
-            let resolved = cmd.resolve(&self.cfg.defaults.flake_ref, &self.active_host);
+            let resolved = cmd.resolve(
+                &self.cfg.defaults.flake_ref,
+                &self.active_host,
+                Some(&self.active_spec),
+            );
             lines.push(Line::from(vec![
                 Span::styled(format!(" {glyph} "), st.fg(glyph_col)),
                 Span::styled(format!("{:<14}", cmd.id), st.fg(theme.accent)),
@@ -505,12 +583,55 @@ impl NickTui {
                     st.fg(theme.fg).add_modifier(Modifier::BOLD),
                 ),
                 Span::styled(format!("{:<16}", host.system), st.fg(theme.info)),
+                Span::styled(format!("{:<8}", host.state_version), st.fg(theme.accent)),
                 Span::styled(host.flags.join(" · "), st.fg(theme.dim)),
             ]));
         }
         let vh = area.height.max(1);
         let selected_line = (self.selected_host + 1) as u16;
         let total_lines = (self.hosts.len() + 1) as u16;
+        let scroll_y = if selected_line.saturating_add(1) > vh {
+            selected_line
+                .saturating_add(1)
+                .saturating_sub(vh)
+                .min(total_lines.saturating_sub(vh))
+        } else {
+            0
+        };
+        frame.render_widget(Paragraph::new(lines).scroll((scroll_y, 0)), area);
+    }
+
+    fn render_specs(&self, frame: &mut Frame, area: Rect, theme: &Theme) {
+        let mut lines = vec![Line::from(Span::styled(
+            " pick active NixOS specialisation (enter selects, switch-spec activates):",
+            Style::default().fg(theme.dim),
+        ))];
+        for (i, spec) in self.specs.iter().enumerate() {
+            let active = i == self.selected_spec;
+            let is_target = spec.name == self.active_spec;
+            let st = if active {
+                theme.selected_row()
+            } else {
+                Style::default()
+            };
+            let state_label = if spec.built { "built" } else { "declared" };
+            let state_col = if spec.built { theme.ok } else { theme.warn };
+            lines.push(Line::from(vec![
+                Span::styled(
+                    if is_target { " ◆ " } else { " ○ " },
+                    st.fg(if is_target { theme.ok } else { theme.dim }),
+                ),
+                Span::styled(
+                    format!("{:<14}", spec.name),
+                    st.fg(theme.fg).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(format!("{:<10}", state_label), st.fg(state_col)),
+                Span::styled(&spec.source, st.fg(theme.dim)),
+            ]));
+        }
+        let vh = area.height.max(1);
+        let selected_line = (self.selected_spec + 1) as u16;
+        let total_lines = (self.specs.len() + 1) as u16;
         let scroll_y = if selected_line.saturating_add(1) > vh {
             selected_line
                 .saturating_add(1)
@@ -582,6 +703,7 @@ impl NickTui {
             match self.view {
                 ActiveView::Ops => ("ready", theme.accent),
                 ActiveView::Hosts => ("hosts", theme.info),
+                ActiveView::Specs => ("specs", theme.ok),
                 ActiveView::Guides => ("guides", theme.ok),
                 ActiveView::Doctor => ("doctor", theme.ok),
             }
@@ -615,7 +737,7 @@ impl NickTui {
                     ("enter", "run"),
                     ("/", "filter"),
                     ("h", "host"),
-                    ("e", "edit"),
+                    ("p", "spec"),
                     ("?", "help"),
                 ]
             };
@@ -627,7 +749,11 @@ impl NickTui {
     fn render_confirm(&self, frame: &mut Frame, cmd: &CommandDef, theme: &Theme) {
         let area = centered_rect(64, 7, frame.area());
         frame.render_widget(Clear, area);
-        let resolved = cmd.resolve(&self.cfg.defaults.flake_ref, &self.active_host);
+        let resolved = cmd.resolve(
+            &self.cfg.defaults.flake_ref,
+            &self.active_host,
+            Some(&self.active_spec),
+        );
         let lines = vec![
             Line::from(Span::styled(
                 format!(" confirm mutating action: {}", cmd.label),
@@ -660,12 +786,12 @@ impl NickTui {
                     .add_modifier(Modifier::BOLD),
             )),
             Line::from(""),
-            Line::from("  1/2/3/4 or Tab   ops / hosts / guides / doctor"),
+            Line::from("  1/2/3/4/5 or Tab ops / hosts / specs / guides / doctor"),
             Line::from("  ↑/↓ or j/k       move selection / scroll guide"),
             Line::from("  ←/→ or h/l       switch guide topic"),
             Line::from("  o / enter        open guide in leaf/glow/bat"),
             Line::from("  e                open editor on repo (or guide)"),
-            Line::from("  / / h            filter commands / cycle host"),
+            Line::from("  / / h / p        filter / cycle host / cycle spec"),
             Line::from("  s / t            save TOML config / cycle theme"),
             Line::from("  enter / r / q    run / reload / quit"),
         ];

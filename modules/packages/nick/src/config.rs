@@ -13,6 +13,8 @@ use crate::theme::ThemeConfig;
 pub struct DefaultsConfig {
     #[serde(default = "default_host")]
     pub host: String,
+    #[serde(default)]
+    pub specialisation: Option<String>,
     #[serde(default = "default_flake")]
     pub flake_ref: String,
     #[serde(default = "default_true")]
@@ -39,6 +41,7 @@ impl Default for DefaultsConfig {
     fn default() -> Self {
         Self {
             host: default_host(),
+            specialisation: None,
             flake_ref: default_flake(),
             require_confirm: true,
             repo_root: None,
@@ -75,10 +78,21 @@ fn default_group() -> String {
 }
 
 impl CommandDef {
-    pub fn resolve(&self, flake_ref: &str, host: &str) -> String {
+    pub fn resolve(&self, flake_ref: &str, host: &str, spec: Option<&str>) -> String {
+        let active_spec = spec
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && *s != "default");
+        let spec_name = active_spec.unwrap_or("default");
+        let nh_spec = active_spec.map(|s| format!("-s {s} ")).unwrap_or_default();
+        let rebuild_spec = active_spec
+            .map(|s| format!("--specialisation {s} "))
+            .unwrap_or_default();
         self.cmd
             .replace("{flake}", flake_ref)
             .replace("{host}", host)
+            .replace("{spec}", spec_name)
+            .replace("{nh_spec}", &nh_spec)
+            .replace("{rebuild_spec}", &rebuild_spec)
     }
 }
 
@@ -96,17 +110,41 @@ pub fn builtin_commands() -> Vec<CommandDef> {
             id: "build-host".into(),
             group: "hosts".into(),
             label: "Build host closure".into(),
-            cmd: "if command -v nh >/dev/null 2>&1; then nh os build --hostname {host} {flake}; else nix build {flake}#nixosConfigurations.{host}.config.system.build.toplevel --no-link --print-build-logs; fi".into(),
+            cmd: "if command -v nh >/dev/null 2>&1; then nh os build --hostname {host} {nh_spec}{flake}; else nix build {flake}#nixosConfigurations.{host}.config.system.build.toplevel --no-link --print-build-logs; fi".into(),
             mutating: false,
-            description: "Build full system closure without switching".into(),
+            description: "Build full system closure without switching (respects selected specialisation with nh)".into(),
         },
         CommandDef {
             id: "switch-host".into(),
             group: "hosts".into(),
             label: "Switch active host".into(),
-            cmd: "if command -v nh >/dev/null 2>&1; then nh os switch --hostname {host} {flake}; else nixos-rebuild switch --sudo --flake {flake}#{host}; fi".into(),
+            cmd: "if command -v nh >/dev/null 2>&1; then nh os switch --hostname {host} {nh_spec}{flake}; else nixos-rebuild switch --sudo --flake {flake}#{host} {rebuild_spec}; fi".into(),
             mutating: true,
-            description: "Activate target NixOS host (verify previous generation)".into(),
+            description: "Activate target NixOS host and selected specialisation".into(),
+        },
+        CommandDef {
+            id: "switch-spec".into(),
+            group: "hosts".into(),
+            label: "Switch specialisation".into(),
+            cmd: "if [ \"{spec}\" = \"default\" ]; then sudo /nix/var/nix/profiles/system/bin/switch-to-configuration switch; elif [ -x \"/nix/var/nix/profiles/system/specialisation/{spec}/bin/switch-to-configuration\" ]; then sudo \"/nix/var/nix/profiles/system/specialisation/{spec}/bin/switch-to-configuration\" switch; elif command -v nh >/dev/null 2>&1; then nh os switch --hostname {host} {nh_spec}{flake}; else nixos-rebuild switch --sudo --flake {flake}#{host} {rebuild_spec}; fi".into(),
+            mutating: true,
+            description: "Activate the picked NixOS specialisation (instant when already built)".into(),
+        },
+        CommandDef {
+            id: "list-specs".into(),
+            group: "hosts".into(),
+            label: "List built specialisations".into(),
+            cmd: "ls -1 /nix/var/nix/profiles/system/specialisation 2>/dev/null || echo '(no built specialisations on this machine)'".into(),
+            mutating: false,
+            description: "Show NixOS specialisations available under the current system profile".into(),
+        },
+        CommandDef {
+            id: "rollback".into(),
+            group: "hosts".into(),
+            label: "Rollback previous generation".into(),
+            cmd: "sudo nixos-rebuild switch --rollback".into(),
+            mutating: true,
+            description: "Switch back to the previous NixOS generation on this machine".into(),
         },
         CommandDef {
             id: "test".into(),
@@ -133,6 +171,30 @@ pub fn builtin_commands() -> Vec<CommandDef> {
             description: "Inspect recent NixOS generations".into(),
         },
         CommandDef {
+            id: "inputs".into(),
+            group: "maintenance".into(),
+            label: "List locked pins".into(),
+            cmd: "jq -r 'to_entries[] | select(.key | startswith(\"$\") | not) | \"\\(.key)\\t\\(.value.rev // \"tarball\" | .[0:10])\"' .tack/pins.lock.json | sort".into(),
+            mutating: false,
+            description: "Show pinned input names and locked revisions from .tack/pins.lock.json".into(),
+        },
+        CommandDef {
+            id: "verify-store".into(),
+            group: "maintenance".into(),
+            label: "Verify Nix store".into(),
+            cmd: "nix store verify --all".into(),
+            mutating: false,
+            description: "Check Nix store objects for corruption".into(),
+        },
+        CommandDef {
+            id: "clean".into(),
+            group: "maintenance".into(),
+            label: "Wipe old profile history".into(),
+            cmd: "sudo nix profile wipe-history --profile /nix/var/nix/profiles/system && nix profile wipe-history --profile \"${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles/home-manager\"".into(),
+            mutating: true,
+            description: "Delete old system and Home Manager profile generations".into(),
+        },
+        CommandDef {
             id: "gc".into(),
             group: "maintenance".into(),
             label: "Garbage collect (>7d)".into(),
@@ -147,6 +209,30 @@ pub fn builtin_commands() -> Vec<CommandDef> {
             cmd: "tack update".into(),
             mutating: true,
             description: "Advance .tack/pins.lock.json entries".into(),
+        },
+        CommandDef {
+            id: "failed-units".into(),
+            group: "services".into(),
+            label: "List failed systemd units".into(),
+            cmd: "systemctl list-units --all --state=failed".into(),
+            mutating: false,
+            description: "Inspect failed systemd services on the current host".into(),
+        },
+        CommandDef {
+            id: "aorus-fan".into(),
+            group: "hardware".into(),
+            label: "Launch aorus-fan console".into(),
+            cmd: "if command -v aorus-fan >/dev/null 2>&1; then aorus-fan; else nix run {flake}#aorus-fan; fi".into(),
+            mutating: false,
+            description: "Open fan curve, thermal, PCH, and battery controller for umbreon".into(),
+        },
+        CommandDef {
+            id: "aorus-mux".into(),
+            group: "hardware".into(),
+            label: "Launch aorus-mux console".into(),
+            cmd: "if command -v aorus-mux >/dev/null 2>&1; then aorus-mux; else nix run {flake}#aorus-mux; fi".into(),
+            mutating: false,
+            description: "Open hardware GPU MUX switcher (MSHybrid vs dGPU-only) for umbreon".into(),
         },
     ]
 }

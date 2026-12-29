@@ -12,7 +12,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 
 use crate::config::AppConfig;
-use crate::repo::{discover_hosts, run_doctor};
+use crate::repo::{discover_hosts, discover_specialisations, run_doctor};
 use crate::tui::NickTui;
 
 #[derive(Parser)]
@@ -35,11 +35,15 @@ enum Commands {
     Menu,
     /// List configured NixOS hosts discovered from modules/flake/hosts.nix.
     Hosts,
+    /// List available NixOS specialisations from the repo and live system profile.
+    Specs,
     /// Run a named command from built-ins or TOML config.
     Run {
         id: String,
         #[arg(long)]
         host: Option<String>,
+        #[arg(long)]
+        spec: Option<String>,
         #[arg(long)]
         yes: bool,
     },
@@ -69,20 +73,33 @@ fn main() -> Result<()> {
         Commands::Hosts => {
             for host in discover_hosts(&repo_root) {
                 println!(
-                    "{}  {}  [{}]",
+                    "{}  {}  {}  [{}]",
                     host.name,
                     host.system,
+                    host.state_version,
                     host.flags.join(", ")
                 );
             }
         }
-        Commands::Run { id, host, yes } => {
+        Commands::Specs => {
+            for spec in discover_specialisations(&repo_root) {
+                let state = if spec.built { "built" } else { "declared" };
+                println!("{:<14} {:<10} {}", spec.name, state, spec.source);
+            }
+        }
+        Commands::Run {
+            id,
+            host,
+            spec,
+            yes,
+        } => {
             let merged = cfg.merged_commands();
             let Some(cmd) = merged.iter().find(|c| c.id == id) else {
                 anyhow::bail!("unknown command id '{id}'");
             };
             let target = host.as_deref().unwrap_or(&cfg.defaults.host);
-            let resolved = cmd.resolve(&cfg.defaults.flake_ref, target);
+            let target_spec = spec.as_deref().or(cfg.defaults.specialisation.as_deref());
+            let resolved = cmd.resolve(&cfg.defaults.flake_ref, target, target_spec);
             if cmd.mutating && cfg.defaults.require_confirm && !yes {
                 anyhow::bail!("mutating command requires --yes: {resolved}");
             }
