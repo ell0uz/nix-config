@@ -48,16 +48,18 @@ let
           inherit key;
           desc = "Rebuild (${mode} mode) (nh os switch)";
           cmd = ''
-            ${footExe} --fullscreen -e sh -c '
+            ${footExe} --fullscreen -e bash -c '
               printf "\n\tSwitching to ${label}...\n\n"
 
               if ${nhExe} os switch --ask -s ${mode}; then
-                pkill -x noctalia || true
+                pkill -x noctalia || pkill -x .noctalia-wrappe || true
+                sleep 0.5
                 setsid -f ${noctaliaExe} >/dev/null 2>&1 </dev/null
 
                 printf "\n\tRestart foot server? (closes open windows) [y/N]: "
                 read -n 1 -r ans
-                if [ "$ans" = "y" ] || [ "$ans" = "Y" ]; then
+                printf "\n"
+                if [[ "$ans" =~ ^[Yy]$ ]]; then
                   pkill -f "foot -s" || true
                   setsid -f ${footExe} -s >/dev/null 2>&1 </dev/null
                 fi
