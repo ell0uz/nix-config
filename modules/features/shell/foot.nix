@@ -120,7 +120,6 @@ in
 
   flake.modules.homeManager.foot =
     {
-      config,
       osConfig,
       lib,
       pkgs,
@@ -129,11 +128,6 @@ in
     let
       darkColors = resolveSchemePalette osConfig.dendrix.schemes.dark osConfig.dendrix.override;
       lightColors = resolveSchemePalette osConfig.dendrix.schemes.light osConfig.dendrix.override;
-      fishPkg =
-        if config.wrappers ? fish && config.wrappers.fish.enable then
-          config.wrappers.fish.wrapper
-        else
-          flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish;
     in
     {
       imports = [ flakeConfig.flake.wrappers.foot.install ];
@@ -144,7 +138,6 @@ in
 
           settings = {
             main = {
-              shell = lib.getExe' fishPkg "fish";
               font = lib.mkForce "${osConfig.dendrix.fonts.monospace.name}:size=${toString osConfig.dendrix.fonts.sizes.terminal}";
               initial-color-theme = osConfig.dendrix.base24Meta.polarity or "dark";
             };

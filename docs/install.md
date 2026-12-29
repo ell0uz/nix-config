@@ -1,24 +1,25 @@
 # Bare-Metal Disk Provisioning (Disko)
 
 > **DESTRUCTIVE OPERATION — INITIAL INSTALL ONLY**
-> Running Disko with `--mode destroy,format,mount` **irreversibly wipes the partition table, LUKS headers, and all data** on the target drive.
+> Running Disko with `--mode destroy,format,mount` **irreversibly wipes the partition table, LUKS headers, and all data** on all target drives.
 > **Never** run Disko during routine system updates (`nixos-rebuild switch` is used for day-to-day configuration changes).
 
 ## Registered Host Hardware (`modules/flake/disko.nix`)
 
-All target disks are registered in the `hostDisks` attribute set passed to `mkDiskoOutputs` (`modules/_lib/mkdiskooutputs.nix`) inside `modules/flake/disko.nix`. Each host entry generates `flake.diskoConfigurations.<host>` and `flake.nixosModules.disko-<host>`, and uses the `mkLuksBtrfsDisko` builder (`modules/_lib/mkluksbtrfsdisko.nix`) by default. **At present only `umbreon` has a Disko output.** Winpooter is a WSL host and must not be provisioned with this layout.
+All target disks are registered in the `hostDisks` attribute set passed to `mkDiskoOutputs` (`modules/_lib/mkdiskooutputs.nix`) inside `modules/flake/disko.nix`. Each host entry generates `flake.diskoConfigurations.<host>` and `flake.nixosModules.disko-<host>`, and uses the `mkLuksBtrfsDisko` builder (`modules/_lib/mkluksbtrfsdisko.nix`) by default. Winpooter is a WSL host and must not be provisioned with this layout.
 
 | Host | Target Device ID (`/dev/disk/by-id/...`) | Layout Builder | Swap Size | Protected / Excluded Drives |
 | :--- | :--- | :--- | :--- | :--- |
-| `umbreon` | `nvme-ADATA_FALCON_2L02291K6DFL` | `mkLuksBtrfsDisko` | `24G` | Secondary NVMe (Windows drive — **DO NOT TOUCH**) |
+| `umbreon-v2` | `nvme-ADATA_FALCON_2L02291K6DFL` |  |  |  |
+| `nvme-REPLACE_WITH_EX_WINDOWS_NVME_ID` | `mkLuksBtrfsRaid0Disko` | `24G` | None (both NVMe drives striped in RAID 0) |  |
 
 ### Adding or Updating a Host
 
-1. Add or edit the host entry in `modules/flake/disko.nix` with `device` (must start with `/dev/disk/by-id/`) and optional `swapSize` (defaults to `"24G"`) or `mkDisko`.
+1. Add or edit the host entry in `modules/flake/disko.nix` with `device` (single disk) or `devices` (RAID 0 list, each starting with `/dev/disk/by-id/`), plus optional `swapSize` (defaults to `"24G"`) and `mkDisko`.
 2. Import `inputs.self.nixosModules.disko-<host>` in the host's configuration (e.g., `modules/_hosts/<host>/default.nix`), alongside `fileSystems."/persist".neededForBoot = true;` and `fileSystems."/var/log".neededForBoot = true;`.
 3. Run `nix flake check` to execute `checks.<system>.disko-layouts`, which verifies:
-   * Every `device` uses a deterministic `/dev/disk/by-id/` path.
-   * No two hosts target the same physical device ID.
+   * Every target device uses a deterministic `/dev/disk/by-id/` path.
+   * No two hosts (or duplicate entries) target the same physical device ID.
 
 * For desktop hosts using SDDM and `oo7` with persistence (`modules/features/security/keyring.nix`), ensure `~/.local/share/keyrings` is persisted under `/persist` (`mode = "0700"`). If using SDDM autologin with LUKS key inheritance (`dendrix.keyring.inheritLuksKey = true`), keep the LUKS passphrase, login password, and `oo7` keyring password aligned; see [Secret Management](secrets.md) and [Operations](operations.md).
 
@@ -26,7 +27,7 @@ All target disks are registered in the `hostDisks` attribute set passed to `mkDi
 
 ## Step 1: Mandatory Preflight Verification (Live ISO)
 
-Before running any Disko command, boot into the NixOS Live ISO and verify the physical drive identity and existing contents:
+Before running any Disko command, boot into the NixOS Live ISO and verify the physical drive identities and existing contents:
 
 1. **Inspect all NVMe devices, serial numbers, and existing partitions:**
 
@@ -36,31 +37,29 @@ Before running any Disko command, boot into the NixOS Live ISO and verify the ph
    ```
 
 2. **Confirm every item on this checklist before proceeding:**
-   * [ ] **Exact ID match:** The `/dev/disk/by-id/...` entry for your target host exists and points to a whole block device (e.g., `../../nvme0n1`), **not** a partition (`-part1`, `-part2`).
-   * [ ] **Non-target isolation:** Other drives in `lsblk` (such as a dual-boot Windows NVMe with `ntfs` or Microsoft Reserved partitions) do **not** match the target `device` path in `modules/flake/disko.nix`.
-   * [ ] **Data safety:** Any critical files in `/persist` or user directories on the target drive have already been backed up externally.
-
-*(If you replaced the SSD in an existing machine, update its `device` path in `modules/flake/disko.nix` and run `nix flake check` before continuing.)*
+   * [ ] **Exact ID match:** Every `/dev/disk/by-id/...` entry in `devices` for `umbreon-v2` exists and points to a whole block device (e.g., `../../nvme0n1`, `../../nvme1n1`), **not** a partition (`-part1`, `-part2`).
+   * [ ] **Non-target isolation:** Any external USB installer or backup drive in `lsblk` does **not** match any target path in `modules/flake/disko.nix`.
+   * [ ] **Data safety:** Any critical files from Windows, `/persist`, or user directories on either NVMe have already been backed up externally.
 
 ---
 
-## Step 2: Partition, Encrypt, and Format
+## Step 2: Partition, Assemble RAID 0, Encrypt, and Format
 
-Once preflight verification is complete, run Disko from the root of your cloned flake repository (replace `<host>` with the target host name, e.g., `umbreon`):
+Once preflight verification is complete, run Disko from the root of your cloned flake repository:
 
 ```bash
 sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko/latest -- \
   --mode destroy,format,mount \
-  --flake .#<host>
+  --flake .#umbreon-v2
 ```
 
-You will be prompted to set and confirm the **LUKS2 disk encryption passphrase** for the `nixos` volume.
+Disko will create the GPT partitions, assemble `/dev/md/nixos` (RAID 0), and prompt you to set and confirm the **LUKS2 disk encryption passphrase** for the `nixos` volume.
 
 ---
 
-## Step 3: Post-Format Verification (Hibernate Offset & Windows EFI)
+## Step 3: Post-Format Verification (Hibernate Offset & Boot Loader)
 
-Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, verify the physical swapfile offset and dual-boot partition UUID before or immediately after installing NixOS:
+Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, verify the physical swapfile offset and clean up old dual-boot entries before installing NixOS:
 
 1. **Verify the Btrfs swapfile `resume_offset`:**
 
@@ -68,21 +67,17 @@ Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, ver
    sudo btrfs inspect-internal map-swapfile -r /mnt/.swapvol/swapfile
    ```
 
-   Confirm the output matches `resume_offset` in the host's `boot.kernelParams` (e.g., `533760` for `umbreon`). If the offset changed, update `boot.kernelParams` in the host configuration before running `nixos-install`.
+   Update `resume_offset` in `umbreon-v2`'s `boot.kernelParams` to match the printed integer before running `nixos-install`.
 
-2. **Verify the Windows EFI Partition UUID (Dual-Boot Hosts):**
+2. **Remove Windows EFI Boot Entry:**
 
-   ```bash
-   lsblk -o NAME,PARTUUID,FSTYPE,LABEL
-   ```
-
-   Confirm the Windows EFI partition UUID matches the `uuid(...)` entry in `boot.loader.limine.extraEntries`.
+   Since Windows is wiped and both drives belong to the RAID 0 array, ensure any old Windows `uuid(...)` entry is removed from `boot.loader.limine.extraEntries` in `umbreon-v2`.
 
 3. **Bootstrap SSH and age keys (Live ISO):**
 
-   Before running `nixos-install` and rebooting, transfer both required keys securely over SSH (for example, from your phone over the local network) so no private keys ever touch unencrypted media or the Nix store:
+   Before running `nixos-install` and rebooting, transfer both required keys securely over SSH so no private keys ever touch unencrypted media or the Nix store:
 
-   * **Read-only Git deploy key (for `ell0uz/nix-secrets`):** Place the key in `/root/.ssh/id_ed25519` (or pass `GIT_SSH_COMMAND` to `sudo`) so `sudo nixos-install` can fetch the private flake input as `root`:
+   * **Read-only Git deploy key (for `ell0uz/nix-secrets`):**
 
      ```bash
      sudo mkdir -p /root/.ssh && sudo chmod 700 /root/.ssh
@@ -90,7 +85,7 @@ Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, ver
      sudo chmod 600 /root/.ssh/id_ed25519
      ```
 
-   * **Runtime age identity (for secret decryption on boot):** Place the target age/SSH identity directly into the encrypted `/mnt/persist` volume with `ell`'s ownership (`1000:100`):
+   * **Runtime age identity (for secret decryption on boot):**
 
      ```bash
      sudo mkdir -p /mnt/persist/home/ell/.ssh
@@ -102,10 +97,8 @@ Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, ver
 
 4. **Install the configured NixOS system:**
 
-   Once mounts, hardware-specific values, and keys are in place, install the Umbreon configuration:
-
    ```bash
-   sudo nixos-install --flake .#umbreon
+   sudo nixos-install --flake .#umbreon-v2
    ```
 
    See [Secret Management](secrets.md) and [Operations](operations.md) for post-install secret verification and rotation procedures.
@@ -114,14 +107,19 @@ Because Disko recreates `/.swapvol/swapfile` from scratch during formatting, ver
 
 ## Layout & Recovery Implications
 
-* **Partition & Subvolume Structure (`mkLuksBtrfsDisko`):**
-  * `NIXOS` (`1G`, `EF00` FAT32, `fmask=0077,dmask=0077`) $\rightarrow$ mounted at `/boot`
-  * `luks` (remaining space, LUKS2 with `allowDiscards` and `bypassWorkqueues` $\rightarrow$ `/dev/mapper/nixos`, Btrfs) with subvolumes:
-    * `/@root` $\rightarrow$ `/` (ephemeral root, `compress=zstd,noatime`)
-    * `/@nix` $\rightarrow$ `/nix` (`compress=zstd,noatime`)
-    * `/@persist` $\rightarrow$ `/persist` (`compress=zstd,noatime`, requires `neededForBoot = true`)
-    * `/@log` $\rightarrow$ `/var/log` (`compress=zstd,noatime`, requires `neededForBoot = true`)
-    * `/@swap` $\rightarrow$ `/.swapvol` (`noatime`, contains `swapfile` sized via `swapSize`, default `24G`)
+* **RAID 0 Partition & Subvolume Structure (`mkLuksBtrfsRaid0Disko`):**
+  * **Disk 0 (`nixos-0`):**
+    * `NIXOS` (`1G`, `EF00` FAT32, `fmask=0077,dmask=0077`) $\rightarrow$ mounted at `/boot`
+    * `raid-0` (remaining space, `mdadm` RAID 0 member)
+  * **Disk 1 (`nixos-1`):**
+    * `raid-1` (`100%`, `mdadm` RAID 0 member)
+  * **Array (`/dev/md/nixos`, `boot.swraid.enable = true`):**
+    * Striped RAID 0 block device encrypted with LUKS2 (`allowDiscards` and `bypassWorkqueues` $\rightarrow$ `/dev/mapper/nixos`) containing a single-device Btrfs filesystem with subvolumes:
+      * `/@root` $\rightarrow$ `/` (ephemeral root, `compress=zstd,noatime`)
+      * `/@nix` $\rightarrow$ `/nix` (`compress=zstd,noatime`)
+      * `/@persist` $\rightarrow$ `/persist` (`compress=zstd,noatime`, requires `neededForBoot = true`)
+      * `/@log` $\rightarrow$ `/var/log` (`compress=zstd,noatime`, requires `neededForBoot = true`)
+      * `/@swap` $\rightarrow$ `/.swapvol` (`noatime`, contains `swapfile` sized via `swapSize`, default `24G`)
 * **Impermanence Rollback (`@root-blank`):** During formatting, `postCreateHook` creates a read-only snapshot `@root-blank` of the empty `@root` subvolume. On boot, previous roots are archived under `@old_roots`, keeping the 5 newest (`keep_newest=5`) and deleting older ones when they are more than 30 days old (`-mtime +30`). Any state that must survive root rollbacks must live under `/persist` (`/@persist`).
-* **Hibernation (`suspend-then-hibernate`):** Resuming from swap uses `boot.resumeDevice = "/dev/mapper/nixos"` paired with `resume_offset` pointing to `/.swapvol/swapfile`. Re-running Disko will reallocate the swapfile and can invalidate the recorded `resume_offset`.
-* **LUKS2 Passphrase Recovery:** Everything except `/boot` is encrypted inside `/dev/mapper/nixos`. There is no recovery backdoor—losing the LUKS2 passphrase renders `/@persist`, `/@nix`, and `/@log` permanently unrecoverable.
+* **Hibernation (`suspend-then-hibernate`):** Because `mdadm` presents `/dev/md/nixos` as a single underlying block device to LUKS2 and Btrfs, swapfiles and hibernation work identically to a single-drive layout via `boot.resumeDevice = "/dev/mapper/nixos"` and `resume_offset`. Re-running Disko will reallocate the swapfile and invalidate the recorded `resume_offset`.
+* **RAID 0 & LUKS2 Recovery Risk:** RAID 0 stripes data across both NVMe drives with **zero redundancy**, and everything except `/boot` is encrypted inside `/dev/mapper/nixos`. Losing either drive or losing the LUKS2 passphrase renders `/@persist`, `/@nix`, and `/@log` permanently unrecoverable. Keep regular off-machine backups of `/persist` and secret keys.
