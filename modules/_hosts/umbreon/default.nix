@@ -6,11 +6,6 @@
   ];
 
   boot.supportedFilesystems = [ "ntfs" ];
-  boot.loader.limine.extraEntries = ''
-    /Windows
-      protocol: efi
-      path: uuid(15fb9b90-4647-48d8-abbc-5e5b351ddcf8):/EFI/Microsoft/Boot/bootmgfw.efi
-  '';
 
   fileSystems."/persist".neededForBoot = true;
   fileSystems."/var/log".neededForBoot = true;
