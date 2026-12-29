@@ -14,12 +14,6 @@
         localNetworkGameTransfers.openFirewall = true;
         gamescopeSession.enable = true;
         protontricks.enable = true;
-        # Fix Steam controller mouse input on Wayland compositors
-        extest.enable = true;
-        # Required by 2026 Steam Controller for firmware communication
-        extraPackages = with pkgs; [
-          hidapi
-        ];
         extraCompatPackages = with pkgs; [
           proton-ge-bin
         ];
@@ -41,12 +35,25 @@
               stdenv.cc.cc.lib
               libkrb5
               keyutils
-              hidapi
             ];
         };
       };
 
+      # General controller support (Xbox Wireless/Bluetooth, DualShock/DualSense, Switch Pro, 8BitDo, etc.)
+      hardware.uinput.enable = true;
+      hardware.xpadneo.enable = true;
+      services.udev.packages = with pkgs; [
+        game-devices-udev-rules
+      ];
+
       hardware.graphics.enable32Bit = true;
+
+      # Keep capSysNice = true for non-HDR umbreon (eDP-1 has hdr = "off").
+      # For HDR in Gamescope on an HDR display, switch to enableWsi = true; capSysNice = false;
+      programs.gamescope = {
+        enable = true;
+        capSysNice = true;
+      };
 
       environment.systemPackages = with pkgs; [
         steam-run
