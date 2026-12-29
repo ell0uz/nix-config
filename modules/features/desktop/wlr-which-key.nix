@@ -11,6 +11,7 @@ let
     {
       kittyExe,
       noctaliaExe,
+      footExe,
       footclientExe,
       fleaExe,
       btopExe,
@@ -34,7 +35,40 @@ let
       localsendExe,
       qbittorrentExe,
       spotifyExe,
+      sattyExe,
     }:
+    let
+      mkThemeSwitch =
+        {
+          key,
+          mode,
+          label,
+        }:
+        {
+          inherit key;
+          desc = "Rebuild (${mode} mode) (nh os switch)";
+          cmd = ''
+            ${footExe} --fullscreen -e sh -c '
+              printf "\n\tSwitching to ${label}...\n\n"
+
+              if ${nhExe} os switch --ask -s ${mode}; then
+                pkill -x noctalia || true
+                setsid -f ${noctaliaExe} >/dev/null 2>&1 </dev/null
+
+                printf "\n\tRestart foot server? (closes open windows) [y/N]: "
+                read -n 1 -r ans
+                if [ "$ans" = "y" ] || [ "$ans" = "Y" ]; then
+                  pkill -f "foot -s" || true
+                  setsid -f ${footExe} -s >/dev/null 2>&1 </dev/null
+                fi
+              else
+                printf "\n"
+                read -n 1 -r -s -p "Switch failed. Press any key..."
+              fi
+            '
+          '';
+        };
+    in
     [
       {
         key = "p";
@@ -89,7 +123,7 @@ let
           {
             key = "a";
             desc = "Annotate Region (satty)";
-            cmd = ''${grimExe} -g "$(${slurpExe})" - | satty -f -'';
+            cmd = ''${grimExe} -g "$(${slurpExe})" - | ${sattyExe} -f -'';
           }
           {
             key = "g";
@@ -325,16 +359,16 @@ let
             desc = "Clean Store (nh clean)";
             cmd = ''${footclientExe} -e sh -c '${nhExe} clean all; echo; read -n 1 -r -s -p "Press any key..."' '';
           }
-          {
+          (mkThemeSwitch {
             key = "l";
-            desc = "Rebuild (light mode) (nh os switch)";
-            cmd = ''${footclientExe} -e sh -c '${nhExe} os switch -s light; echo; read -n 1 -r -s -p "Press any key..."' '';
-          }
-          {
+            mode = "light";
+            label = "Light Mode";
+          })
+          (mkThemeSwitch {
             key = "d";
-            desc = "Rebuild (dark mode) (nh os switch)";
-            cmd = ''${footclientExe} -e sh -c '${nhExe} os switch -s dark; echo; read -n 1 -r -s -p "Press any key..."' '';
-          }
+            mode = "dark";
+            label = "Dark Mode";
+          })
         ];
       }
     ];
@@ -354,6 +388,7 @@ in
 
       kittyExe = lib.getExe' self.packages.${system}.kitty "kitty";
       noctaliaExe = lib.getExe' self.packages.${system}.noctalia "noctalia";
+      footExe = lib.getExe' self.packages.${system}.foot "foot";
       footclientExe = lib.getExe' self.packages.${system}.foot "footclient";
       fleaExe = lib.getExe' self.packages.${system}.flea "flea";
       btopExe = lib.getExe' self.packages.${system}.btop "btop";
@@ -378,6 +413,7 @@ in
       localsendExe = lib.getExe pkgs.localsend;
       qbittorrentExe = lib.getExe pkgs.qbittorrent;
       spotifyExe = lib.getExe' self.packages.${system}.spotify "spotify";
+      sattyExe = lib.getExe' self.packages.${system}.satty "satty";
 
       # dendrix palette (flake-level), #RRGGBB — wlr-which-key accepts
       # #RRGGBB and #RRGGBBAA; alpha cc = 80% to pair with Umbriel layer blur.
@@ -414,44 +450,56 @@ in
           pkgs.writeShellApplication {
             name = "wlr-which-key";
             text = ''
+              bin="${lib.getExe pkgs.wlr-which-key}"
+              menu_dir="${xdgConfigDir}/wlr-which-key"
+
+              args=()
               has_config=0
               skip_next=0
 
               for arg in "$@"; do
                 if [ "$skip_next" -eq 1 ]; then
+                  args+=("$arg")
                   skip_next=0
                   continue
                 fi
+
                 case "$arg" in
                   --initial-keys)
+                    args+=("$arg")
                     skip_next=1
                     ;;
+                  --initial-keys=*)
+                    args+=("$arg")
+                    ;;
                   -h|--help|-V|--version)
-                    exec ${lib.getExe pkgs.wlr-which-key} "$@"
+                    exec "$bin" "$@"
                     ;;
                   -*)
+                    args+=("$arg")
                     ;;
                   *)
-                    has_config=1
-                    break
+                    if [ "$has_config" -eq 0 ] && [ -f "$menu_dir/$arg.yaml" ]; then
+                      args+=("$menu_dir/$arg.yaml")
+                      has_config=1
+                    elif [ "$has_config" -eq 0 ] && [ -f "$menu_dir/$arg" ]; then
+                      args+=("$menu_dir/$arg")
+                      has_config=1
+                    elif [ "$has_config" -eq 0 ] && [ -f "$arg" ]; then
+                      args+=("$arg")
+                      has_config=1
+                    else
+                      args+=("$arg")
+                    fi
                     ;;
                 esac
               done
 
-              if [ "$has_config" -eq 1 ]; then
-                if [ "$#" -ge 1 ] && [ -f "${xdgConfigDir}/wlr-which-key/$1.yaml" ]; then
-                  menu="$1"
-                  shift
-                  exec ${lib.getExe pkgs.wlr-which-key} "${xdgConfigDir}/wlr-which-key/$menu.yaml" "$@"
-                elif [ "$#" -ge 1 ] && [ -f "${xdgConfigDir}/wlr-which-key/$1" ]; then
-                  menu="$1"
-                  shift
-                  exec ${lib.getExe pkgs.wlr-which-key} "${xdgConfigDir}/wlr-which-key/$menu" "$@"
-                fi
-                exec ${lib.getExe pkgs.wlr-which-key} "$@"
+              if [ "$has_config" -eq 0 ]; then
+                exec "$bin" "${mainConfig}" "''${args[@]}"
               fi
 
-              exec ${lib.getExe pkgs.wlr-which-key} "${mainConfig}" "$@"
+              exec "$bin" "''${args[@]}"
             '';
           }
         );
@@ -481,6 +529,7 @@ in
             inherit
               kittyExe
               noctaliaExe
+              footExe
               footclientExe
               fleaExe
               btopExe
@@ -504,6 +553,7 @@ in
               localsendExe
               qbittorrentExe
               spotifyExe
+              sattyExe
               ;
           });
         };
@@ -535,6 +585,7 @@ in
             menu = mkMenu {
               kittyExe = "kitty";
               noctaliaExe = "noctalia";
+              footExe = "foot";
               footclientExe = "footclient";
               fleaExe = "flea";
               btopExe = "btop";
@@ -559,6 +610,7 @@ in
               zathuraExe = lib.getExe pkgs.zathura;
               localsendExe = lib.getExe pkgs.localsend;
               qbittorrentExe = lib.getExe pkgs.qbittorrent;
+              sattyExe = "satty";
             };
           };
         };
