@@ -10,6 +10,9 @@ in
     }:
     {
       imports = [ wlib.wrapperModules.nh ];
+      ask = true;
+      rom = true;
+      searchChannel = "nixos-unstable";
       # flake and ask can also be passed via wrappers.nh.* in the Home Manager module below
     };
 
@@ -23,8 +26,6 @@ in
       wrappers.nh = {
         enable = true;
         flake = "/home/${osConfig.dendrix.userName}/nix-config";
-        ask = true;
-        rom = true;
       };
 
       home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
