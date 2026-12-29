@@ -1,6 +1,8 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::fs;
 use std::io;
 use std::os::fd::{AsRawFd, RawFd};
+use std::path::PathBuf;
 use std::process::Command;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -8,13 +10,21 @@ use std::time::{Duration, Instant};
 use evdev::{Device, EventSummary, KeyCode};
 use polling::{Event, Events, Poller};
 
-const TARGET_NAME_PREFIX: &str = "GIGABYTE USB-HID Keyboard";
+const TARGET_NAME_PREFIXES: &[&str] = &["GIGABYTE USB-HID Keyboard", "kanata"];
 const FALLBACK_RESCAN_INTERVAL: Duration = Duration::from_secs(60);
+const DEBOUNCE_WINDOW: Duration = Duration::from_millis(250);
+
+struct TrackedDevice {
+    path: PathBuf,
+    dev: Device,
+}
 
 fn matches_target_device(dev: &Device) -> bool {
-    let name_matches = dev
-        .name()
-        .is_some_and(|name| name.starts_with(TARGET_NAME_PREFIX));
+    let name_matches = dev.name().is_some_and(|name| {
+        TARGET_NAME_PREFIXES
+            .iter()
+            .any(|prefix| name.starts_with(prefix))
+    });
 
     if !name_matches {
         return false;
@@ -24,39 +34,36 @@ fn matches_target_device(dev: &Device) -> bool {
         .is_some_and(|keys| keys.contains(KeyCode::KEY_PROG2))
 }
 
-/// Opens matching devices and sets each to non-blocking mode.
-fn find_target_devices() -> HashMap<RawFd, Device> {
-    let mut devices = HashMap::new();
-
-    for (_, dev) in evdev::enumerate() {
-        if !matches_target_device(&dev) {
-            continue;
-        }
-
-        if let Err(err) = dev.set_nonblocking(true) {
-            eprintln!("failed to set non-blocking mode on {:?}: {err}", dev.name());
-            continue;
-        }
-
-        devices.insert(dev.as_raw_fd(), dev);
-    }
-
-    devices
-}
-
 fn trigger_toggle(target_bin: &str) {
-    if let Err(err) = Command::new(target_bin).arg("toggle").spawn() {
-        eprintln!("failed to run `{target_bin} toggle`: {err}");
+    match Command::new(target_bin).arg("toggle").status() {
+        Ok(status) if !status.success() => {
+            eprintln!("`{target_bin} toggle` exited with status: {status}");
+        }
+        Err(err) => {
+            eprintln!("failed to run `{target_bin} toggle`: {err}");
+        }
+        Ok(_) => {}
     }
 }
 
-fn drain_device(dev: &mut Device, target_bin: &str) -> Result<(), io::Error> {
+fn drain_device(
+    dev: &mut Device,
+    target_bin: &str,
+    last_trigger: &mut Option<Instant>,
+) -> Result<(), io::Error> {
     loop {
         match dev.fetch_events() {
             Ok(events) => {
                 for event in events {
+                    // value == 1 is key press (ignore 0 = release, 2 = repeat)
                     if let EventSummary::Key(_, KeyCode::KEY_PROG2, 1) = event.destructure() {
-                        trigger_toggle(target_bin);
+                        let now = Instant::now();
+                        if last_trigger
+                            .is_none_or(|prev| now.duration_since(prev) >= DEBOUNCE_WINDOW)
+                        {
+                            *last_trigger = Some(now);
+                            trigger_toggle(target_bin);
+                        }
                     }
                 }
             }
@@ -66,20 +73,42 @@ fn drain_device(dev: &mut Device, target_bin: &str) -> Result<(), io::Error> {
     }
 }
 
-fn register_new_devices(poller: &Poller, devices: &mut HashMap<RawFd, Device>) {
-    for (fd, dev) in find_target_devices() {
-        if devices.contains_key(&fd) {
+fn register_new_devices(poller: &Poller, devices: &mut HashMap<RawFd, TrackedDevice>) {
+    let open_paths: HashSet<PathBuf> = devices.values().map(|d| d.path.clone()).collect();
+
+    for (path, dev) in evdev::enumerate() {
+        let canon_path = fs::canonicalize(&path).unwrap_or(path);
+        if open_paths.contains(&canon_path) {
             continue;
         }
 
-        let key = fd as usize;
+        if !matches_target_device(&dev) {
+            continue;
+        }
+
+        if let Err(err) = dev.set_nonblocking(true) {
+            eprintln!("failed to set non-blocking mode on {:?}: {err}", dev.name());
+            continue;
+        }
+
+        let fd = dev.as_raw_fd();
+        let Ok(key) = usize::try_from(fd) else {
+            continue;
+        };
+
         // SAFETY: `dev` remains alive in `devices` until removed from `poller`.
         if let Err(err) = unsafe { poller.add(&dev, Event::readable(key)) } {
             eprintln!("failed to register fd {fd} with poller: {err}");
             continue;
         }
 
-        devices.insert(fd, dev);
+        devices.insert(
+            fd,
+            TrackedDevice {
+                path: canon_path,
+                dev,
+            },
+        );
     }
 }
 
@@ -91,7 +120,8 @@ fn main() {
 
     let poller = Poller::new().expect("failed to create poller");
     let mut events = Events::new();
-    let mut devices: HashMap<RawFd, Device> = HashMap::new();
+    let mut devices: HashMap<RawFd, TrackedDevice> = HashMap::new();
+    let mut last_trigger: Option<Instant> = None;
 
     register_new_devices(&poller, &mut devices);
     let mut last_scan = Instant::now();
@@ -122,12 +152,14 @@ fn main() {
         let mut stale_fds = Vec::new();
 
         for ev in events.iter() {
-            let fd = ev.key as RawFd;
-            if let Some(dev) = devices.get_mut(&fd) {
-                if let Err(err) = drain_device(dev, &target_bin) {
+            let Ok(fd) = RawFd::try_from(ev.key) else {
+                continue;
+            };
+            if let Some(tracked) = devices.get_mut(&fd) {
+                if let Err(err) = drain_device(&mut tracked.dev, &target_bin, &mut last_trigger) {
                     eprintln!("error reading fd {fd}: {err}");
                     stale_fds.push(fd);
-                } else if let Err(err) = poller.modify(&*dev, Event::readable(ev.key)) {
+                } else if let Err(err) = poller.modify(&tracked.dev, Event::readable(ev.key)) {
                     eprintln!("failed to re-arm fd {fd}: {err}");
                     stale_fds.push(fd);
                 }
@@ -135,8 +167,8 @@ fn main() {
         }
 
         for fd in stale_fds {
-            if let Some(dev) = devices.remove(&fd) {
-                let _ = poller.delete(&dev);
+            if let Some(tracked) = devices.remove(&fd) {
+                let _ = poller.delete(&tracked.dev);
             }
         }
     }
