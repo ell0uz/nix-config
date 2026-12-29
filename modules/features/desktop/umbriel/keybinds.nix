@@ -74,7 +74,7 @@
 
           # Panels and system controls (Omarchy "Mod+Ctrl+<key>" plane)
           "Mod+Ctrl+L" = {
-            action = "spawn ${noctaliaExe} msg lock";
+            action = "spawn ${noctaliaExe} msg session lock";
             repeat = false;
           };
           "Mod+Ctrl+A" = {
