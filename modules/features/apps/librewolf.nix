@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.librewolf =
     {
@@ -7,6 +8,48 @@
       ...
     }:
     let
+      c = osConfig.dendrix.colors;
+      base24 = inputs.self.lib.base24 or null;
+
+      # Fallback contrast helper if dendrix.base24 isn't exposed on inputs.self.lib.
+      hexLum =
+        hex:
+        let
+          h = lib.toUpper (lib.removePrefix "#" hex);
+          r = (lib.fromHexString (lib.substring 0 2 h)) / 255.0;
+          g = (lib.fromHexString (lib.substring 2 2 h)) / 255.0;
+          b = (lib.fromHexString (lib.substring 4 2 h)) / 255.0;
+        in
+        0.299 * r + 0.587 * g + 0.114 * b;
+
+      pickInk =
+        bgHex: darkHex: lightHex:
+        if (base24 != null) then
+          "#${
+            base24.bestInk bgHex [
+              darkHex
+              lightHex
+            ]
+          }"
+        else if hexLum bgHex < 0.55 then
+          "#${lightHex}"
+        else
+          "#${darkHex}";
+
+      normHex = hex: "#${lib.toLower (lib.removePrefix "#" hex)}";
+
+      # Dendrix base24 surface/text/accent tokens for userChrome.
+      crust = normHex (c.base10 or c.base00);
+      mantle = normHex c.base00;
+      base = normHex c.base01;
+      surface0 = normHex c.base02;
+      surface1 = normHex c.base03;
+      text = normHex c.base07;
+      subtext0 = normHex c.base05;
+      accent = normHex c.base0D;
+      accentHover = normHex (c.base0C or c.base0D);
+      accentInk = pickInk accent c.base00 c.base07;
+
       betterfoxSettings = lib.mapAttrs (_: lib.mkDefault) {
         # Betterfox baseline preferences (all wrapped with lib.mkDefault)
 
@@ -259,7 +302,6 @@
           END: BETTERFOX                                                           *
           ****************************************************************************
         */
-
       };
 
       librewolfOverrides = {
@@ -304,9 +346,9 @@
         # PREF: disable passkeys
         "security.webauth.webauthn" = false;
 
-        #  PREF: hide site shortcut thumbnails on New Tab page
+        # PREF: hide site shortcut thumbnails on New Tab page
         "browser.newtabpage.activity-stream.feeds.topsites" = false;
-        #  PREF: hide weather on New Tab page
+        # PREF: hide weather on New Tab page
         "browser.newtabpage.activity-stream.showWeather" = false;
 
         # PREF: hide dropdown suggestions when clicking on the address bar
@@ -375,7 +417,7 @@
               bitwarden
               violentmonkey
               sponsorblock
-              stylus
+              stylus # Left unmanaged in Nix so Catppuccin userstyles stay as-is.
               clearurls
               # TODO: Install gemini-voyager and somehow legally add bypass paywalls and ad
             ];
@@ -390,6 +432,54 @@
             };
             # TODO: Add Tampermonkey settings
           };
+          # Dendrix base24 browser chrome styling (requires toolkit.legacyUserProfileCustomizations.stylesheets = true).
+          userChrome = ''
+            :root {
+              --lw-bg-crust: ${crust};
+              --lw-bg-mantle: ${mantle};
+              --lw-bg-base: ${base};
+              --lw-surface: ${surface0};
+              --lw-border: ${surface1};
+              --lw-text: ${text};
+              --lw-text-muted: ${subtext0};
+              --lw-accent: ${accent};
+              --lw-accent-hover: ${accentHover};
+              --lw-accent-ink: ${accentInk};
+            }
+
+            /* Main toolbars, tab strip, and bookmarks bar */
+            #navigator-toolbox,
+            #TabsToolbar,
+            #nav-bar,
+            #PersonalToolbar {
+              background-color: var(--lw-bg-mantle) !important;
+              color: var(--lw-text) !important;
+              border-color: var(--lw-border) !important;
+            }
+
+            /* Active tab surface */
+            .tabbrowser-tab[selected="true"] .tab-background {
+              background: var(--lw-bg-base) !important;
+              border-color: var(--lw-accent) !important;
+            }
+
+            /* URL bar & selected dropdown rows */
+            #urlbar-background {
+              background-color: var(--lw-bg-crust) !important;
+              border-color: var(--lw-border) !important;
+              color: var(--lw-text) !important;
+            }
+
+            .urlbarView-row[selected] {
+              background-color: var(--lw-accent) !important;
+              color: var(--lw-accent-ink) !important;
+            }
+
+            /* Toolbar button hover states */
+            toolbarbutton:hover .toolbarbutton-icon {
+              background-color: var(--lw-surface) !important;
+            }
+          '';
           settings = lib.mkMerge [
             betterfoxSettings
             librewolfOverrides
