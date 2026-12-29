@@ -28,6 +28,7 @@
         vulkan-tools
         mesa-demos
         libva-utils
+        lsfg-vk
       ];
     };
 
