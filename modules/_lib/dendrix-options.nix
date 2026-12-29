@@ -66,6 +66,49 @@ in
       description = "Home Manager state version for this host";
     };
 
+    scheme = lib.mkOption {
+      type = lib.types.nullOr (
+        lib.types.oneOf [
+          lib.types.path
+          lib.types.str
+          lib.types.attrs
+        ]
+      );
+      default = null;
+      description = "Base16/base24 scheme for this host/specialisation.";
+    };
+
+    schemes = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.oneOf [
+          lib.types.path
+          lib.types.str
+          lib.types.attrs
+        ]
+      );
+      default = { };
+      description = "Named base16/base24 schemes (dark/light) for specialisations.";
+    };
+
+    override = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      description = "Per-slot hex overrides applied after scheme load.";
+    };
+
+    polarity = lib.mkOption {
+      type = lib.types.enum [
+        "either"
+        "light"
+        "dark"
+      ];
+      default = "either";
+      description = ''
+        Force dark/light polarity. "either" defers to scheme variant, then
+        to base00 luminance.
+      '';
+    };
+
     colors = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = { };

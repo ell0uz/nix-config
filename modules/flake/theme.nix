@@ -57,6 +57,18 @@ in
       '';
     };
 
+    schemes = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.oneOf [
+          lib.types.path
+          lib.types.str
+          lib.types.attrs
+        ]
+      );
+      default = { };
+      description = "Named base16/base24 schemes for dark/light mode specialisations.";
+    };
+
     override = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = { };
@@ -97,7 +109,11 @@ in
 
   config = {
     dendrix = {
-      scheme = "${inputs.tinted-theming}/base24/catppuccin-latte.yaml";
+      schemes = {
+        dark = "${inputs.tinted-theming}/base24/gruvbox-dark.yaml";
+        light = "${inputs.tinted-theming}/base24/catppuccin-latte.yaml";
+      };
+      scheme = lib.mkDefault config.dendrix.schemes.light;
       colors = palette;
       colorsSemantic = b24.semantic palette;
       base24Meta = resolved.meta // {
@@ -105,9 +121,12 @@ in
       };
     };
 
+    flake.lib.base24 = b24;
+
     flake.dendrix = {
       inherit (config.dendrix)
         scheme
+        schemes
         override
         polarity
         colors
