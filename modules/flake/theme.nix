@@ -97,7 +97,7 @@ in
 
   config = {
     dendrix = {
-      scheme = "${inputs.tinted-theming}/base24/catppuccin-macchiato.yaml";
+      scheme = "${inputs.tinted-theming}/base24/catppuccin-latte.yaml";
       colors = palette;
       colorsSemantic = b24.semantic palette;
       base24Meta = resolved.meta // {
