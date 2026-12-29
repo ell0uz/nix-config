@@ -12,7 +12,6 @@
         remotePlay.openFirewall = true;
         dedicatedServer.openFirewall = true;
         localNetworkGameTransfers.openFirewall = true;
-        gamescopeSession.enable = true;
         protontricks.enable = true;
         extraCompatPackages = with pkgs; [
           proton-ge-bin
@@ -47,13 +46,6 @@
       ];
 
       hardware.graphics.enable32Bit = true;
-
-      # Keep capSysNice = true for non-HDR umbreon (eDP-1 has hdr = "off").
-      # For HDR in Gamescope on an HDR display, switch to enableWsi = true; capSysNice = false;
-      programs.gamescope = {
-        enable = true;
-        capSysNice = true;
-      };
 
       environment.systemPackages = with pkgs; [
         steam-run
