@@ -113,7 +113,7 @@ in
         dark = "${inputs.tinted-theming}/base24/gruvbox-dark.yaml";
         light = "${inputs.tinted-theming}/base24/catppuccin-latte.yaml";
       };
-      scheme = lib.mkDefault config.dendrix.schemes.light;
+      scheme = lib.mkDefault config.dendrix.schemes.dark;
       colors = palette;
       colorsSemantic = b24.semantic palette;
       base24Meta = resolved.meta // {
