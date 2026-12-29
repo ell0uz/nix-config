@@ -1,8 +1,8 @@
-{
+{ config,... }: {
   flake.wrappers.noctalia = {
     settings.theme = {
       source = "custom";
-      mode = "dark";
+      mode = config.dendrix.polarity;
       shell_mode = "follow";
       templates = {
         enable_builtin_templates = false;
