@@ -68,6 +68,33 @@
     };
   };
 
+  # Home Manager stuff here
+  home-manager.users.${config.dendrix.userName}.config = {
+    services.easyeffects = {
+      preset = "my-preset";
+      extraPresets = {
+        my-preset = {
+          input = {
+            blocklist = [ ];
+            "plugins_order" = [
+              "rnnoise#0"
+            ];
+            "rnnoise#0" = {
+              bypass = false;
+              "enable-vad" = true; # Mutes the ALC255 mic when you aren't speaking
+              "input-gain" = 0.0;
+              "model-path" = "";
+              "output-gain" = 2.0; # Slight boost since ALC255 internal mics run quiet
+              release = 150.0; # Prevents clipping the ends of your words in Discord
+              "vad-thres" = 55.0; # Filters out AORUS fan hum without cutting your voice
+              wet = 0.0;
+            };
+          };
+        };
+      };
+    };
+  };
+
   nixpkgs.hostPlatform = config.dendrix.system;
   networking.hostName = config.dendrix.hostname;
   system.stateVersion = config.dendrix.stateVersion;
