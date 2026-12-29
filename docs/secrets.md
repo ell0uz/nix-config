@@ -14,16 +14,16 @@ Recipients are SSH ed25519 public keys (`ssh-ed25519 ...`), which sops encrypts 
 
 * **`key` (primary user/host identity):** Used locally (`~/.ssh/id_ed25519`) to edit/re-encrypt secrets, push/pull `nix-secrets`, and decrypt at runtime on `winpooter` / `umbreon` via `sops.age.sshKeyFile`.
 * **`recoveryKey` (offline recovery recipient):** Included in every sops file so secrets can still be decrypted if the primary device/key is lost. Keep the private `recoveryKey` in an offline encrypted backup (password manager / offline USB)—never leave the only copy on the target machine.
-* **`ciKey` (`nix-secrets-ro`):** Read-only GitHub Deploy Key on `ell0uz/nix-secrets` paired with `SSH_PRIVATE_KEY` in `nix-config` Actions secrets (`webfactory/ssh-agent`). Used to fetch `mysecrets` for `flake.lock` updates/checks. *(Remove `ciKey` from `.sops.yaml` and run `sops updatekeys secrets.yaml` if CI only fetches `mysecrets` and never needs to decrypt secret payloads.)*
-* **Flake input access is separate from decryption:** this flake declares `mysecrets` in `flake.nix`, and `modules/features/core/secrets.nix` references paths inside that input. sops-nix also validates `secrets.yaml` at evaluation/build time (`sops.validateSopsFiles`), so an evaluation or build needs SSH read access to the private `ell0uz/nix-secrets` repository to fetch the input, even if it never decrypts a secret value. Do not assume that public access to `nix-config` is enough; confirm which inputs a particular check resolves.
+* **`ciKey` (`nix-secrets-ro`):** Read-only GitHub Deploy Key on `ell0uz/nix-secrets` paired with `SSH_PRIVATE_KEY` in `nix-config` Actions secrets (`webfactory/ssh-agent`). Used to fetch `mysecrets` for `.tack/pins.lock.json` updates/checks. *(Remove `ciKey` from `.sops.yaml` and run `sops updatekeys secrets.yaml` if CI only fetches `mysecrets` and never needs to decrypt secret payloads.)*
+* **Flake input access is separate from decryption:** this flake pins `mysecrets` in `.tack/pins.toml` (loaded by `flake.nix` via `import ./.tack`), and `modules/features/core/secrets.nix` references paths inside that input. sops-nix also validates `secrets.yaml` at evaluation/build time (`sops.validateSopsFiles`), so an evaluation or build needs SSH read access to the private `ell0uz/nix-secrets` repository to fetch the input, even if it never decrypts a secret value. Do not assume that public access to `nix-config` is enough; confirm which inputs a particular check resolves.
 * **Live installer Git key:** during a bare-metal Umbreon install, place the read-only SSH deploy key for `ell0uz/nix-secrets` at `/root/.ssh/id_ed25519` (with GitHub's host key in `/root/.ssh/known_hosts`) so `sudo nixos-install` can fetch the private flake input as `root`; see [Bare-metal installation](install.md). This key grants Git access only and does not, by itself, decrypt sops-encrypted secrets.
 * **Decryption is a separate capability:** fetching the vault returns only ciphertext. Runtime decryption requires an authorized SSH ed25519 private key at the configured `sops.age.sshKeyFile` path. On Umbreon this is `/persist/home/<user>/.ssh/id_ed25519`; on Winpooter it is `/home/<user>/.ssh/id_ed25519`. Git access and decryption are separate checks; the same SSH key may be authorized for both, but repository access alone does not grant decryption.
 
-## Automated Flake-Update Pull Requests
+## Automated Pin-Update Pull Requests
 
-When `GITHUB_TOKEN` creates or updates a pull request, GitHub can create workflow runs for the `opened`, `synchronize`, and `reopened` pull-request events, but those runs require approval by a user with write access. The flake-update workflow instead uses a dedicated GitHub App installation token, allowing the secret-free `ci-pr.yaml` checks to run automatically without that approval. An operator can run the updater for an existing automation PR; when it updates the PR branch, the resulting `synchronize` event starts those checks without closing and reopening the PR. The updater itself does not run for `pull_request` or `pull_request_target` contexts.
+When `GITHUB_TOKEN` creates or updates a pull request, GitHub can create workflow runs for the `opened`, `synchronize`, and `reopened` pull-request events, but those runs require approval by a user with write access. The pin-update workflow (`.github/workflows/update-pins-lock.yaml`) instead uses a dedicated GitHub App installation token, allowing the secret-free `ci-pr.yaml` checks to run automatically without that approval. An operator can run the updater for an existing automation PR; when it updates the PR branch, the resulting `synchronize` event starts those checks without closing and reopening the PR. The updater itself does not run for `pull_request` or `pull_request_target` contexts.
 
-Create a GitHub App installed only on this repository with **Contents: read and write**, **Issues: read and write**, and **Pull requests: read and write** permissions. Configure the repository variable `CFG_HELPER_APP_ID` with its App ID and the Actions secret `CFG_HELPER_APP_PRIVATE_KEY` with its private key. The workflow requests only write access to those three permissions, limited to this repository; the token is revoked after the job.
+Create a GitHub App installed only on this repository with **Contents: read and write**, **Issues: read and write**, and **Pull requests: read and write** permissions. Configure the repository variable `CFG_HELPER_CLIENT_ID` with its Client ID and the Actions secret `CFG_HELPER_APP_PRIVATE_KEY` with its private key. The workflow requests only write access to those three permissions, limited to this repository; the token is revoked after the job.
 
 The workflow's `GITHUB_TOKEN` is read-only; only the short-lived App installation token receives write access, and only the update job creates it. Neither workflow needs `id-token: write`: the Nix installer and Hestia use the normal GitHub/runtime tokens, and the update job authenticates as the App with its private key.
 
@@ -53,13 +53,14 @@ The repository setting that allows `GITHUB_TOKEN` to create pull requests does n
 
    Run these from an authorized checkout of the private vault. The editor receives plaintext while editing; do not copy it into shell commands, logs, or the public configuration repository. Commit and push only the encrypted file and intended `.sops.yaml` changes to the private vault.
 
-2. **Update the locked input in `nix-config`:** after the vault change is available remotely, update the flake's locked `mysecrets` revision from the root of `nix-config`:
+2. **Update the locked input in `nix-config`:** after the vault change is available remotely, update the pinned `mysecrets` revision from the root of `nix-config`:
 
    ```bash
-   nix flake update mysecrets
+   tack update mysecrets
+   # or: just upp mysecrets
    ```
 
-   Review the resulting `flake.lock` change and include it with the configuration change. This requires SSH read access to the private vault. An unchanged lock continues to select the previously locked vault revision.
+   Review the resulting `.tack/pins.lock.json` change and include it with the configuration change. This requires SSH read access to the private vault. An unchanged lock continues to select the previously locked vault revision.
 
 3. **Evaluate and activate cautiously:** evaluate the intended host and follow the common rebuild workflow in [Operations](operations.md). Runtime activation additionally requires the host's SSH ed25519 identity at the configured path. If access or decryption fails, diagnose that distinction rather than copying plaintext secrets into the flake.
 

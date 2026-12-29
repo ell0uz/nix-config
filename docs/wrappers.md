@@ -164,20 +164,28 @@ This avoids depending on `$PATH` when a compositor starts from SDDM or a TTY.
 
 ## Platform exclusions (`perSystem`)
 
-Because [`modules/flake/system.nix`](../modules/flake/system.nix) includes `aarch64-darwin`, Linux-only wrappers whose upstream flake inputs lack Darwin packages (`noctalia`, `umbriel`) are excluded from non-Linux `packages.<system>.*` outputs in [`modules/flake/wrappers.nix`](../modules/flake/wrappers.nix):
+Because [`modules/flake/system.nix`](../modules/flake/system.nix) targets `x86_64-linux` and `aarch64-linux`, raw local packages (`nick`, `aorus-mux`, `aorus-fan`) are excluded from auto-exported wrapper packages unconditionally (they are exported from `modules/packages/<name>/default.nix`), and Linux-only wrappers are excluded on any non-Linux system in [`modules/flake/wrappers.nix`](../modules/flake/wrappers.nix):
 
 ```nix
 perSystem =
   { system, ... }:
-  lib.mkIf (!(lib.hasSuffix "-linux" system)) {
+  {
     wrappers.packages = {
+      # Raw packages are exported by modules/packages/<name>/default.nix
+      nick = true;
+      aorus-mux = true;
+      aorus-fan = true;
+    }
+    // lib.optionalAttrs (!(lib.hasSuffix "-linux" system)) {
       noctalia = true;
       umbriel = true;
+      wlr-which-key = true;
+      # ...other Linux-only wrappers
     };
   };
 ```
 
-If you add another Linux-only wrapper backed by a Linux-only flake input, add `<name> = true;` there too.
+If you add another Linux-only wrapper or a local package exported under `modules/packages/`, add `<name> = true;` in the matching section.
 
 ---
 

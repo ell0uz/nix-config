@@ -26,8 +26,9 @@ modules/features/desktop/    Wayland compositor, shell, display manager
 modules/features/dev/        Development tools
 modules/features/hardware/   Hardware, drivers & fan control
 modules/features/security/   Auth, privilege escalation & keyrings
+modules/features/services/   Local network and background services
 modules/features/shell/      Shells, prompts & terminals
-modules/features/theme/      Stylix, fonts, cursor & icon themes
+modules/features/theme/      Base24 (dendrix) palette, fonts, cursor, icons, GTK/Qt & specialisations
 ```
 
 A feature file exports configuration through `flake.modules`. For example:
@@ -80,28 +81,29 @@ Git is already configured in `modules/features/dev/git.nix`; this example shows 
 
 ## Browser: host condition and persistent settings
 
-The existing LibreWolf feature is configured for non-WSL machines, sets `stylix.targets.librewolf.profileNames`, and keeps the browser profile under `/persist` when impermanence is enabled:
+The existing LibreWolf feature is configured for non-WSL machines, reads `osConfig.dendrix.colors` for its `userChrome`, and keeps the browser profile and cache under `/persist` when impermanence is enabled:
 
 ```nix
 {
   flake.modules.homeManager.librewolf =
     { osConfig, lib, ... }:
     lib.mkIf (!osConfig.dendrix.isWSL) {
-      stylix.targets.librewolf.profileNames = [ "default" ];
-
       programs.librewolf = {
         enable = true;
         profiles.default.isDefault = true;
       };
 
       home.persistence."/persist" = lib.mkIf osConfig.dendrix.hasImpermanence {
-        directories = [ ".librewolf" ];
+        directories = [
+          ".librewolf"
+          ".cache/librewolf"
+        ];
       };
     };
 }
 ```
 
-This feature already exists in `modules/features/apps/librewolf.nix`. For another browser, use that application's actual program options and profile path. Persistence entries are relative to the user's home directory; persist the data the app needs, not caches by default.
+This feature already exists in `modules/features/apps/librewolf.nix`. For another browser, use that application's actual program options and profile path. Persistence entries are relative to the user's home directory; persist the data the app needs, not caches by default. For a combined NixOS + Home Manager non-WSL feature example, see `modules/features/apps/gaming.nix`.
 
 ## Development: conditionally configure an editor
 
@@ -149,7 +151,7 @@ When an upstream flake provides its own Home Manager or NixOS module, import it 
 }
 ```
 
-The full configuration is in `modules/features/desktop/noctalia.nix`. For custom apps that are not automatically themed by Stylix, read `config.lib.stylix.colors` (or `config.lib.stylix.colors.withHashtag`) directly, as in `modules/features/desktop/wlr-which-key.nix` and `modules/features/shell/starship.nix`.
+The full configuration is in `modules/features/desktop/noctalia/default.nix`. For custom apps and wrappers, read `config.dendrix.colors` / `osConfig.dendrix.colors` (and `dendrix.colorsSemantic`) directly, as in `modules/features/desktop/wlr-which-key.nix` and `modules/features/shell/starship.nix`.
 
 ## NixOS: system package or service
 

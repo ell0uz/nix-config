@@ -20,7 +20,7 @@ All target disks are registered in the `hostDisks` attribute set passed to `mkDi
    * Every `device` uses a deterministic `/dev/disk/by-id/` path.
    * No two hosts target the same physical device ID.
 
-* For desktop hosts using SDDM and KWallet with persistence (`modules/features/security/keyring.nix`), ensure `~/.local/share/kwalletd` and `~/.config/kwalletrc` are persisted under `/persist` (`mode = "0700"`). If using SDDM autologin with LUKS key inheritance, keep the LUKS passphrase, login password, and `kdewallet` password aligned; see [Secret Management](secrets.md) and [Operations](operations.md).
+* For desktop hosts using SDDM and `oo7` with persistence (`modules/features/security/keyring.nix`), ensure `~/.local/share/keyrings` is persisted under `/persist` (`mode = "0700"`). If using SDDM autologin with LUKS key inheritance (`dendrix.keyring.inheritLuksKey = true`), keep the LUKS passphrase, login password, and `oo7` keyring password aligned; see [Secret Management](secrets.md) and [Operations](operations.md).
 
 ---
 

@@ -21,26 +21,31 @@ just --list
 just nick
 ```
 
-The `nick-*` recipes map directly to the CLI subcommands: `just nick-hosts`, `just nick-run <id> [--host <host>] [--yes]`, `just nick-guide [topic]`, `just nick-doctor`, and `just nick-init [--force]`. Run `nick --help` for the full command syntax. Outside the devshell, invoke the packaged command with `nix run .#nick -- ...`.
+The `nick-*` recipes map directly to the CLI subcommands: `just nick-hosts`, `just nick -- specs`, `just nick-run <id> [--host <host>] [--spec <spec>] [--yes]`, `just nick-guide [topic]`, `just nick-doctor`, and `just nick-init [--force]`. Run `nick --help` for the full command syntax. Outside the devshell, invoke the packaged command with `nix run .#nick -- ...`.
 
 Examples:
 
 ```sh
 nix run .#nick -- hosts
+nix run .#nick -- specs
 nix run .#nick -- run eval-host --host umbreon
 nix run .#nick -- run build-host --host winpooter
+nix run .#nick -- run switch-spec --host umbreon --spec light --yes
+nix run .#nick -- run list-specs
 nix run .#nick -- run history
+nix run .#nick -- run inputs
 nix run .#nick -- guide recovery
 nix run .#nick -- doctor
 ```
 
-Host names are read from the current `nixosConfigurations` flake output, and host descriptions come from each configuration's `dendrix` options. Evaluation and builds delegate to the existing `just eval-host` and `just build-host` recipes. Rebuild selection supports both outputs, but activation requires Linux with `nixos-rebuild` available and uses `sudo nixos-rebuild switch --flake .#<host>` on the machine where the command is run; selecting a different hostname produces an extra warning and confirmation and does not target a remote machine. Every activation prints the command and requires interactive confirmation.
+Host names, systems, state versions, and `dendrix` flags (including `intel`, `nvidia`, `wsl`, `impermanence`, and `luks-keyring`) are discovered from `modules/flake/hosts.nix`. Specialisations (`default`, `dark`, `light`, plus any built under `/nix/var/nix/profiles/system/specialisation`) can be picked in the `specs` tab (`3`) or cycled with `p` in the TUI, or passed with `--spec <name>` in CLI mode. Evaluation, build, and switch commands use `nh` when available and otherwise fall back to `nix` / `nixos-rebuild`. Mutating commands (`switch-host`, `switch-spec`, `rollback`, `clean`, `gc`, and `update-inputs`) show the resolved command and require interactive confirmation (or `--yes` in CLI mode).
 
-`maintenance` reuses existing recipes and only allows known operations. It shows the underlying command before formatting, garbage collection, profile-history cleanup, or input updates and requires an interactive confirmation. The GC recipe removes old profile generations, then collects unreachable store paths regardless of file age; `just clean` wipes system and home-manager profile history; `just up` updates `.tack/pins.lock.json`. `test`, `flake-check`, `history`, `inputs`, and `verify-store` are available without those mutation confirmations. Flake evaluation/checks may require SSH access to the private `mysecrets` input; input inspection displays names and locked revisions only.
+Built-in maintenance and hardware commands include:
 
-The `guide` command opens checked-in operations, install, recovery, secrets, architecture, and module documentation. The install guide is read-only: it does not run Disko, partitioning, formatting, `nixos-install`, bootloader commands, or secret-management commands. Umbreon provisioning remains a manual live-ISO process; Winpooter must already exist as a WSL distribution and has no Disko install path. The toolkit never reboots, changes secrets, or prints secret values. Profile-history cleanup, input updates, formatting, and garbage collection are exposed only as explicit maintenance selections with the applicable confirmation; install/storage and secret operations are not exposed at all.
+- Read-only: `eval-host`, `build-host`, `list-specs`, `test`, `format`, `history`, `inputs`, `verify-store`, `failed-units`, `aorus-fan`, and `aorus-mux`.
+- Mutating (confirmation required): `switch-host`, `switch-spec`, `rollback`, `clean`, `gc`, and `update-inputs`.
 
-For CI, automation, or redirected output, list hosts and provide explicit choices such as `rebuild --host umbreon --action build` or `maintenance history`. Interactive menus and all activation/mutating confirmations require a terminal and fail with a clear message when one is unavailable; the toolkit never chooses a default host or silently proceeds.
+The `guide` command opens checked-in operations, install, recovery, secrets, architecture, module-example, and wrappers documentation. Disko provisioning, initial installation, and secret management remain manual operations; the toolkit never reboots, changes secrets, or prints secret values. Flake evaluation/checks may require SSH access to the private `mysecrets` input declared in `.tack/pins.toml`; `inputs` displays names and locked revisions from `.tack/pins.lock.json` only.
 
 ## Common safe change and rebuild workflow
 
@@ -103,7 +108,9 @@ sops-nix decrypts the configured secrets at activation: `user-password` to `/run
 
 ## Umbreon persistence and recovery
 
-On Umbreon with SDDM autologin and **umbriel WM**, `modules/features/security/keyring.nix` persists `~/.local/share/keyrings` (`mode = "0700"`) under `/persist` while configuring `oo7`, `oo7-pam`, PAM wallet unlock, and LUKS key inheritance (`KeyringMode = "inherit"` and `pam_systemd_loadkey.so`).
+On Umbreon with SDDM autologin and **umbriel WM**, `modules/features/security/keyring.nix` persists `~/.local/share/keyrings` (`mode = "0700"`) under `/persist` while configuring `oo7`, `oo7-pam`, `gcr-ssh-agent`, PAM wallet unlock, and LUKS key inheritance (`KeyringMode = "inherit"` and `pam_systemd_loadkey.so`).
+
+For the non-WSL gaming stack, `modules/features/apps/gaming.nix` persists `~/.local/share/Steam`, `~/.steam`, `~/.local/share/lutris`, and `~/.config/heroic`, and `modules/features/hardware/gamemode.nix` (`enableRenice = true`, `renice = 10`) persists `~/.config/MangoHud`, `~/.config/goverlay`, and `~/.config/vkBasalt` as writable directories under `/persist` so GOverlay can save changes interactively.
 
 Umbreon resets the root Btrfs `@root` subvolume to a snapshot of `@root-blank` on each boot. Its old root is archived below `@old_roots`; the initrd rollback service keeps the 5 newest archived roots and deletes older ones when they are more than 30 days old (`-mtime +30`).
 
