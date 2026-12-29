@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
   themeName = "dendrix";
 
@@ -64,7 +64,7 @@ in
         update_ms = 1000;
       };
 
-      themes.${themeName} = renderTheme config.dendrix.colors;
+      themes.${themeName} = lib.mkDefault (renderTheme config.dendrix.colors);
     };
 
   flake.modules.homeManager.btop =

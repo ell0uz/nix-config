@@ -2,13 +2,25 @@
 let
   flakeConfig = config;
 
+  hexToAnsi =
+    hex:
+    let
+      h = lib.toUpper (lib.removePrefix "#" hex);
+      r = toString (lib.fromHexString (lib.substring 0 2 h));
+      g = toString (lib.fromHexString (lib.substring 2 2 h));
+      b = toString (lib.fromHexString (lib.substring 4 2 h));
+    in
+    "38;2;${r};${g};${b}";
+
   mkThemeSettings =
     {
       colors,
       wrap ? lib.id,
     }:
     let
-      h = name: wrap "#${colors.${name}}";
+      # Fastfetch expects ANSI SGR sequences ("38;2;R;G;B"), not "#RRGGBB".
+      h = name: wrap (hexToAnsi colors.${name});
+      c = name: hexToAnsi colors.${name};
       thresholds = {
         green = h "base0B";
         yellow = h "base0A";
@@ -42,6 +54,69 @@ let
         percent.color = thresholds;
         temp.color = thresholds;
       };
+
+      modules = wrap [
+        {
+          type = "title";
+          color = {
+            user = c "base0E";
+            at = c "base03";
+            host = c "base0D";
+          };
+        }
+        {
+          type = "separator";
+          string = "─";
+          outputColor = c "base03";
+        }
+        "os"
+        "host"
+        "kernel"
+        "uptime"
+        {
+          type = "disk";
+          key = "OS Age";
+          keyIcon = "";
+          folders = "/nix";
+          format = "{days} days";
+        }
+        "packages"
+        "shell"
+        "de"
+        "wm"
+        {
+          type = "terminal";
+          format = "{pretty-name}";
+        }
+        "terminalfont"
+        {
+          type = "display";
+          compactType = "original-with-refresh-rate";
+        }
+        {
+          type = "cpu";
+          temp = true;
+        }
+        {
+          type = "gpu";
+          temp = true;
+        }
+        "memory"
+        "swap"
+        {
+          type = "disk";
+          folders = "/";
+        }
+        {
+          type = "battery";
+          key = "Battery";
+        }
+        "break"
+        {
+          type = "colors";
+          symbol = "circle";
+        }
+      ];
     };
 
   fastfetchModule =
@@ -133,69 +208,6 @@ in
               ndigits = 0;
             };
           };
-
-          modules = [
-            {
-              type = "title";
-              color = {
-                user = "title";
-                at = "separator";
-                host = "keys";
-              };
-            }
-            {
-              type = "separator";
-              string = "─";
-              outputColor = "separator";
-            }
-            "os"
-            "host"
-            "kernel"
-            "uptime"
-            {
-              type = "disk";
-              key = "OS Age";
-              keyIcon = "";
-              folders = "/nix";
-              format = "{days} days";
-            }
-            "packages"
-            "shell"
-            "de"
-            "wm"
-            {
-              type = "terminal";
-              format = "{pretty-name}";
-            }
-            "terminalfont"
-            {
-              type = "display";
-              compactType = "original-with-refresh-rate";
-            }
-            {
-              type = "cpu";
-              temp = true;
-            }
-            {
-              type = "gpu";
-              temp = true;
-            }
-            "memory"
-            "swap"
-            {
-              type = "disk";
-              folders = "/";
-            }
-            {
-              type = "battery";
-              key = "Battery";
-            }
-            "break"
-            {
-              type = "colors";
-              symbol = "circle";
-            }
-          ];
         }
         (lib.optionalAttrs (flakeConfig ? dendrix && flakeConfig.dendrix ? colors) (mkThemeSettings {
           colors = flakeConfig.dendrix.colors;

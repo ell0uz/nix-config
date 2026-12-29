@@ -1,5 +1,5 @@
 # bat (cat clone with syntax highlighting) aspect
-{ config, ... }:
+{ config, lib, ... }:
 let
   flakeConfig = config;
   themeName = "dendrix";
@@ -278,14 +278,21 @@ in
         paging = "auto";
       };
 
-      themes.${themeName} = pkgs.writeTextDir "${themeName}.tmTheme" (
-        renderTmTheme flakeConfig.dendrix.colors
+      themes.${themeName} = lib.mkDefault (
+        pkgs.writeTextDir "${themeName}.tmTheme" (renderTmTheme flakeConfig.dendrix.colors)
       );
     };
 
-  flake.modules.homeManager.bat = {
-    imports = [ flakeConfig.flake.wrappers.bat.install ];
+  flake.modules.homeManager.bat =
+    { osConfig, pkgs, ... }:
+    {
+      imports = [ flakeConfig.flake.wrappers.bat.install ];
 
-    wrappers.bat.enable = true;
-  };
+      wrappers.bat = {
+        enable = true;
+        themes.${themeName} = pkgs.writeTextDir "${themeName}.tmTheme" (
+          renderTmTheme osConfig.dendrix.colors
+        );
+      };
+    };
 }

@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
   flakeConfig = config;
 
@@ -195,13 +195,21 @@ let
       };
     };
 
-  eza = {
-    imports = [
-      flakeConfig.flake.wrappers.eza.install
-    ];
+  eza =
+    { config, ... }@args:
+    let
+      sysConfig = args.osConfig or config;
+    in
+    {
+      imports = [
+        flakeConfig.flake.wrappers.eza.install
+      ];
 
-    wrappers.eza.enable = true;
-  };
+      wrappers.eza = {
+        enable = true;
+        theme = renderTheme sysConfig.dendrix.colors;
+      };
+    };
 in
 {
   flake.wrappers.eza =
@@ -219,7 +227,7 @@ in
         "--smart-group"
       ];
 
-      theme = renderTheme config.dendrix.colors;
+      theme = lib.mkDefault (renderTheme config.dendrix.colors);
     };
 
   flake.modules.nixos.eza = eza;
