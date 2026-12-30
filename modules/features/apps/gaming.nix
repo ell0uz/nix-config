@@ -41,9 +41,14 @@
       # General controller support (Xbox Wireless/Bluetooth, DualShock/DualSense, Switch Pro, 8BitDo, etc.)
       hardware.uinput.enable = true;
       hardware.xpadneo.enable = true;
-      services.udev.packages = with pkgs; [
-        game-devices-udev-rules
-      ];
+      services.udev = {
+        packages = with pkgs; [
+          game-devices-udev-rules
+        ];
+        extraRules = ''
+          SUBSYSTEM=="powercap", KERNEL=="intel-rapl:*", ACTION=="add|change", RUN+="${pkgs.coreutils}/bin/chgrp wheel /sys/%p/energy_uj", RUN+="${pkgs.coreutils}/bin/chmod g+r /sys/%p/energy_uj"
+        '';
+      };
 
       hardware.graphics.enable32Bit = true;
 
