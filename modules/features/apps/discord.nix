@@ -114,8 +114,9 @@
       pink = normHex (c.base0F or c.base0E);
       red = normHex c.base08;
 
-      darkInk = c.base05;
-      lightInk = c.base00;
+      darkInk = c.base00;
+lightInk = c.base05;
+
 
       brand = blue;
       brandInk = pickInk brand darkInk lightInk;
@@ -327,8 +328,8 @@
           --control-critical-primary-text-hover: ${statusInk red};
 
           --control-critical-secondary-background-default: transparent;
-          --control-critical-secondary-background-hover: ${surface0};
-          --control-critical-secondary-background-active: ${surface1};
+          --control-critical-secondary-background-hover: ${red};
+          --control-critical-secondary-background-active: ${red};
           --control-critical-secondary-border-default: ${red};
           --control-critical-secondary-border-hover: ${red};
           --control-critical-secondary-border-active: ${red};
