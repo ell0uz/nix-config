@@ -15,6 +15,8 @@
     }:
     let
       c = osConfig.dendrix.colors;
+      polarity = osConfig.dendrix.base24Meta.polarity or "dark";
+      chromeScheme = if polarity == "light" then "light" else "dark";
       base24 = inputs.self.lib.base24 or null;
 
       hexLum =
@@ -27,19 +29,21 @@
         in
         0.299 * r + 0.587 * g + 0.114 * b;
 
+      # Use base00 and base05 as ink candidates instead of base07, since Catppuccin Latte
+      # maps base07 to Lavender (7287FD) rather than a neutral light anchor.
       pickInk =
-        bgHex: darkHex: lightHex:
+        bgHex: darkInkHex: lightInkHex:
         if (base24 != null) then
           "#${
             base24.bestInk bgHex [
-              darkHex
-              lightHex
+              darkInkHex
+              lightInkHex
             ]
           }"
         else if hexLum bgHex < 0.55 then
-          "#${lightHex}"
+          "#${lightInkHex}"
         else
-          "#${darkHex}";
+          "#${darkInkHex}";
 
       normHex = hex: "#${lib.toLower (lib.removePrefix "#" hex)}";
 
@@ -50,10 +54,9 @@
       surface1 = normHex c.base03;
       surface2 = normHex c.base04;
       overlay0 = normHex c.base04;
-      overlay2 = normHex c.base05;
-      subtext0 = normHex c.base05;
-      subtext1 = normHex c.base06;
-      text = normHex c.base07;
+      subtext0 = normHex c.base04;
+      subtext1 = normHex c.base05;
+      text = normHex c.base05;
       peach = normHex c.base09;
       yellow = normHex c.base0A;
       green = normHex c.base0B;
@@ -64,9 +67,12 @@
       pink = normHex (c.base0F or c.base0E);
       red = normHex c.base08;
 
+      darkInk = c.base05;
+      lightInk = c.base00;
+
       brand = blue;
-      brandInk = pickInk brand c.base00 c.base07;
-      statusInk = bg: pickInk bg c.base00 c.base07;
+      brandInk = pickInk brand darkInk lightInk;
+      statusInk = bg: pickInk bg darkInk lightInk;
 
       themeFileName = "dendrix.theme.css";
       themeFile = pkgs.writeText themeFileName ''
@@ -74,6 +80,8 @@
            @author ell0uz */
 
         :root {
+          color-scheme: ${chromeScheme};
+
           /* Phoenix native surface ramp */
           --bg-tertiary: ${crust};
           --bg-secondary: ${mantle};
@@ -98,7 +106,7 @@
           --brand-400: ${brand};
           --brand-430: ${brand};
           --brand-460: ${brand};
-          --brand-500: ${brand} !important;
+          --brand-500: ${brand};
           --brand-530: ${sapphire};
           --brand-560: ${blue};
           --brand-600: ${blue};
@@ -131,12 +139,12 @@
           --brand-90a: ${brand};
           --brand-95a: ${brand};
 
-          --__header-bar-background: ${mantle} !important;
+          --__header-bar-background: ${mantle};
 
           --text-default: ${text};
-          --text-link: ${blue} !important;
+          --text-link: ${blue};
           --text-brand: ${brand};
-          --text-strong: ${text} !important;
+          --text-strong: ${text};
           --text-subtle: ${subtext1};
 
           --text-feedback-positive: ${green};
@@ -144,7 +152,7 @@
           --text-feedback-warning: ${yellow};
           --text-feedback-info: ${blue};
 
-          --message-reacted-background-default: ${surface0} !important;
+          --message-reacted-background-default: ${surface0};
           --message-reacted-text-default: ${brand};
 
           --opacity-blurple-8: ${surface0};
@@ -157,15 +165,15 @@
 
           --app-frame-background: ${crust};
 
-          --background-secondary-alt: ${mantle} !important;
-          --background-accent: ${surface1} !important;
-          --background-surface-highest: ${surface0} !important;
-          --background-surface-higher: ${surface0} !important;
-          --background-surface-high: ${base} !important;
+          --background-secondary-alt: ${mantle};
+          --background-accent: ${surface1};
+          --background-surface-highest: ${surface0};
+          --background-surface-higher: ${surface0};
+          --background-surface-high: ${base};
 
-          --background-base-lowest: ${crust} !important;
-          --background-base-lower: ${mantle} !important;
-          --background-base-low: ${base} !important;
+          --background-base-lowest: ${crust};
+          --background-base-lower: ${mantle};
+          --background-base-low: ${base};
           --bg-surface-raised: ${mantle};
           --background-gradient-highest: ${base};
           --home-background: ${base};
@@ -183,15 +191,15 @@
           --border-muted: ${surface0};
           --border-strong: ${mantle};
           --border-normal: ${crust};
-          --border-subtle: ${base} !important;
+          --border-subtle: ${base};
           --background-mod-muted: ${mantle};
           --background-mod-normal: ${surface0};
-          --background-mod-subtle: ${surface0} !important;
-          --background-mod-strong: ${surface1} !important;
+          --background-mod-subtle: ${surface0};
+          --background-mod-strong: ${surface1};
           --custom-channel-members-bg: ${mantle};
-          --custom-status-bubble-background: ${crust} !important;
-          --custom-status-bubble-background-color: ${mantle} !important;
-          --card-background-default: ${surface0} !important;
+          --custom-status-bubble-background: ${crust};
+          --custom-status-bubble-background-color: ${mantle};
+          --card-background-default: ${surface0};
 
           --background-feedback-positive: ${surface0};
           --icon-feedback-positive: ${green};
@@ -212,10 +220,6 @@
           --status-warning-background: ${yellow};
           --status-warning-text: ${statusInk yellow};
           --status-danger: ${red};
-
-          --black-500: ${text} !important;
-          --white: ${brandInk} !important;
-          --white-500: ${brandInk} !important;
 
           --green-360: ${green};
           --green-300: ${green};
@@ -259,11 +263,11 @@
           --control-primary-background-hover: ${sapphire};
           --control-primary-background-active: ${blue};
 
-          --control-secondary-background-default: ${surface1} !important;
+          --control-secondary-background-default: ${surface1};
           --control-secondary-background-hover: ${surface2};
           --control-secondary-background-active: ${surface2};
           --control-secondary-border-default: ${surface0};
-          --control-secondary-text-default: ${text} !important;
+          --control-secondary-text-default: ${text};
           --control-secondary-text-hover: ${text};
 
           --control-critical-primary-background-default: ${red};
@@ -294,7 +298,7 @@
           --button-outline-brand-background-hover: ${brand};
           --button-outline-brand-border-active: ${brand};
 
-          --modal-background: ${base} !important;
+          --modal-background: ${base};
           --modal-footer-background: ${base};
 
           --scrollbar-thin-thumb: ${brand};
@@ -318,7 +322,7 @@
 
           --message-mentioned-background-default: ${surface0};
           --message-mentioned-background-hover: ${surface0};
-          --message-background-hover: ${mantle} !important;
+          --message-background-hover: ${mantle};
           --message-automod-background-default: ${surface0};
           --message-automod-background-hover: ${surface0};
           --message-highlight-background-default: ${surface0};
@@ -326,12 +330,12 @@
 
           --background-code: ${base};
 
-          --channels-default: ${subtext0} !important;
-          --channel-icon: ${subtext0} !important;
+          --channels-default: ${subtext0};
+          --channel-icon: ${subtext0};
           --channel-text-area-placeholder: ${subtext1};
           --channeltextarea-background: ${mantle};
 
-          --icon-muted: ${subtext0} !important;
+          --icon-muted: ${subtext0};
           --icon-voice-muted: ${red};
           --icon-default: ${text};
           --icon-strong: ${text};
@@ -344,17 +348,17 @@
 
           --__adaptive-focus-ring-color: ${brand};
 
-          --interactive-icon-default: ${text} !important;
+          --interactive-icon-default: ${text};
           --interactive-icon-hover: ${text};
           --interactive-icon-active: ${text};
-          --interactive-text-default: ${text} !important;
+          --interactive-text-default: ${text};
           --interactive-text-hover: ${text};
           --interactive-text-active: ${text};
           --interactive-muted: ${overlay0};
 
-          --interactive-background-hover: ${overlay2};
-          --interactive-background-selected: ${overlay0};
-          --interactive-background-active: ${text};
+          --interactive-background-hover: ${surface0};
+          --interactive-background-selected: ${surface1};
+          --interactive-background-active: ${surface2};
 
           --__spoiler-background-color--hidden: ${surface2};
           --__spoiler-warning-background-color: ${surface1};

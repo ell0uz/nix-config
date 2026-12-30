@@ -11,14 +11,17 @@ let
   mkPaletteVariant =
     c:
     let
+      # Anchor ink choices to base00/base05 so light schemes with chromatic base07
+      # (like Catppuccin Latte) don't pick low-contrast inks.
       ink =
         bg:
         "#${
           b24.bestInk bg [
             c.base00
-            c.base07
+            c.base05
           ]
         }";
+      bright = slot: fallbackSlot: "#${c.${slot} or c.${fallbackSlot}}";
     in
     {
       primary = "#${c.base0B}";
@@ -31,11 +34,11 @@ let
       on_error = ink c.base08;
       surface = "#${c.base00}";
       on_surface = "#${c.base05}";
-      surface_container = "#${c.base10}";
+      surface_container = "#${c.base10 or c.base00}";
       on_surface_variant = "#${c.base04}";
       outline_variant = "#${c.base02}";
       hover = "#${c.base01}";
-      on_hover = "#${c.base06}";
+      on_hover = "#${c.base06 or c.base05}";
 
       terminal = {
         background = "#${c.base00}";
@@ -43,7 +46,7 @@ let
         cursor = "#${c.base0B}";
         cursor_text = "#${c.base00}";
         selection_bg = "#${c.base02}";
-        selection_fg = "#${c.base06}";
+        selection_fg = "#${c.base06 or c.base05}";
 
         normal = {
           black = "#${c.base00}";
@@ -58,12 +61,12 @@ let
 
         bright = {
           black = "#${c.base03}";
-          red = "#${c.base12}";
-          green = "#${c.base14}";
-          yellow = "#${c.base13}";
-          blue = "#${c.base16}";
-          magenta = "#${c.base17}";
-          cyan = "#${c.base15}";
+          red = bright "base12" "base08";
+          green = bright "base14" "base0B";
+          yellow = bright "base13" "base0A";
+          blue = bright "base16" "base0D";
+          magenta = bright "base17" "base0E";
+          cyan = bright "base15" "base0C";
           white = "#${c.base07}";
         };
       };
@@ -151,12 +154,14 @@ in
       ];
     };
 
-  flake.modules.nixos.noctalia = { lib, ... }: {
-    networking.networkmanager.enable = lib.mkDefault true;
-    hardware.bluetooth.enable = lib.mkDefault true;
-    services.power-profiles-daemon.enable = lib.mkDefault true;
-    services.upower.enable = lib.mkDefault true;
-  };
+  flake.modules.nixos.noctalia =
+    { lib, ... }:
+    {
+      networking.networkmanager.enable = lib.mkDefault true;
+      hardware.bluetooth.enable = lib.mkDefault true;
+      services.power-profiles-daemon.enable = lib.mkDefault true;
+      services.upower.enable = lib.mkDefault true;
+    };
 
   flake.modules.homeManager.noctalia =
     { osConfig, lib, ... }:

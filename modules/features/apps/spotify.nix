@@ -23,24 +23,29 @@ let
         in
         0.299 * r + 0.587 * g + 0.114 * b;
 
+      # Use base00 and base05 as ink candidates instead of base07, which can be
+      # a chromatic/accent slot on light schemes (e.g., Catppuccin Latte).
       pickInk =
-        bgHex: darkHex: lightHex:
+        bgHex: darkInkHex: lightInkHex:
         if base24 != null then
           "#${
             base24.bestInk bgHex [
-              darkHex
-              lightHex
+              darkInkHex
+              lightInkHex
             ]
           }"
         else if hexLum bgHex < 0.55 then
-          "#${lightHex}"
+          "#${lightInkHex}"
         else
-          "#${darkHex}";
+          "#${darkInkHex}";
+
+      darkInk = c.base05;
+      lightInk = c.base00;
 
       accent = c.base0D;
-      accentInk = pickInk accent c.base00 c.base07;
+      accentInk = pickInk accent darkInk lightInk;
       errorBg = c.base08;
-      errorInk = pickInk errorBg c.base00 c.base07;
+      errorInk = pickInk errorBg darkInk lightInk;
       shadowBg = c.base10 or c.base00;
     in
     inputs.spicetify-nix.lib.mkSpicetify pkgs {

@@ -3,10 +3,10 @@ let
   flakeConfig = config;
   b24 = import ../../_lib/dendrix-base24.nix { inherit lib; };
 
+  # foot expects RRGGBB hex strings without a leading '#'; dendrix palettes are already formatted that way.
   renderColors =
     c:
     let
-      # foot wants RRGGBB without #; dendrix.colors already is that format.
       h = n: c.${n};
     in
     {
@@ -22,14 +22,14 @@ let
       regular6 = h "base0C"; # cyan
       regular7 = h "base05"; # white
 
-      bright0 = h "base03";
-      bright1 = h "base08";
-      bright2 = h "base0B";
-      bright3 = h "base0A";
-      bright4 = h "base0D";
-      bright5 = h "base0E";
-      bright6 = h "base0C";
-      bright7 = h "base07";
+      bright0 = h "base03"; # bright black
+      bright1 = h "base08"; # bright red
+      bright2 = h "base0B"; # bright green
+      bright3 = h "base0A"; # bright yellow
+      bright4 = h "base0D"; # bright blue
+      bright5 = h "base0E"; # bright magenta
+      bright6 = h "base0C"; # bright cyan
+      bright7 = h "base07"; # bright white
     };
 
   resolveSchemePalette =
@@ -54,6 +54,7 @@ in
         fontDirectories = [ pkgs.nerd-fonts.jetbrains-mono ];
       };
 
+      # Fallback wrapper colors still resolve dark/light schemes so standalone evaluations stay valid.
       darkColors = resolveSchemePalette flakeConfig.dendrix.schemes.dark flakeConfig.dendrix.override;
       lightColors = resolveSchemePalette flakeConfig.dendrix.schemes.light flakeConfig.dendrix.override;
     in
@@ -126,8 +127,10 @@ in
       ...
     }:
     let
-      darkColors = resolveSchemePalette osConfig.dendrix.schemes.dark osConfig.dendrix.override;
-      lightColors = resolveSchemePalette osConfig.dendrix.schemes.light osConfig.dendrix.override;
+      # Use the resolved host palette directly (matching kitty on umbreon) so foot
+      # doesn't mix a dark scheme with a light polarity/portal state.
+      activeColors = renderColors osConfig.dendrix.colors;
+      polarity = osConfig.dendrix.base24Meta.polarity or "dark";
     in
     {
       imports = [ flakeConfig.flake.wrappers.foot.install ];
@@ -139,13 +142,15 @@ in
           settings = {
             main = {
               font = lib.mkForce "${osConfig.dendrix.fonts.monospace.name}:size=${toString osConfig.dendrix.fonts.sizes.terminal}";
-              initial-color-theme = osConfig.dendrix.base24Meta.polarity or "dark";
+              initial-color-theme = lib.mkForce polarity;
             };
 
-            colors-dark = renderColors darkColors // {
+            # Populate both slots with activeColors so portal/theme-switch signals
+            # cannot unexpectedly swap in a mismatched dark/light scheme.
+            colors-dark = activeColors // {
               alpha = lib.mkForce osConfig.dendrix.opacity.terminal;
             };
-            colors-light = renderColors lightColors // {
+            colors-light = activeColors // {
               alpha = lib.mkForce osConfig.dendrix.opacity.terminal;
             };
           };
