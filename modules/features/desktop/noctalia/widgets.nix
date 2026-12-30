@@ -6,6 +6,9 @@
         color_1 = "tertiary";
         color_2 = "secondary";
         width = 128;
+        actions = {
+          left = "footclient -e sh -c cava";
+        };
       };
       bar = {
         capsule_padding = 0;
