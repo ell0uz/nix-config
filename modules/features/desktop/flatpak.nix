@@ -33,6 +33,11 @@
               appId = "org.freedesktop.Platform.VulkanLayer.MangoHud";
               origin = "flathub";
             }
+
+            {
+              appId = "org.freedesktop.Platform.VulkanLayer.vkBasalt";
+              origin = "flathub";
+            }
           ];
 
           overrides = {
