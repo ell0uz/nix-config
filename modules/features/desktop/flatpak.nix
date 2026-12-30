@@ -29,6 +29,10 @@
               appId = "org.quadrahq.Quadra";
               origin = "flathub";
             }
+            {
+              appId = "org.freedesktop.Platform.VulkanLayer.MangoHud";
+              origin = "flathub";
+            }
           ];
 
           overrides = {
