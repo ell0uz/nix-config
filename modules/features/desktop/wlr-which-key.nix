@@ -7,35 +7,35 @@
 let
   flakeConfig = config;
 
-  mkMenu =
+    mkMenu =
     {
-      kittyExe,
-      noctaliaExe,
-      footExe,
-      footclientExe,
-      fleaExe,
-      btopExe,
-      cliampExe,
-      cavaExe,
-      nhExe,
-      nickExe,
-      aorusFanExe,
-      aorusMuxExe,
-      librewolfExe,
-      ayugramExe,
-      skwdWallExe,
-      grimExe,
-      slurpExe,
-      gsrUiCliExe,
-      obsidianExe,
-      onlyofficeExe,
-      vlcExe,
-      nomacsExe,
-      zathuraExe,
-      localsendExe,
-      qbittorrentExe,
-      spotifyExe,
-      sattyExe,
+      kittyExe ? "kitty",
+      noctaliaExe ? "noctalia",
+      footExe ? "foot",
+      footclientExe ? "footclient",
+      fleaExe ? "flea",
+      btopExe ? "btop",
+      cliampExe ? "cliamp",
+      cavaExe ? "cava",
+      nhExe ? "nh",
+      nickExe ? "nick",
+      aorusFanExe ? "aorus-fan",
+      aorusMuxExe ? "aorus-mux",
+      librewolfExe ? "librewolf",
+      ayugramExe ? "AyuGram",
+      skwdWallExe ? "skwd-wall-v2",
+      grimExe ? "grim",
+      slurpExe ? "slurp",
+      gsrUiCliExe ? "gsr-ui-cli",
+      obsidianExe ? "obsidian",
+      onlyofficeExe ? "onlyoffice-desktopeditors",
+      vlcExe ? "vlc",
+      nomacsExe ? "nomacs",
+      zathuraExe ? "zathura",
+      localsendExe ? "localsend",
+      qbittorrentExe ? "qbittorrent",
+      spotifyExe ? "spotify",
+      sattyExe ? "satty",
     }:
     let
       mkThemeSwitch =
@@ -387,35 +387,6 @@ in
     let
       inherit (pkgs.stdenv.hostPlatform) system;
       yamlFormat = pkgs.formats.yaml { };
-
-      kittyExe = lib.getExe' self.packages.${system}.kitty "kitty";
-      noctaliaExe = lib.getExe' self.packages.${system}.noctalia "noctalia";
-      footExe = lib.getExe' self.packages.${system}.foot "foot";
-      footclientExe = lib.getExe' self.packages.${system}.foot "footclient";
-      fleaExe = lib.getExe' self.packages.${system}.flea "flea";
-      btopExe = lib.getExe' self.packages.${system}.btop "btop";
-      cliampExe = lib.getExe' self.packages.${system}.cliamp "cliamp";
-      cavaExe = lib.getExe' self.packages.${system}.cava "cava";
-      nhExe = lib.getExe' self.packages.${system}.nh "nh";
-      nickExe = lib.getExe' self.packages.${system}.nick "nick";
-      aorusFanExe = lib.getExe' self.packages.${system}.aorus-fan "aorus-fan";
-      aorusMuxExe = lib.getExe' self.packages.${system}.aorus-mux "aorus-mux";
-
-      librewolfExe = lib.getExe' pkgs.librewolf "librewolf";
-      ayugramExe = lib.getExe' inputs.ayugram-desktop.packages.${system}.ayugram-desktop "AyuGram";
-      skwdWallExe = lib.getExe' inputs.skwd-wall.packages.${system}.skwd-wall-v2 "skwd-wall-v2";
-      grimExe = lib.getExe pkgs.grim;
-      slurpExe = lib.getExe pkgs.slurp;
-      gsrUiCliExe = lib.getExe' pkgs.gpu-screen-recorder-ui "gsr-ui-cli";
-      obsidianExe = lib.getExe pkgs.obsidian;
-      onlyofficeExe = lib.getExe pkgs.onlyoffice-desktopeditors;
-      vlcExe = lib.getExe pkgs.vlc;
-      nomacsExe = lib.getExe pkgs.nomacs;
-      zathuraExe = lib.getExe pkgs.zathura;
-      localsendExe = lib.getExe pkgs.localsend;
-      qbittorrentExe = lib.getExe pkgs.qbittorrent;
-      spotifyExe = lib.getExe' self.packages.${system}.spotify "spotify";
-      sattyExe = lib.getExe' self.packages.${system}.satty "satty";
 
       # dendrix palette (flake-level), #RRGGBB — wlr-which-key accepts
       # #RRGGBB and #RRGGBBAA; alpha cc = 80% to pair with Umbriel layer blur.

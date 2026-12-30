@@ -41,6 +41,7 @@ in
 {
   flake.wrappers.foot =
     {
+      config,
       wlib,
       lib,
       pkgs,
@@ -67,7 +68,7 @@ in
 
       settings = {
         main = {
-          shell = lib.mkDefault wrappedFish;
+          shell = "fish";
           term = "xterm-256color";
           title = "foot";
           font = "JetBrainsMono Nerd Font:size=11";
