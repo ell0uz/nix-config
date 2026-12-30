@@ -7,7 +7,7 @@
         color_2 = "secondary";
         width = 128;
         actions = {
-          left = "footclient -e sh -c cava";
+          left = "exec footclient -e sh -c cava";
         };
       };
       bar = {
