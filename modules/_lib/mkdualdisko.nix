@@ -132,9 +132,6 @@ in
                     "noatime"
                     "nodiratime"
                     "discard"
-                    "x-systemd.automount"
-                    "x-systemd.idle-timeout=300" # Unmounts after 5 minutes of inactivity
-                    "x-systemd.device-timeout=5s"
                     "user" # Allows manual user mounting if needed
                   ];
                 };
