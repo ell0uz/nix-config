@@ -1,13 +1,12 @@
 {
   inputs,
   config,
-  self,
   ...
 }:
 let
   flakeConfig = config;
 
-    mkMenu =
+  mkMenu =
     {
       kittyExe ? "kitty",
       noctaliaExe ? "noctalia",
@@ -385,7 +384,6 @@ in
       ...
     }:
     let
-      inherit (pkgs.stdenv.hostPlatform) system;
       yamlFormat = pkgs.formats.yaml { };
 
       # dendrix palette (flake-level), #RRGGBB — wlr-which-key accepts
@@ -498,37 +496,7 @@ in
           inhibit_compositor_keyboard_shortcuts = lib.mkDefault true;
           auto_kbd_layout = lib.mkDefault true;
 
-          menu = lib.mkDefault (mkMenu {
-            inherit
-              kittyExe
-              noctaliaExe
-              footExe
-              footclientExe
-              fleaExe
-              btopExe
-              cliampExe
-              cavaExe
-              nhExe
-              nickExe
-              aorusFanExe
-              aorusMuxExe
-              librewolfExe
-              ayugramExe
-              skwdWallExe
-              grimExe
-              slurpExe
-              gsrUiCliExe
-              obsidianExe
-              onlyofficeExe
-              vlcExe
-              nomacsExe
-              zathuraExe
-              localsendExe
-              qbittorrentExe
-              spotifyExe
-              sattyExe
-              ;
-          });
+          menu = lib.mkDefault (mkMenu { });
         };
       };
     };

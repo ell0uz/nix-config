@@ -29,6 +29,53 @@
         in
         0.299 * r + 0.587 * g + 0.114 * b;
 
+      mixHex =
+        hexA: hexB: t:
+        let
+          a = lib.toUpper (lib.removePrefix "#" hexA);
+          b = lib.toUpper (lib.removePrefix "#" hexB);
+          hexDigits = [
+            "0"
+            "1"
+            "2"
+            "3"
+            "4"
+            "5"
+            "6"
+            "7"
+            "8"
+            "9"
+            "a"
+            "b"
+            "c"
+            "d"
+            "e"
+            "f"
+          ];
+          ch =
+            idx:
+            let
+              va = lib.fromHexString (lib.substring idx 2 a);
+              vb = lib.fromHexString (lib.substring idx 2 b);
+              mixed = builtins.floor (va * (1.0 - t) + vb * t + 0.5);
+              clamped = lib.max 0 (lib.min 255 mixed);
+              hi = builtins.elemAt hexDigits (clamped / 16);
+              lo = builtins.elemAt hexDigits (lib.mod clamped 16);
+            in
+            "${hi}${lo}";
+        in
+        "${ch 0}${ch 2}${ch 4}";
+
+      hasContrast = fg: bg: if base24 != null then (base24.contrastRatio fg bg) >= 3.5 else true;
+
+      subtext0Raw = if hasContrast c.base04 c.base00 then c.base04 else mixHex c.base04 c.base05 0.65;
+      subtext1Raw =
+        if hasContrast c.base04 c.base00 then
+          mixHex c.base04 c.base05 0.5
+        else
+          mixHex c.base04 c.base05 0.85;
+      overlay0Raw = if hasContrast c.base03 c.base00 then c.base03 else mixHex c.base03 c.base05 0.45;
+
       # Use base00 and base05 as ink candidates instead of base07, since Catppuccin Latte
       # maps base07 to Lavender (7287FD) rather than a neutral light anchor.
       pickInk =
@@ -47,15 +94,15 @@
 
       normHex = hex: "#${lib.toLower (lib.removePrefix "#" hex)}";
 
-      crust = normHex (c.base10 or c.base00);
-      mantle = normHex c.base00;
-      base = normHex c.base01;
+      crust = normHex (c.base11 or c.base10 or c.base01);
+      mantle = normHex c.base01;
+      base = normHex c.base00;
       surface0 = normHex c.base02;
       surface1 = normHex c.base03;
       surface2 = normHex c.base04;
-      overlay0 = normHex c.base04;
-      subtext0 = normHex c.base04;
-      subtext1 = normHex c.base05;
+      overlay0 = normHex overlay0Raw;
+      subtext0 = normHex subtext0Raw;
+      subtext1 = normHex subtext1Raw;
       text = normHex c.base05;
       peach = normHex c.base09;
       yellow = normHex c.base0A;
@@ -79,7 +126,10 @@
         /* @name Dendrix
            @author ell0uz */
 
-        :root {
+        :root,
+        .theme-dark,
+        .theme-light,
+        .visual-refresh {
           color-scheme: ${chromeScheme};
 
           /* Phoenix native surface ramp */
@@ -372,12 +422,12 @@
           --text-status-online: ${green};
           --text-status-idle: ${yellow};
           --text-status-dnd: ${red};
-          --text-status-offline: ${subtext1};
+          --text-status-offline: ${subtext0};
 
           --icon-status-online: ${green};
           --icon-status-idle: ${yellow};
           --icon-status-dnd: ${red};
-          --icon-status-offline: ${subtext1};
+          --icon-status-offline: ${subtext0};
 
           --twitch: ${mauve};
           --playstation: ${blue};

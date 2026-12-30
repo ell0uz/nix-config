@@ -41,15 +41,12 @@ in
 {
   flake.wrappers.foot =
     {
-      config,
       wlib,
       lib,
       pkgs,
       ...
     }:
     let
-      wrappedFishPkg = flakeConfig.flake.packages.${pkgs.stdenv.hostPlatform.system}.fish;
-      wrappedFish = lib.getExe' wrappedFishPkg "fish";
 
       fontsConf = pkgs.makeFontsConf {
         fontDirectories = [ pkgs.nerd-fonts.jetbrains-mono ];
