@@ -33,6 +33,7 @@
       protocol: efi
       path: boot():/efi/netboot/netboot.xyz.efi
   '';
+  boot.blacklistedKernelModules = [ "nouveau" ];
 
   hardware.nvidia.prime = {
     offload = {

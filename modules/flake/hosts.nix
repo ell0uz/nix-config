@@ -25,7 +25,7 @@ in
         hostname = "umbreon";
         inherit (config.identity) userName;
         hasIntel = true;
-        hasNvidia = true;
+        hasNvidia = false;
         hasImpermanence = true;
         keyring.inheritLuksKey = true;
         system = "x86_64-linux";
