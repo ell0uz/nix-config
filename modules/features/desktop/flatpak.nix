@@ -30,12 +30,11 @@
               origin = "flathub";
             }
             {
-              appId = "org.freedesktop.Platform.VulkanLayer.MangoHud";
+              appId = "org.freedesktop.Platform.VulkanLayer.MangoHud//26.08";
               origin = "flathub";
             }
-
             {
-              appId = "org.freedesktop.Platform.VulkanLayer.vkBasalt";
+              appId = "org.freedesktop.Platform.VulkanLayer.vkBasalt//26.08";
               origin = "flathub";
             }
           ];

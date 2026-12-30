@@ -379,7 +379,7 @@ let
           {
             key = "q";
             desc = "Quadra TUI (Roblox)";
-            cmd = "flatpak run org.quadrahq.Quadra --tui";
+            cmd = "${footclientExe} -e sh -c 'flatpak run org.quadrahq.Quadra --tui'";
           }
         ];
       }
