@@ -115,8 +115,7 @@
       red = normHex c.base08;
 
       darkInk = c.base00;
-lightInk = c.base05;
-
+      lightInk = c.base05;
 
       brand = blue;
       brandInk = pickInk brand darkInk lightInk;
