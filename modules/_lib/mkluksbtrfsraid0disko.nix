@@ -89,28 +89,28 @@ in
               "/@root" = {
                 mountpoint = "/";
                 mountOptions = [
-                  "compress=zstd"
+                  "compress=zstd:1"
                   "noatime"
                 ];
               };
               "/@nix" = {
                 mountpoint = "/nix";
                 mountOptions = [
-                  "compress=zstd"
+                  "compress=zstd:1"
                   "noatime"
                 ];
               };
               "/@persist" = {
                 mountpoint = "/persist";
                 mountOptions = [
-                  "compress=zstd"
+                  "compress=zstd:1"
                   "noatime"
                 ];
               };
               "/@log" = {
                 mountpoint = "/var/log";
                 mountOptions = [
-                  "compress=zstd"
+                  "compress=zstd:1"
                   "noatime"
                 ];
               };
