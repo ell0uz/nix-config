@@ -33,22 +33,27 @@
 
           overrides = {
             writeMode = "merge";
-            settings = let robloxPerms = {Context = {
-                  filesystems = [
-                    "xdg-run/app/com.discordapp.Discord:create"
-                    "xdg-run/discord-ipc-0"
-                  ];
-                  devices = [ "input" ];
-                };};
-            in {
-              global = {
-                Environment = {
-                  XCURSOR_PATH = "/run/host/user-share/icons:/run/host/share/icons";
+            settings =
+              let
+                robloxPerms = {
+                  Context = {
+                    filesystems = [
+                      "xdg-run/app/com.discordapp.Discord:create"
+                      "xdg-run/discord-ipc-0"
+                    ];
+                    devices = [ "input" ];
+                  };
                 };
+              in
+              {
+                global = {
+                  Environment = {
+                    XCURSOR_PATH = "/run/host/user-share/icons:/run/host/share/icons";
+                  };
+                };
+                "org.vinegarhq.Sober" = robloxPerms;
+                "org.quadrahq.Quadra" = robloxPerms;
               };
-              "org.vinegarhq.Sober" = robloxPerms;
-              "org.quadrahq.Quadra" = robloxPerms;
-            };
           };
         };
 
