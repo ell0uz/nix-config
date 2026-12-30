@@ -28,6 +28,12 @@
     "i915.enable_guc=2"
     "i915.enable_psr=0"
   ];
+  boot.loader.limine.extraEntries = ''
+    /Netboot.xyz (NixOS Installer)
+      protocol: efi
+      path: boot():/efi/netboot/netboot.xyz.efi
+  '';
+
   hardware.nvidia.prime = {
     offload = {
       enable = true;
