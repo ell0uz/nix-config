@@ -49,7 +49,7 @@ let
       shadowBg = c.base10 or c.base00;
     in
     inputs.spicetify-nix.lib.mkSpicetify pkgs {
-      theme = spicePkgs.themes.sleek;
+      theme = spicePkgs.themes.text;
       colorScheme = "custom";
       customColorScheme = {
         text = c.base05;
@@ -85,6 +85,14 @@ let
         volumePercentage
         aiBandBlocker
         copyToClipboard
+        wikify
+        coverAmbience
+        spicyLyrics
+        ytVideo
+      ];
+
+      enabledCustomApps = with spicePkgs.apps; [
+        marketplace
       ];
     };
 in
