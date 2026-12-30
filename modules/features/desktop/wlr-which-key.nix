@@ -310,6 +310,11 @@ let
             cmd = "flatpak run org.vinegarhq.Sober";
           }
           {
+            key = "q";
+            desc = "Quadra (Roblox)";
+            cmd = "flatpak run org.quadrahq.Quadra";
+          }
+          {
             key = "s";
             desc = "Spotify";
             cmd = spotifyExe;
@@ -370,6 +375,12 @@ let
             mode = "dark";
             label = "Dark Mode";
           })
+
+          {
+            key = "q";
+            desc = "Quadra TUI (Roblox)";
+            cmd = "flatpak run org.quadrahq.Quadra --tui";
+          }
         ];
       }
     ];
