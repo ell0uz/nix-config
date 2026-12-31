@@ -22,6 +22,11 @@
           hardware.aorus-fan = {
             enable = true;
             defaultMode = "gaming";
+            acMode = "gaming"; # or "gaming" / "normal"
+            batteryMode = "silent";
+            settings = {
+              theme.preset = "auto";
+            };
           };
 
           environment.persistence."/persist" = lib.mkIf config.dendrix.hasImpermanence {
