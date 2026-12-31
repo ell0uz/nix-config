@@ -16,12 +16,9 @@
 
       stripHash = hex: lib.toUpper (lib.removePrefix "#" hex);
 
-      # Fallback contrast helper if your module doesn't import dendrix.base24 directly.
-
       # Returns RRGGBB (no '#') to match limine.style.* options.
-
       bg = stripHash c.base00;
-      bgBright = stripHash (c.base01 or c.base00);
+      bgBright = stripHash (c.base02 or c.base01 or c.base00);
       fg = stripHash c.base05;
       fgBright = stripHash c.base06;
 
@@ -39,12 +36,12 @@
 
       brightPalette = lib.concatStringsSep ";" [
         (stripHash c.base03) # 8  bright black
-        (stripHash c.base08) # 9  bright red
-        (stripHash c.base0B) # 10 bright green
-        (stripHash c.base0A) # 11 bright yellow
-        (stripHash c.base0D) # 12 bright blue
-        (stripHash c.base0E) # 13 bright magenta
-        (stripHash c.base0C) # 14 bright cyan
+        (stripHash (c.base12 or c.base08)) # 9  bright red
+        (stripHash (c.base14 or c.base0B)) # 10 bright green
+        (stripHash (c.base13 or c.base0A)) # 11 bright yellow
+        (stripHash (c.base16 or c.base0D)) # 12 bright blue
+        (stripHash (c.base17 or c.base0E)) # 13 bright magenta
+        (stripHash (c.base15 or c.base0C)) # 14 bright cyan
         (stripHash c.base06) # 15 bright white
       ];
 
@@ -159,10 +156,9 @@
                 brightForeground = fgBright;
               };
               interface = {
-                # Limine interface colors are ANSI palette index strings ("0".."7").
-                brandingColor = "4"; # base0D (blue)
-                helpColor = "7"; # base05 (foreground)
-                helpColorBright = "7"; # base05 (foreground)
+                brandingColor = stripHash c.base0D; # blue
+                helpColor = stripHash c.base04; # muted foreground for keybind hints
+                helpColorBright = stripHash c.base06; # bright foreground for countdown digit
                 branding = "NICKEL";
               };
             };
