@@ -45,8 +45,8 @@
 
             # --- PCIe ASPM & Runtime PM ---
             PCIE_ASPM_ON_AC = "default";
-            PCIE_ASPM_ON_BAT = "default";
-            PCIE_ASPM_ON_SAVE = "default";
+            PCIE_ASPM_ON_BAT = "powersave";
+            PCIE_ASPM_ON_SAVE = "powersave";
 
             RUNTIME_PM_ON_AC = "on";
             RUNTIME_PM_ON_BAT = "auto";
