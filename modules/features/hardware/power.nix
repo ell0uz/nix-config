@@ -29,11 +29,11 @@
             # --- CPU / HWP (intel_pstate active mode) ---
             CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
             CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
-            CPU_ENERGY_PERF_POLICY_ON_SAV = "power";
+            CPU_ENERGY_PERF_POLICY_ON_SAVE = "power";
 
             PLATFORM_PROFILE_ON_AC = "performance";
             PLATFORM_PROFILE_ON_BAT = "balanced";
-            PLATFORM_PROFILE_ON_SAV = "low-power";
+            PLATFORM_PROFILE_ON_SAVE = "low-power";
 
             NMI_WATCHDOG = 0;
 
@@ -46,11 +46,11 @@
             # --- PCIe ASPM & Runtime PM ---
             PCIE_ASPM_ON_AC = "default";
             PCIE_ASPM_ON_BAT = "powersupersave";
-            PCIE_ASPM_ON_SAV = "powersupersave";
+            PCIE_ASPM_ON_SAVE = "powersupersave";
 
             RUNTIME_PM_ON_AC = "on";
             RUNTIME_PM_ON_BAT = "auto";
-            RUNTIME_PM_ON_SAV = "auto";
+            RUNTIME_PM_ON_SAVE = "auto";
             RUNTIME_PM_DRIVER_DENYLIST = "amdgpu mei_me nouveau nvidia xhci_hcd";
 
             # --- Wi-Fi (Intel AX200) & Audio ---
