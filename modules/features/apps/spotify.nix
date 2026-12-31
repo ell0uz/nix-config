@@ -76,7 +76,7 @@ let
         main-elevated = c.base01;
         highlight = c.base02;
         highlight-elevated = c.base02;
-        accent = accent;
+        inherit accent;
         accent-active = c.base0C;
         accent-inactive = c.base03;
         banner = accent;
