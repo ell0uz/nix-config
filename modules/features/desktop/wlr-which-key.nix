@@ -43,18 +43,55 @@ let
           mode,
           label,
         }:
+        let
+          # Map mode to freedesktop color-scheme preference
+          colorScheme = if mode == "light" then "prefer-light" else "prefer-dark";
+        in
         {
           inherit key;
-          desc = "Rebuild (${mode} mode) (nh os switch)";
+          desc = "Switch to ${label}";
           cmd = ''
             ${footExe} --fullscreen -e bash -c '
               printf "\n\tSwitching to ${label}...\n\n"
 
-              if ${nhExe} os switch --ask -s ${mode}; then
-                pkill -x noctalia || pkill -x .noctalia-wrappe || true
-                sleep 0.5
-                setsid -f ${noctaliaExe} >/dev/null 2>&1 </dev/null
+              switch_ok=0
+              if [ "${mode}" = "default" ]; then
+                sudo /nix/var/nix/profiles/system/bin/switch-to-configuration switch && switch_ok=1
+              elif [ -x "/nix/var/nix/profiles/system/specialisation/${mode}/bin/switch-to-configuration" ]; then
+                sudo "/nix/var/nix/profiles/system/specialisation/${mode}/bin/switch-to-configuration" switch && switch_ok=1
+              elif command -v ${nhExe} >/dev/null 2>&1; then
+                ${nhExe} os switch --ask -s ${mode} && switch_ok=1
+              else
+                nixos-rebuild switch --sudo --specialisation ${mode} && switch_ok=1
+              fi
 
+              if [ "$switch_ok" -eq 1 ]; then
+                printf "\n\tReloading user session & themes...\n"
+
+                # 1. Ensure Home Manager user activation has finished
+                systemctl --user start "home-manager-$USER.service" 2>/dev/null || true
+
+                # 2. Force GTK4 / libadwaita / xdg-desktop-portal color-scheme update
+                if command -v gsettings >/dev/null 2>&1; then
+                  gsettings set org.gnome.desktop.interface color-scheme "${colorScheme}" 2>/dev/null || true
+                fi
+
+                # 3. Reload Kitty instances in-place (no window close needed)
+                pkill -SIGUSR1 -x kitty 2>/dev/null || true
+
+                # 4. Restart Noctalia (systemd unit if present, else manual respawn)
+                if systemctl --user is-active --quiet noctalia.service 2>/dev/null; then
+                  systemctl --user restart noctalia.service
+                else
+                  pkill -x noctalia || pkill -x .noctalia-wrappe || true
+                  sleep 0.5
+                  setsid -f ${noctaliaExe} >/dev/null 2>&1 </dev/null
+                fi
+
+                # 5. Restart XDG portals if GTK/Qt apps ignore the scheme flip
+                systemctl --user restart xdg-desktop-portal-gtk.service 2>/dev/null || true
+
+                # 6. Prompt for destructive restarts (foot server)
                 printf "\n\tRestart foot server? (closes open windows) [y/N]: "
                 read -n 1 -r ans
                 printf "\n"
@@ -69,6 +106,7 @@ let
             '
           '';
         };
+
     in
     [
       {
