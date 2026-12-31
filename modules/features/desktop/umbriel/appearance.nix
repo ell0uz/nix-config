@@ -16,8 +16,8 @@ let
     in
     {
       background = "#${c.base00}";
-      text_primary = "#${c.base05}";
-      text_muted = "#${c.base03}";
+      text_primary = "#${c.base04}";
+      text_muted = "#${c.base02}";
       accent_primary = "#${c.base0D}";
       accent_secondary = "#${c.base0A}";
       warning = "#${c.base0A}";
