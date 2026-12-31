@@ -203,8 +203,8 @@
           --text-feedback-warning: ${yellow};
           --text-feedback-info: ${blue};
 
-          --message-reacted-background-default: ${brand}26;
-          --message-reacted-text-default: ${brand};
+          -message-reacted-background-default: ${brand};
+          --message-reacted-text-default: ${brandInk};
 
           --opacity-blurple-8: ${brand}14;
           --opacity-blurple-16: ${brand}29;
