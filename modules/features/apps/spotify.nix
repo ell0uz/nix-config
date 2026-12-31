@@ -136,7 +136,7 @@ in
           {
             directories = [
               ".config/spotify"
-              ".local/share/spotify"
+              ".cache/spotify"
             ];
           };
     };
