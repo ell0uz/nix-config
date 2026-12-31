@@ -24,6 +24,35 @@
           tomlFormat.generate "aorus-fan.toml" cleanedSettings
         else
           null;
+      fanModeType = lib.types.nullOr (
+        lib.types.enum [
+          "normal"
+          "silent"
+          "gaming"
+          "custom"
+          "auto"
+          "fixed"
+        ]
+      );
+      aorusFanBin = lib.getExe cfg.package;
+      applyStartupScript = pkgs.writeShellScript "aorus-fan-apply" ''
+        set -euo pipefail
+        ac_online=""
+        for supply in /sys/class/power_supply/*; do
+          if [ -f "$supply/type" ] && [ "$(cat "$supply/type")" = "Mains" ] && [ -f "$supply/online" ]; then
+            ac_online="$(cat "$supply/online")"
+            break
+          fi
+        done
+
+        if [ "$ac_online" = "1" ] && [ -n "${toString (cfg.acMode or "")}" ]; then
+          exec ${aorusFanBin} set "${toString (cfg.acMode or "")}"
+        elif [ "$ac_online" = "0" ] && [ -n "${toString (cfg.batteryMode or "")}" ]; then
+          exec ${aorusFanBin} set "${toString (cfg.batteryMode or "")}"
+        elif [ -n "${toString (cfg.defaultMode or "")}" ]; then
+          exec ${aorusFanBin} set "${toString (cfg.defaultMode or "")}"
+        fi
+      '';
       settingsType = lib.types.submodule {
         freeformType = tomlFormat.type;
         options = {
@@ -218,42 +247,78 @@
           description = "Typed declarative TOML configuration (with freeform fallback) written to /etc/aorus-fan/config.toml.";
         };
 
+        defaultMode = lib.mkOption {
+          type = fanModeType;
+          default = null;
+          description = "Fallback fan mode applied at boot and after resume when acMode/batteryMode are unset.";
+        };
+
+        acMode = lib.mkOption {
+          type = fanModeType;
+          default = null;
+          description = "Fan mode applied automatically when AC power is connected.";
+        };
+
+        batteryMode = lib.mkOption {
+          type = fanModeType;
+          default = null;
+          description = "Fan mode applied automatically when running on battery.";
+        };
         hotkeyListener.enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
           description = "Run a hardened systemd evdev listener for KEY_PROG2 (XF86Launch2) to toggle fan profiles.";
         };
       };
-
       config = lib.mkIf cfg.enable {
         environment.systemPackages = [ cfg.package ];
-
         environment.etc."aorus-fan/config.toml" = lib.mkIf (resolvedConfig != null) {
           source = resolvedConfig;
         };
-
         security.polkit.extraConfig = ''
           polkit.addRule(function(action, subject) {
-            if (action.id == "org.aorus.fan.exec" && subject.isInGroup("wheel")) {
-              return polkit.Result.AUTH_ADMIN_KEEP;
-            }
+          if (action.id == "org.aorus.fan.exec" && subject.isInGroup("wheel")) {
+          return polkit.Result.AUTH_ADMIN_KEEP;
+          }
           });
         '';
-
+        systemd.services.aorus-fan-apply =
+          lib.mkIf (cfg.defaultMode != null || cfg.acMode != null || cfg.batteryMode != null)
+            {
+              description = "Apply AORUS fan profile on boot and resume";
+              wantedBy = [
+                "multi-user.target"
+                "post-resume.target"
+              ];
+              after = [
+                "systemd-modules-load.service"
+                "post-resume.target"
+              ];
+              serviceConfig = {
+                Type = "oneshot";
+                ExecStart = applyStartupScript;
+              };
+            };
+        services.udev.extraRules = lib.concatStringsSep "\n" (
+          lib.optional (cfg.acMode != null) ''
+            SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_ONLINE}=="1", RUN+="${aorusFanBin} set ${cfg.acMode}"
+          ''
+          ++ lib.optional (cfg.batteryMode != null) ''
+            SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_ONLINE}=="0", RUN+="${aorusFanBin} set ${cfg.batteryMode}"
+          ''
+        );
         systemd.services.aorus-fan-hotkey = lib.mkIf cfg.hotkeyListener.enable {
           description = "AORUS KEY_PROG2 (XF86Launch2) fan profile toggle listener";
           wantedBy = [ "multi-user.target" ];
           after = [ "systemd-modules-load.service" ];
           serviceConfig = {
-            ExecStart = "${lib.getExe' cfg.package "aorus-fan-hotkey"} ${lib.getExe cfg.package}";
+            ExecStart = "${lib.getExe' cfg.package "aorus-fan-hotkey"} ${aorusFanBin}";
             Restart = "on-failure";
             RestartSec = "3s";
-
             RuntimeDirectory = "aorus-fan";
             RuntimeDirectoryMode = "0755";
             ConfigurationDirectory = "aorus-fan";
             ConfigurationDirectoryMode = "0755";
-
             ProtectSystem = "strict";
             ProtectHome = true;
             PrivateNetwork = true;
@@ -286,7 +351,7 @@
       };
     };
 
-  # 3. PerSystem Package: Enables `nix build .#aorus-fan` and `nix run .#aorus-fan`
+  # 3. PerSystem Package: Enables nix build .#aorus-fan and nix run .#aorus-fan
   perSystem = { pkgs, ... }: {
     packages.aorus-fan = pkgs.callPackage ./_package.nix { };
   };
