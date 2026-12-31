@@ -52,7 +52,10 @@ in
           experimental-features = [
             "nix-command"
             "flakes"
+            "provenance"
+            "ca-derivations"
           ];
+
           trusted-users = [
             "${config.dendrix.userName}"
           ];
@@ -60,6 +63,8 @@ in
           eval-cores = 0;
           max-jobs = "auto";
           cores = 0;
+
+          lazy-trees = true;
         };
 
         extraOptions = ''
@@ -71,7 +76,17 @@ in
           "nixos-config=${nixosConfigShim}"
         ];
 
-        optimise.automatic = true;
+        gc = {
+          automatic = true;
+          dates = "weekly";
+          options = "--delete-older-than 14d";
+          persistent = true; # Runs on next boot if your machine was off during the scheduled time
+        };
+
+        optimise = {
+          automatic = true;
+          dates = [ "weekly" ];
+        };
 
         registry.nixpkgs.to = {
           type = "path";
