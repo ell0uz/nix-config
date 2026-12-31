@@ -10,10 +10,12 @@
   fileSystems."/persist".neededForBoot = true;
   fileSystems."/var/log".neededForBoot = true;
   # Scrub the Btrfs pool once via "/" instead of every subvolume mount
-  services.btrfs.autoScrub = {
-    enable = true;
-    interval = "monthly";
-    fileSystems = [ "/" ];
+  services = {
+    btrfs.autoScrub = {
+      enable = true;
+      interval = "monthly";
+      fileSystems = [ "/" ];
+    };
   };
 
   time.timeZone = "Asia/Tashkent";
@@ -27,7 +29,7 @@
     "resume_offset=533760"
     "i915.enable_guc=2"
     "i915.enable_psr=0"
-    "nvme_core.default_ps_max_latency_us=0"
+    "nvme_core.default_ps_max_latency_us=35000"
   ];
   hardware.nvidia.prime = {
     offload = {
