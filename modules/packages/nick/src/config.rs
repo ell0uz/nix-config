@@ -142,7 +142,7 @@ pub fn builtin_commands() -> Vec<CommandDef> {
                     "pkill -SIGUSR1 -x kitty 2>/dev/null || true; ",
                     "if systemctl --user is-active --quiet noctalia.service 2>/dev/null; then ",
                         "systemctl --user restart noctalia.service; ",
-                    "elif pgrep -x noctalia >/dev/null 2>&1 || pgrep -x .noctalia-wrappe >/dev/null 2>&1; then ",
+                    "elif pgrep -x noctalia >/dev/null 2>&1 || pgrep -x .noctalia-wrapp >/dev/null 2>&1; then ",
                         "pkill -x noctalia || pkill -x .noctalia-wrappe || true; ",
                         "sleep 0.5; ",
                         "setsid -f noctalia >/dev/null 2>&1 </dev/null; ",
