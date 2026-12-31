@@ -27,7 +27,7 @@
     "resume_offset=533760"
     "i915.enable_guc=2"
     "i915.enable_psr=0"
-    "nvme.quirks=10ec:5763:no_apst"
+    "nvme_core.default_ps_max_latency_us=0"
   ];
   hardware.nvidia.prime = {
     offload = {
