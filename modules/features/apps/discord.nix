@@ -169,25 +169,26 @@
           --brand-830: ${crust};
           --brand-860: ${crust};
           --brand-900: ${crust};
-          --brand-05a: ${brand};
-          --brand-10a: ${brand};
-          --brand-15a: ${brand};
-          --brand-20a: ${brand};
-          --brand-25a: ${brand};
-          --brand-30a: ${brand};
-          --brand-35a: ${brand};
-          --brand-40a: ${brand};
-          --brand-45a: ${brand};
-          --brand-50a: ${brand};
-          --brand-55a: ${brand};
-          --brand-60a: ${brand};
-          --brand-65a: ${brand};
-          --brand-70a: ${brand};
-          --brand-75a: ${brand};
-          --brand-80a: ${brand};
-          --brand-85a: ${brand};
-          --brand-90a: ${brand};
-          --brand-95a: ${brand};
+          --brand-05a: ${brand}0d;
+          --brand-10a: ${brand}1a;
+          --brand-15a: ${brand}26;
+          --brand-20a: ${brand}33;
+          --brand-25a: ${brand}40;
+          --brand-30a: ${brand}4d;
+          --brand-35a: ${brand}59;
+          --brand-40a: ${brand}66;
+          --brand-45a: ${brand}73;
+          --brand-50a: ${brand}80;
+          --brand-55a: ${brand}8c;
+          --brand-60a: ${brand}99;
+          --brand-65a: ${brand}a6;
+          --brand-70a: ${brand}b3;
+          --brand-75a: ${brand}bf;
+          --brand-80a: ${brand}cc;
+          --brand-85a: ${brand}d9;
+          --brand-90a: ${brand}e6;
+          --brand-95a: ${brand}f2;
+
 
           --__header-bar-background: ${mantle};
 
@@ -202,16 +203,17 @@
           --text-feedback-warning: ${yellow};
           --text-feedback-info: ${blue};
 
-          --message-reacted-background-default: ${surface0};
+          --message-reacted-background-default: ${brand}26;
           --message-reacted-text-default: ${brand};
 
-          --opacity-blurple-8: ${surface0};
-          --opacity-blurple-16: ${surface0};
-          --opacity-blurple-24: ${surface1};
-          --opacity-blurple-32: ${surface1};
-          --opacity-blurple-60: ${brand};
+          --opacity-blurple-8: ${brand}14;
+          --opacity-blurple-16: ${brand}29;
+          --opacity-blurple-24: ${brand}3d;
+          --opacity-blurple-32: ${brand}52;
+          --opacity-blurple-60: ${brand}99;
           --blurple-50: ${brand};
           --blurple-60: ${blue};
+
 
           --app-frame-background: ${crust};
 
