@@ -17,10 +17,12 @@
           };
         };
 
-        auto-cpufreq = {
-          # TODO: Enable when needed after
-          enable = false;
-          settings = { };
+        power-profiles-daemon.enable = false;
+
+        tlp = {
+          enable = true;
+          pd.enable = true;
+          # TODO: Define settings here
         };
 
         # Dbus Service providing historical battery stats, access to external device batteries... etc.

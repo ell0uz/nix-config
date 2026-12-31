@@ -49,7 +49,7 @@ let
       shadowBg = c.base10 or c.base00;
     in
     inputs.spicetify-nix.lib.mkSpicetify pkgs {
-      theme = spicePkgs.themes.text;
+      theme = spicePkgs.themes.bloom;
       colorScheme = "custom";
       customColorScheme = {
         text = c.base05;
@@ -71,6 +71,18 @@ let
         notification-text = accentInk;
         notification-error-text = errorInk;
         misc = c.base02;
+
+        # Extra keys used by Bloom / Fluent so nothing falls back to defaults
+        main-elevated = c.base01;
+        highlight = c.base02;
+        highlight-elevated = c.base02;
+        accent = accent;
+        accent-active = c.base0C;
+        accent-inactive = c.base03;
+        banner = accent;
+        border-active = accent;
+        border-inactive = c.base02;
+        header = c.base04;
       };
 
       enabledExtensions = with spicePkgs.extensions; [
