@@ -41,6 +41,7 @@ let
       fastfetchExe,
       nixYourShellBin,
       zoxideBin,
+      direnvBin,
     }:
     # fish
     ''
@@ -51,16 +52,16 @@ let
           if test "$TERM" = "linux" -o "$TERM" = "dumb"
             return
           end
-        
+
           # Query actual terminal pty dimensions (fallback to 0 if uninitialized)
           set -l cols (tput cols 2>/dev/null; or echo 0)
           set -l lines (tput lines 2>/dev/null; or echo 0)
-        
+
           # 1. Too small for even text-only fastfetch (e.g., short horizontal split or uninitialized pty)
           if test "$cols" -lt 60 -o "$lines" -lt 18
             return
           end
-        
+
           # 2. Full logo only when both width >= 115 AND height >= 28 (and outside Zellij if Kitty logo is used)
           if test "$cols" -ge 115 -a "$lines" -ge 28; and not set -q ZELLIJ
             ${fastfetchExe}
@@ -81,6 +82,8 @@ let
         ${nixYourShellBin} fish | source
 
         ${zoxideBin} init fish | source
+
+        ${direnvBin} hook fish | source
 
         function starship_transient_prompt_func
           set -l last_status $status
@@ -125,6 +128,7 @@ in
       starshipPkg = flakeConfig.flake.packages.${system}.starship;
       ezaPkg = flakeConfig.flake.packages.${system}.eza;
       fastfetchPkg = flakeConfig.flake.packages.${system}.fastfetch;
+      direnvPkg = flakeConfig.flake.packages.${system}.direnv;
     in
     {
       imports = [ wlib.wrapperModules.fish ];
@@ -141,6 +145,7 @@ in
         colors = flakeConfig.dendrix.colors;
         starshipBin = lib.getExe' starshipPkg "starship";
         ezaBin = lib.getExe' ezaPkg "eza";
+        direnvBin = lib.getExe direnvPkg;
         fastfetchExe = lib.getExe fastfetchPkg;
         nixYourShellBin = lib.getExe pkgs.nix-your-shell;
         zoxideBin = lib.getExe pkgs.zoxide;
@@ -167,6 +172,7 @@ in
           starshipBin = "starship";
           ezaBin = "eza";
           fastfetchExe = "fastfetch";
+          direnvBin = "direnv";
           nixYourShellBin = lib.getExe pkgs.nix-your-shell;
           zoxideBin = lib.getExe pkgs.zoxide;
         };
@@ -192,6 +198,7 @@ in
           starshipBin = "starship";
           ezaBin = "eza";
           fastfetchExe = "fastfetch";
+          direnvBin = "direnv";
           nixYourShellBin = lib.getExe pkgs.nix-your-shell;
           zoxideBin = lib.getExe pkgs.zoxide;
         };
