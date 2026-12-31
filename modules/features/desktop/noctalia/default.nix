@@ -35,7 +35,7 @@ let
       surface = "#${c.base00}";
       on_surface = "#${c.base05}";
       surface_container = "#${c.base10 or c.base00}";
-      on_surface_variant = "#${c.base04}";
+      on_surface_variant = "#${c.base05}";
       outline_variant = "#${c.base02}";
       hover = "#${c.base01}";
       on_hover = "#${c.base06 or c.base05}";
