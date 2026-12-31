@@ -19,7 +19,10 @@
 
         (lib.mkIf (config.dendrix.hostname == "umbreon") {
           hardware.aorus-mux.enable = true;
-          hardware.aorus-fan.enable = true;
+          hardware.aorus-fan = {
+            enable = true;
+            defaultMode = "gaming";
+          };
 
           environment.persistence."/persist" = lib.mkIf config.dendrix.hasImpermanence {
             directories = [ "/etc/aorus-fan" ];
