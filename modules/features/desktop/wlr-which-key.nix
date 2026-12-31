@@ -83,7 +83,7 @@ let
                 if systemctl --user is-active --quiet noctalia.service 2>/dev/null; then
                   systemctl --user restart noctalia.service
                 else
-                  pkill -x noctalia || pkill -x .noctalia-wrapp || true
+                  pkill -x noctalia || pkill -x .noctalia-wrap || true
                   sleep 0.5
                   setsid -f ${noctaliaExe} >/dev/null 2>&1 </dev/null
                 fi
