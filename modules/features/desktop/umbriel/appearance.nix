@@ -5,6 +5,7 @@ let
   renderColors =
     c:
     let
+      isLight = (c.polarity or "dark") == "light";
       ink =
         bg:
         "#${
@@ -16,8 +17,8 @@ let
     in
     {
       background = "#${c.base00}";
-      text_primary = "#${c.base04}";
-      text_muted = "#${c.base02}";
+      text_primary = "#${if isLight then c.base06 else c.base04}";
+      text_muted = "#${if isLight then c.base04 else c.base02}";
       accent_primary = "#${c.base0D}";
       accent_secondary = "#${c.base0A}";
       warning = "#${c.base0A}";
@@ -40,15 +41,16 @@ let
 
       tab_bar = {
         background = "#${c.base01}";
-        text = "#${c.base03}";
+        text = "#${if isLight then c.base04 else c.base02}";
         active = "#${c.base0D}";
         active_text = ink c.base0D;
         active_unfocused = "#${c.base02}";
-        active_unfocused_text = "#${c.base05}";
+        active_unfocused_text = "#${if isLight then c.base06 else c.base04}";
         urgent = "#${c.base08}";
         urgent_text = ink c.base08;
       };
     };
+
 in
 {
   flake.wrappers.umbriel = {
@@ -67,7 +69,7 @@ in
           passes = 3;
           radius = 10;
           noise = 0.008;
-          brightness = 1.0;
+          brightness = 0.8;
           saturation = 1.1;
           contrast = 1;
         };
