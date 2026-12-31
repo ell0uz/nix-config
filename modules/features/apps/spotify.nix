@@ -49,7 +49,7 @@ let
       shadowBg = c.base10 or c.base00;
     in
     inputs.spicetify-nix.lib.mkSpicetify pkgs {
-      theme = spicePkgs.themes.bloom;
+      theme = spicePkgs.themes.starryNight;
       colorScheme = "custom";
       customColorScheme = {
         text = c.base05;
