@@ -144,6 +144,8 @@ pub fn builtin_commands() -> Vec<CommandDef> {
                         "systemctl --user restart noctalia.service; ",
                     "elif pgrep -x noctalia >/dev/null 2>&1 || pgrep -x .noctalia-wrapp >/dev/null 2>&1; then ",
                         "pkill -x noctalia || pkill -x .noctalia-wrappe || true; ",
+                    "elif pgrep -x noctalia >/dev/null 2>&1 || pgrep -x .noctalia-wrapp >/dev/null 2>&1; then ",
+                        "pkill -x noctalia || pkill -x .noctalia-wrapp || true; ",
                         "sleep 0.5; ",
                         "setsid -f noctalia >/dev/null 2>&1 </dev/null; ",
                     "fi; ",
