@@ -421,8 +421,8 @@ let
           }
           {
             key = "o";
-            desc = "Opencode";
-            cmd = "${footclientExe} -e sh -c '${opencodeExe}'";
+            desc = "OpenCode";
+            cmd = "${footclientExe} -o pad=0x0 -e sh -c '${opencodeExe}'";
           }
         ];
       }
