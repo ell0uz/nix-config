@@ -9,36 +9,12 @@ let
 
   cfg = config.dendrix;
 
-  resolved = b24.resolve {
-    inherit (cfg) scheme;
-    inherit (cfg) override;
+  # Fail at `nix flake check` / `nix eval .#dendrix.colors` — before any host.
+  resolved = b24.resolveWithPolarity {
+    inherit (cfg) scheme override polarity;
   };
 
-  # Fail at `nix flake check` / `nix eval .#dendrix.colors` — before any host.
-  checkedPalette =
-    let
-      p = resolved.palette;
-    in
-    if !(lib.all (s: p ? ${s}) b24.base16Slots) then
-      throw "dendrix: scheme is missing a base00..base0F slot"
-    else if !(lib.all (v: builtins.match "[0-9A-F]{6}" v != null) (lib.attrValues p)) then
-      throw "dendrix: scheme contains a non-6-hex value"
-    else
-      p;
-
-  palette = checkedPalette;
-
-  resolvedPolarity =
-    if cfg.polarity != "either" then
-      cfg.polarity
-    else if resolved.meta.variant == "light" then
-      "light"
-    else if resolved.meta.variant == "dark" then
-      "dark"
-    else if palette ? base00 && b24.luminance palette.base00 > 0.5 then
-      "light"
-    else
-      "dark";
+  inherit (resolved) palette;
 in
 {
   options.dendrix = {
@@ -115,10 +91,8 @@ in
       };
       scheme = lib.mkDefault config.dendrix.schemes.dark;
       colors = palette;
-      colorsSemantic = b24.semantic palette;
-      base24Meta = resolved.meta // {
-        polarity = resolvedPolarity;
-      };
+      inherit (resolved) colorsSemantic;
+      base24Meta = resolved.meta;
     };
 
     flake.lib.base24 = b24;

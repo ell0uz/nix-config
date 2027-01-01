@@ -216,6 +216,45 @@ let
       };
     };
 
+  # Resolve a scheme, validate the base00..base0F slots, and derive polarity.
+  # Used by both the flake-level theme options and NixOS-level propagation so
+  # specialisations resolve their own scheme rather than inheriting a cached palette.
+  resolveWithPolarity =
+    {
+      scheme,
+      override ? { },
+      polarity ? "either",
+    }:
+    let
+      resolved = resolve { inherit scheme override; };
+      p = resolved.palette;
+      palette =
+        if !(lib.all (s: p ? ${s}) base16Slots) then
+          throw "dendrix: scheme is missing a base00..base0F slot"
+        else if !(lib.all (v: builtins.match "[0-9A-F]{6}" v != null) (lib.attrValues p)) then
+          throw "dendrix: scheme contains a non-6-hex value"
+        else
+          p;
+      resolvedPolarity =
+        if polarity != "either" then
+          polarity
+        else if resolved.meta.variant == "light" then
+          "light"
+        else if resolved.meta.variant == "dark" then
+          "dark"
+        else if luminance palette.base00 > 0.5 then
+          "light"
+        else
+          "dark";
+    in
+    {
+      inherit palette;
+      meta = resolved.meta // {
+        polarity = resolvedPolarity;
+      };
+      colorsSemantic = semantic palette;
+    };
+
   semantic =
     c:
     let
@@ -339,6 +378,7 @@ in
     bestInk
     scanYaml
     resolve
+    resolveWithPolarity
     semantic
     toTdesktopTheme
     ;
