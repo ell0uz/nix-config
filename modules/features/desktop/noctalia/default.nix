@@ -171,7 +171,13 @@ in
       config = lib.mkIf (!osConfig.dendrix.isWSL) {
         wrappers.noctalia = {
           enable = true;
-          settings.theme.mode = osConfig.dendrix.base24Meta.polarity or "dark";
+          settings = {
+            theme.mode = osConfig.dendrix.base24Meta.polarity or "dark";
+            shell.corner_radius_scale = lib.mkForce osConfig.dendrix.radius.shellScale;
+            bar.default.radius = lib.mkForce osConfig.dendrix.radius.bar;
+            bar.default.capsule_radius = lib.mkForce osConfig.dendrix.radius.capsule;
+            dock.radius = lib.mkForce osConfig.dendrix.radius.dock;
+          };
           constructFiles.dendrixPalette.content = mkDendrixPaletteJson {
             inherit (osConfig.dendrix) schemes override;
           };

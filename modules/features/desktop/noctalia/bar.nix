@@ -5,7 +5,7 @@
       capsule = true;
       capsule_border_width = 2.0;
       capsule_padding = 10.0;
-      capsule_radius = 0;
+      capsule_radius = 8;
       end = [
         "network"
         "cat"
@@ -17,7 +17,7 @@
       margin_ends = "0%";
       padding = 10;
       position = "left";
-      radius = 0;
+      radius = 8;
       scale = 1.45;
       shadow = false;
       start = [

@@ -6,7 +6,7 @@
 
     settings.bluetooth.connection_notifications = true;
 
-    settings.dock.radius = 0;
+    settings.dock.radius = 8;
 
     settings.location.address = "Ferghana, Uzbekistan";
 

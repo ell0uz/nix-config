@@ -8,6 +8,8 @@ let
   };
 
   unitFloat = lib.types.addCheck lib.types.float (x: x >= 0.0 && x <= 1.0);
+  nonNegativeNumber = lib.types.addCheck lib.types.number (x: x >= 0);
+  shellScaleNumber = lib.types.addCheck lib.types.number (x: x >= 0.0 && x <= 2.0);
 in
 {
   options.dendrix = {
@@ -182,6 +184,23 @@ in
           terminal = lib.mkOption { type = unitFloat; };
           desktop = lib.mkOption { type = unitFloat; };
           popups = lib.mkOption { type = unitFloat; };
+        };
+      };
+    };
+
+    radius = lib.mkOption {
+      description = ''
+        Corner radii in logical pixels for the compositor, Noctalia shell, and overlays.
+        No defaults; theme/radius.nix supplies them.
+      '';
+      type = lib.types.submodule {
+        options = {
+          window = lib.mkOption { type = nonNegativeNumber; };
+          shellScale = lib.mkOption { type = shellScaleNumber; };
+          bar = lib.mkOption { type = nonNegativeNumber; };
+          capsule = lib.mkOption { type = nonNegativeNumber; };
+          dock = lib.mkOption { type = nonNegativeNumber; };
+          overlay = lib.mkOption { type = nonNegativeNumber; };
         };
       };
     };

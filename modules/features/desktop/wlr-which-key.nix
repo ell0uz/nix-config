@@ -536,7 +536,7 @@ in
           border = lib.mkDefault "#${c.base0D}";
           separator = lib.mkDefault " ➜ ";
           border_width = lib.mkDefault 1;
-          corner_r = lib.mkDefault 0;
+          corner_r = lib.mkDefault 8;
           padding = lib.mkDefault 18;
           rows_per_column = lib.mkDefault 8;
           column_padding = lib.mkDefault 28;
@@ -577,6 +577,7 @@ in
             background = "#${c.base00}cc";
             color = "#${c.base05}";
             border = "#${c.base0D}";
+            corner_r = osConfig.dendrix.radius.overlay;
             menu = mkMenu {
               kittyExe = "kitty";
               noctaliaExe = "noctalia";

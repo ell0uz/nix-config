@@ -56,7 +56,7 @@ in
     settings = {
       appearance = {
         border_width = 1;
-        corner_radius = 0;
+        corner_radius = 8;
         prefer_no_csd = true;
         drag_opacity = 0.75;
         opaque_fullscreen = true;
@@ -86,6 +86,9 @@ in
   flake.modules.nixos.umbriel =
     { config, lib, ... }:
     lib.mkIf (!config.dendrix.isWSL) {
-      wrappers.umbriel.settings.colors = renderColors config.dendrix.colors;
+      wrappers.umbriel = {
+        settings.appearance.corner_radius = lib.mkForce config.dendrix.radius.window;
+        settings.colors = renderColors config.dendrix.colors;
+      };
     };
 }

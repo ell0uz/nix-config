@@ -2,7 +2,7 @@
   flake.wrappers.noctalia = {
     settings.shell = {
       circular_avatar = false;
-      corner_radius_scale = 0.0;
+      corner_radius_scale = 0.8;
       font_family = "IBM Plex Sans";
       lang = "en";
       launch_apps_as_systemd_services = true;
