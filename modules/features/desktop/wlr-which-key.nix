@@ -35,6 +35,7 @@ let
       qbittorrentExe ? "qbittorrent",
       spotifyExe ? "spotify",
       sattyExe ? "satty",
+      opencodeExe ? "opencode",
     }:
     let
       mkThemeSwitch =
@@ -413,11 +414,15 @@ let
             mode = "dark";
             label = "Dark Mode";
           })
-
           {
             key = "q";
             desc = "Quadra TUI (Roblox)";
             cmd = "${footclientExe} -e sh -c 'flatpak run org.quadrahq.Quadra --tui'";
+          }
+          {
+            key = "o";
+            desc = "Opencode";
+            cmd = "${footclientExe} -e sh -c '${opencodeExe}'";
           }
         ];
       }
@@ -601,6 +606,7 @@ in
               localsendExe = lib.getExe pkgs.localsend;
               qbittorrentExe = lib.getExe pkgs.qbittorrent;
               sattyExe = "satty";
+              opencodeExe = "opencode";
             };
           };
         };
