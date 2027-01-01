@@ -56,7 +56,8 @@ in
     settings = {
       appearance = {
         border_width = 1;
-        corner_radius = 8;
+        corner_radius = 4;
+        corner_shape = "smooth";
         prefer_no_csd = true;
         drag_opacity = 0.75;
         opaque_fullscreen = true;
@@ -87,7 +88,10 @@ in
     { config, lib, ... }:
     lib.mkIf (!config.dendrix.isWSL) {
       wrappers.umbriel = {
-        settings.appearance.corner_radius = lib.mkForce config.dendrix.radius.window;
+        settings.appearance = {
+          corner_radius = lib.mkForce config.dendrix.radius.window;
+          corner_shape = lib.mkForce config.dendrix.radius.shape;
+        };
         settings.colors = renderColors config.dendrix.colors;
       };
     };

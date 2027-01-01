@@ -536,7 +536,7 @@ in
           border = lib.mkDefault "#${c.base0D}";
           separator = lib.mkDefault " ➜ ";
           border_width = lib.mkDefault 1;
-          corner_r = lib.mkDefault 8;
+          corner_r = lib.mkDefault 4;
           padding = lib.mkDefault 18;
           rows_per_column = lib.mkDefault 8;
           column_padding = lib.mkDefault 28;

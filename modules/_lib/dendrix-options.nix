@@ -10,6 +10,10 @@ let
   unitFloat = lib.types.addCheck lib.types.float (x: x >= 0.0 && x <= 1.0);
   nonNegativeNumber = lib.types.addCheck lib.types.number (x: x >= 0);
   shellScaleNumber = lib.types.addCheck lib.types.number (x: x >= 0.0 && x <= 2.0);
+  cornerShape = lib.types.enum [
+    "smooth"
+    "circular"
+  ];
 in
 {
   options.dendrix = {
@@ -196,6 +200,13 @@ in
       type = lib.types.submodule {
         options = {
           window = lib.mkOption { type = nonNegativeNumber; };
+          shape = lib.mkOption {
+            type = cornerShape;
+            description = ''
+              Umbriel corner curve: "smooth" uses a G2 L4 superellipse (squircle),
+              "circular" uses plain circular arcs.
+            '';
+          };
           shellScale = lib.mkOption { type = shellScaleNumber; };
           bar = lib.mkOption { type = nonNegativeNumber; };
           capsule = lib.mkOption { type = nonNegativeNumber; };

@@ -3,12 +3,13 @@
     { lib, ... }:
     {
       dendrix.radius = lib.mkDefault {
-        window = 8;
-        shellScale = 0.8;
-        bar = 8;
-        capsule = 8;
-        dock = 8;
-        overlay = 8;
+        window = 4;
+        shape = "smooth";
+        shellScale = 0.4;
+        bar = 4;
+        capsule = 4;
+        dock = 4;
+        overlay = 4;
       };
     };
 }
