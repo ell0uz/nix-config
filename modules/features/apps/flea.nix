@@ -119,6 +119,7 @@ in
           jq
           p7zip
           unzip
+          tarlz
         ];
       };
     };
