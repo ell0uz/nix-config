@@ -7,6 +7,9 @@
         gvfs.enable = true;
         fstrim.enable = true;
       };
+      systemd.tmpfiles.rules = lib.mkIf (config.dendrix.hostname == "umbreon") [
+        "d /data 0755 ${config.dendrix.userName} users -"
+      ];
     };
 
   flake.modules.homeManager.filesystem =

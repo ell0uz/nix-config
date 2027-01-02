@@ -133,6 +133,7 @@ in
                     "nodiratime"
                     "discard"
                     "user" # Allows manual user mounting if needed
+                    "exec"
                   ];
                 };
               };
