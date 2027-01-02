@@ -120,6 +120,7 @@ in
           p7zip
           unzip
           tarlz
+          libarchive
         ];
       };
     };
